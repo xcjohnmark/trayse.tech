@@ -1,0 +1,33 @@
+# Editors and OS
+.obsidian/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets and keys: never commit
+.env
+.env.*
+!.env.example
+*.keypair.json
+keys/
+id.json
+
+# Rust / Anchor
+/target
+.anchor/
+test-ledger/
+**/*.rs.bk
+
+# Node
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.turbo/
+.vercel/
+
+# Claude Code local settings
+.claude/settings.local.json
