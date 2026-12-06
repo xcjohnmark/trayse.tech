@@ -1,0 +1,17 @@
+[package]
+name = "trayse-lmsr"
+version = "0.1.0"
+description = "Trayse LMSR market maker maths: Q64.64 fixed point with directed rounding, no floating point"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "trayse_lmsr"
+
+# No dependencies: the crate is `no_std`, integer-only and self-contained.
+[dependencies]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

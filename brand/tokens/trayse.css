@@ -84,15 +84,17 @@
   --blue-500: #2F6BFF;
   --blue-600: #2457E6;
 
-  /* Multi-outcome markets (3 to 8 outcomes). Always shown with the outcome's name. */
+  /* Multi-outcome markets (3 to 8 outcomes), in this fixed order. Always shown with the
+     outcome's name: five light steps are below 3:1 on white. Checked with the dataviz
+     validator (adjacent pairs, and all pairs for the first three) in both themes. */
   --outcome-1: #25C98F;
-  --outcome-2: #2F6BFF;
-  --outcome-3: #8B5CF6;
-  --outcome-4: #F2A900;
-  --outcome-5: #E8479B;
-  --outcome-6: #14B8D4;
-  --outcome-7: #F06A1F;
-  --outcome-8: #6E7572;
+  --outcome-2: #54A0FE;
+  --outcome-3: #BD46A9;
+  --outcome-4: #C5820F;
+  --outcome-5: #8054D6;
+  --outcome-6: #0CB0D4;
+  --outcome-7: #87C010;
+  --outcome-8: #768EFE;
 
   /* ---------- Type ---------- */
   --font-display: "Outfit", "Geist", system-ui, sans-serif;
@@ -163,4 +165,14 @@
   --destructive: var(--red-400);
   --warning-text: var(--amber-500);
   --info: #7DA2FF;
+
+  /* Outcome steps for the dark surface: same hues, inside the dark lightness band. */
+  --outcome-1: var(--green-600);
+  --outcome-2: #4699FE;
+  --outcome-3: #BD46A9;
+  --outcome-4: #C27F05;
+  --outcome-5: #885EE0;
+  --outcome-6: #029FC1;
+  --outcome-7: #70A100;
+  --outcome-8: #768EFE;
 }

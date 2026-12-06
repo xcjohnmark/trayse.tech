@@ -187,7 +187,7 @@ Trayse is both infrastructure that companies integrate and an application people
   - **Semantic colours.** Success, warning, danger, info.
   - **Outcome colours.** Yes and No, plus an eight-colour palette for multi-outcome markets. They must stay distinguishable under protanopia, deuteranopia and tritanopia, and are always paired with a label or symbol, never colour alone.
 
-  *Check:* a script produces a contrast table for every text-on-background pair in both themes, with every pair passing (4.5:1 for text, 3:1 for large text and interface parts); the `dataviz` palette validator passes; the founder approves (gate **B3**).
+  *Check:* a script produces a contrast table for every text-on-background pair in both themes, with every pair passing (4.5:1 for text, 3:1 for large text and interface parts); the `dataviz` palette validator passes; the founder approves (gate **B3**). *(6 Dec 2026: the outcome palette was replaced and the `dataviz` validator passes in both themes, on adjacent pairs and on all pairs among the first three outcomes. Tritanopia is reported but not gated by the validator: its worst neighbouring pair is 6.1 light and 5.9 dark, below the target of 8, so outcome labels stay mandatory. The contrast script passes. Awaiting B3.)*
 - [~] D.3.5 Typography: four roles (display, interface text, monospace for numbers, hashes and labels, and a pixel face for brand accents; chosen 6 Dec 2026: Outfit, Geist, Geist Mono, Geist Pixel, files in `brand/fonts/`). Every family must have an open licence (OFL or similar). The work also covers:
   - a fluid type scale
   - weights and tracking
@@ -380,58 +380,58 @@ The goal is to fix the shapes of everything before building the insides, and to 
 
 #### Phase 1.1: Canonical hashing and commitments (`crates/trayse-commit`)
 *Spec: §12.3, §11.5, §13.4, §23.5, §24.1, D19. Depends on: 0.1.*
-- [ ] 1.1.1 Create the `crates/` workspace members: `trayse-commit` as a `no_std`-compatible Rust library. *Check:* builds for host and SBF.
-- [ ] 1.1.2 Canonical JSON serialisation (RFC 8785 JCS: sorted keys, fixed number and string formatting). *Check:* passes the RFC 8785 test vectors.
-- [ ] 1.1.3 SHA-256 helpers for template specifications, source declarations and evidence bundles. *Check:* known-answer tests.
-- [ ] 1.1.4 Salted parameter commitment `H(domain_tag ‖ canonical(params) ‖ salt)`, with a domain tag per use so a hash from one context cannot be replayed in another. *Check:* tests show that changing the parameters, the salt or the tag changes the hash.
-- [ ] 1.1.5 Compile to WebAssembly (`wasm-bindgen`) for browser "Verify" checks. *Check:* a Node test gets byte-identical hashes from the Rust and WebAssembly builds.
+- [x] 1.1.1 Create the `crates/` workspace members: `trayse-commit` as a `no_std`-compatible Rust library. *Check:* builds for host and SBF.
+- [x] 1.1.2 Canonical JSON serialisation (RFC 8785 JCS: sorted keys, fixed number and string formatting). *Check:* passes the RFC 8785 test vectors.
+- [x] 1.1.3 SHA-256 helpers for template specifications, source declarations and evidence bundles. *Check:* known-answer tests.
+- [x] 1.1.4 Salted parameter commitment `H(domain_tag ‖ canonical(params) ‖ salt)`, with a domain tag per use so a hash from one context cannot be replayed in another. *Check:* tests show that changing the parameters, the salt or the tag changes the hash.
+- [x] 1.1.5 Compile to WebAssembly (`wasm-bindgen`) for browser "Verify" checks. *Check:* a Node test gets byte-identical hashes from the Rust and WebAssembly builds.
 
-**Exit gate:** standard gate; a hash computed in the browser equals the same hash computed in Rust for the same input.
+**Exit gate:** standard gate; a hash computed in the browser equals the same hash computed in Rust for the same input. *(6 Dec 2026: G1–G5 and G7 passed; the WASM, native Rust and a separate JavaScript reference agree on 1,010,586 checks. Waiting on G8: commit, push and a green CI run.)*
 
 #### Phase 1.2: LMSR maths (`crates/trayse-lmsr`)
 *Spec: §16.3–16.11, INV-1, INV-11, U3. Depends on: 0.1. Parallel with 1.1.*
-- [ ] 1.2.1 Fixed-point type and exp/ln that each return a guaranteed **lower** or **upper** bound (directed rounding), `no_std`, with no floating point in the on-chain path. *Check:* compared against a high-precision reference (`rug`/MPFR, or Python `mpmath`) over a dense grid; every result lies on its declared side of the true value, and the error is documented.
-- [ ] 1.2.2 Log-sum-exp cost function `C(q) = m + b·ln Σ exp((q_j − m)/b)` with `m = max q`, plus a certified upper bound `C_up`. *Check:* property tests confirm `C_up(q) ≥ C(q) ≥ max q` for random states.
-- [ ] 1.2.3 Buy with a fixed amount: the closed-form number of shares, rounded down. Sell a number of shares: the proceeds, rounded down. The cost of a fixed number of shares, rounded up. *Check:* property tests confirm no trade charges less, or pays more, than the exact value.
-- [ ] 1.2.4 Reserve accounting that cannot drift: after every trade the reserve is set from `ceil(C_up(q'))`, so it never depends on trade order. *Check:* random buy/sell sequences of up to 10,000 trades end with `reserve ≥ max q` and `reserve ≥ C(q)`, with no drift.
-- [ ] 1.2.5 A second, independent safety check: the charged amount is checked using exponentials only (`S·exp_down(cost/b) ≥ S'_up`). *Check:* a deliberately faulty logarithm is caught by this check in a test.
-- [ ] 1.2.6 Price bounds: reject any trade that would push a price outside `[p_min, p_max]` (placeholder 1% / 99%, configurable). *Check:* boundary tests.
-- [ ] 1.2.7 Prices and the funding needed for a given depth, `F = b·ln N`, for 2 to 8 outcomes. *Check:* reproduces the worked numbers table in §16.4.
-- [ ] 1.2.8 Void refund maths: cost-basis refunds, scaled down pro rata if the pool cannot cover them in full (§16.9). *Check:* reproduces the §16.9 insolvency example (495.81 against 469.31) and shows that the factor fixes it.
-- [ ] 1.2.9 Measure on-chain compute cost: a test program calls buy and sell with 2 and 8 outcomes. *Check:* the compute units are recorded in the progress log, and the worst case is below 200,000 per instruction with margin.
-- [ ] 1.2.10 WebAssembly build for front-end quotes. *Check:* WebAssembly quotes match the on-chain results exactly for 1,000 random trades.
+- [x] 1.2.1 Fixed-point type and exp/ln that each return a guaranteed **lower** or **upper** bound (directed rounding), `no_std`, with no floating point in the on-chain path. *Check:* compared against a high-precision reference (`rug`/MPFR, or Python `mpmath`) over a dense grid; every result lies on its declared side of the true value, and the error is documented.
+- [x] 1.2.2 Log-sum-exp cost function `C(q) = m + b·ln Σ exp((q_j − m)/b)` with `m = max q`, plus a certified upper bound `C_up`. *Check:* property tests confirm `C_up(q) ≥ C(q) ≥ max q` for random states.
+- [x] 1.2.3 Buy with a fixed amount: the closed-form number of shares, rounded down. Sell a number of shares: the proceeds, rounded down. The cost of a fixed number of shares, rounded up. *Check:* property tests confirm no trade charges less, or pays more, than the exact value.
+- [x] 1.2.4 Reserve accounting that cannot drift: after every trade the reserve is set from `ceil(C_up(q'))`, so it never depends on trade order. *Check:* random buy/sell sequences of up to 10,000 trades end with `reserve ≥ max q` and `reserve ≥ C(q)`, with no drift.
+- [x] 1.2.5 A second, independent safety check: the charged amount is checked using exponentials only (`S·exp_down(cost/b) ≥ S'_up`). *Check:* a deliberately faulty logarithm is caught by this check in a test.
+- [x] 1.2.6 Price bounds: reject any trade that would push a price outside `[p_min, p_max]` (placeholder 1% / 99%, configurable). *Check:* boundary tests.
+- [x] 1.2.7 Prices and the funding needed for a given depth, `F = b·ln N`, for 2 to 8 outcomes. *Check:* reproduces the worked numbers table in §16.4.
+- [x] 1.2.8 Void refund maths: cost-basis refunds, scaled down pro rata if the pool cannot cover them in full (§16.9). *Check:* reproduces the §16.9 insolvency example (495.81 against 469.31) and shows that the factor fixes it.
+- [x] 1.2.9 Measure on-chain compute cost: a test program calls buy and sell with 2 and 8 outcomes. *Check:* the compute units are recorded in the progress log, and the worst case is below 200,000 per instruction with margin.
+- [x] 1.2.10 WebAssembly build for front-end quotes. *Check:* WebAssembly quotes match the on-chain results exactly for 1,000 random trades.
 
-**Exit gate:** standard gate; U3 is answered in `product-detail.md` §30.1, with precision and compute figures.
+**Exit gate:** standard gate; U3 is answered in `product-detail.md` §30.1, with precision and compute figures. *(6 Dec 2026: G1–G5 and G7 passed; U3 answered. Reference grid: 0 wrong-side results over 521,664 points; 29,581 reference trades, 0 violations; 10,000-trade sequences without drift; WASM and SBF match native on 1,000 trades. Compute: worst buy 40,569 CU and worst sell 36,400 CU with 8 outcomes; by outcome count n = 2..8, buys 17,868–40,486 and sells 14,574–36,385. Review: price band now applies to buys only (P9), `basis_after_sale` returns the removed amount, zero-proceeds sells allowed. Waiting on G8.)*
 
 #### Phase 1.3: Template specification format and the first templates
 *Spec: §12.1–12.6, §12.10, §14.2, §14.5, D30. Depends on: 1.1.*
-- [ ] 1.3.1 JSON Schema for template specifications, covering every field group in §12.1 plus the resolution tier and the question pattern in §12.10. *Check:* the two §12 examples validate.
-- [ ] 1.3.2 JSON Schema for source capability declarations (§12.10, principle 2). *Decision gate R34.* *Check:* a Pyth crypto feed declaration validates.
-- [ ] 1.3.3 Write `crypto.price_at_time.gte@1` and `crypto.price_at_time.lt@1` (tier 0, permissionless, with a feed allowlist). *Check:* schema-valid; the question renders from fields.
-- [ ] 1.3.4 Write `football.match_result.ft@1`, `football.total_goals.ou@1` and `football.btts@1` (tier 1, two sources), each with a full edge-case list and void reasons. *Check:* schema-valid; a reviewer checklist is completed for each.
-- [ ] 1.3.5 Question renderer, shared Rust code compiled to WebAssembly. *Check:* the same parameters render the same text everywhere, and the rendering is covered by the template hash.
-- [ ] 1.3.6 Store the template files under `templates/`, with their hashes produced by `trayse-commit`. *Check:* CI recomputes the hashes and fails on any mismatch.
+- [x] 1.3.1 JSON Schema for template specifications, covering every field group in §12.1 plus the resolution tier and the question pattern in §12.10. *Check:* the two §12 examples validate.
+- [x] 1.3.2 JSON Schema for source capability declarations (§12.10, principle 2). *Decision gate R34.* *Check:* a Pyth crypto feed declaration validates.
+- [x] 1.3.3 Write `crypto.price_at_time.gte@1` and `crypto.price_at_time.lt@1` (tier 0, permissionless, with a feed allowlist). *Check:* schema-valid; the question renders from fields.
+- [x] 1.3.4 Write `football.match_result.ft@1`, `football.total_goals.ou@1` and `football.btts@1` (tier 1, two sources), each with a full edge-case list and void reasons. *Check:* schema-valid; a reviewer checklist is completed for each.
+- [x] 1.3.5 Question renderer, shared Rust code compiled to WebAssembly. *Check:* the same parameters render the same text everywhere, and the rendering is covered by the template hash.
+- [x] 1.3.6 Store the template files under `templates/`, with their hashes produced by `trayse-commit`. *Check:* CI recomputes the hashes and fails on any mismatch.
 
-**Exit gate:** standard gate; five specifications frozen with recorded hashes.
+**Exit gate:** standard gate; five specifications frozen with recorded hashes. *(6 Dec 2026: G1–G5 and G7 passed. Schema checks 45/45; hashes match `templates/hashes.json`; WASM and native renderer agree on 206 checks over 46 vectors. R34 is not approved, so the source declaration schema (1.3.2) stays Proposed. Spec gaps are listed in `templates/REVIEW.md`. Waiting on G8.)*
 
 #### Phase 1.4: Resolution program interface
 *Spec: §11, §13, §21.1, §21.2, §21.6, §21.7. Depends on: 1.1.*
-- [ ] 1.4.1 Account structs: `ProtocolConfig`, `Resolver`, `Template`, `Integrator`, `Resolution`, `Dispute`, bond vault, plus `Source` if R34 is approved. Sizes are documented.
-- [ ] 1.4.2 Instruction signatures with their account constraints and no logic yet: `initialize`, `set_config`, `add_resolver`, `remove_resolver`, `register_template`, `set_template_status`, `register_integrator`, `register_resolution`, `cancel_resolution`, `post_outcome`, `resolve_with_pyth`, `dispute`, `open_review`, `rule_dispute`, `finalize`, `expire`.
-- [ ] 1.4.3 Error codes and events (emitted with `emit_cpi!`, so long logs can't drop them).
-- [ ] 1.4.4 Seeds for every derived address (PDA), documented in `docs/protocol/accounts.md`.
-- [ ] 1.4.5 Generate the program's interface description (IDL). *Check:* `anchor build` emits it, and it is committed under `idl/`.
+- [x] 1.4.1 Account structs: `ProtocolConfig`, `Resolver`, `Template`, `Integrator`, `Resolution`, `Dispute`, bond vault, plus `Source` if R34 is approved. Sizes are documented.
+- [x] 1.4.2 Instruction signatures with their account constraints and no logic yet: `initialize`, `set_config`, `add_resolver`, `remove_resolver`, `register_template`, `set_template_status`, `register_integrator`, `register_resolution`, `cancel_resolution`, `post_outcome`, `resolve_with_pyth`, `dispute`, `open_review`, `rule_dispute`, `finalize`, `expire`.
+- [x] 1.4.3 Error codes and events (emitted with `emit_cpi!`, so long logs can't drop them).
+- [x] 1.4.4 Seeds for every derived address (PDA), documented in `docs/protocol/accounts.md`.
+- [x] 1.4.5 Generate the program's interface description (IDL). *Check:* `anchor build` emits it, and it is committed under `idls/` (the folder Anchor's `declare_program!` reads; the plan said `idl/` until 6 Dec 2026).
 
-**Exit gate:** standard gate; the interface review is recorded (every instruction in §21.2 is present, or its absence is explained).
+**Exit gate:** standard gate; the interface review is recorded (every instruction in §21.2 is present, or its absence is explained). *(6 Dec 2026: G1–G5 and G7 passed; review recorded in [`docs/protocol/accounts.md`](docs/protocol/accounts.md). All 16 instructions present, plus `settle_bond`. Waiting on G8.)*
 
 #### Phase 1.5: Markets program interface
 *Spec: §16, §21.3–21.6. Depends on: 1.4. Parallel with 1.3.*
-- [ ] 1.5.1 Account structs: `AppConfig`, `Creator`, `Channel`, `ChannelMember`, `Market`, `MarketAccess`, `Position`, vault, bond vault.
-- [ ] 1.5.2 Instruction signatures: `initialize`, `set_config`, `set_pause`, `grant_creator`, `revoke_creator`, `create_channel`, `approve_member`, `remove_member`, `leave_channel`, `create_market`, `fund_market`, `approve_trader`, `revoke_trader`, `cancel_market`, `buy`, `sell`, `settle_market`, `redeem`, `claim_refund`, `withdraw_liquidity`, `claim_fees`.
-- [ ] 1.5.3 The Markets program calls into the Resolution program through `declare_program!` and the Resolution program's interface description.
-- [ ] 1.5.4 Error codes, events, seeds, interface description. *Check:* as in 1.4.
+- [x] 1.5.1 Account structs: `AppConfig`, `Creator`, `Channel`, `ChannelMember`, `Market`, `MarketAccess`, `Position`, vault, bond vault.
+- [x] 1.5.2 Instruction signatures: `initialize`, `set_config`, `set_pause`, `grant_creator`, `revoke_creator`, `create_channel`, `approve_member`, `remove_member`, `leave_channel`, `create_market`, `fund_market`, `approve_trader`, `revoke_trader`, `cancel_market`, `buy`, `sell`, `settle_market`, `redeem`, `claim_refund`, `withdraw_liquidity`, `claim_fees`.
+- [x] 1.5.3 The Markets program calls into the Resolution program through `declare_program!` and the Resolution program's interface description.
+- [x] 1.5.4 Error codes, events, seeds, interface description. *Check:* as in 1.4.
 
-**Exit gate:** standard gate.
+**Exit gate:** standard gate. *(6 Dec 2026: G1–G5 and G7 passed. All 21 instructions of §21.4 present, plus `register_integrator` (the integrator PDA can only sign through this program). Calls into the Resolution program use `declare_program!` on `idls/trayse_resolution.json`; `idls/trayse_markets.json` matches the build. Review fixed three nits (fee share on cancel, private markets must be restricted, unfunded markets can settle); void rounding dust is left for Stage 2 (INV-16). Interface and open points in [`docs/protocol/accounts.md`](docs/protocol/accounts.md). Waiting on G8.)*
 
 #### Phase 1.6: Invariant test suite
 *Spec: §27 (INV-1 to INV-17). Depends on: 1.4, 1.5.*
@@ -779,6 +779,8 @@ Newest first. One entry per finished phase (or significant event): the date, the
 
 | Date | Phase | Commit | Evidence |
 |---|---|---|---|
+| 2026-12-06 | Stage 1 interfaces and core libraries: 1.1, 1.2, 1.3, 1.4, 1.5 (G1–G5, G7; G8 pending) | (uncommitted) | **1.1** `trayse-commit`: RFC 8785 canonical JSON, SHA-256 content hashes, domain-tagged salted commitments; WASM, native Rust and an independent JS reference agree on 1,010,586 checks. **1.2** `trayse-lmsr`: Q64.64 LMSR with directed rounding; 0 wrong-side results over 521,664 reference points, 29,581 reference trades with 0 violations, WASM and SBF identical to native; worst case 40,569 CU (8-outcome buy), U3 answered in §30.1. **1.3** five templates and the source declaration under `templates/`, schema checks 45/45, hashes in `templates/hashes.json` checked in CI (`.github/workflows/templates.yml`), renderer identical in WASM and native on 206 checks. **1.4** Resolution program interface: 17 instructions (16 of §21.2 plus `settle_bond`), 48 errors, 16 events, IDL in `idls/`. **1.5** Markets program interface: 22 instructions (21 of §21.4 plus `register_integrator`), calls the Resolution program via `declare_program!`, IDL in `idls/`. G5 reviews fixed 2 important findings (number precision causing commitment collisions in 1.1; the price band blocking sells in 1.2) and 15 minor ones across the five phases; one (void rounding dust, INV-16) is left for Stage 2. Workspace gate in WSL: `anchor build` exit 0, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -D warnings` and `cargo test --workspace` all pass. Spec gaps recorded in `templates/REVIEW.md` and `docs/protocol/accounts.md`. |
+| 2026-12-06 | D.3.4 outcome palette validated | (uncommitted) | The old eight-colour outcome palette failed the `dataviz` validator (blue and violet indistinguishable, amber too light, grey too dull). It was replaced with green, blue, magenta, amber, violet, cyan, lime and indigo, with dark-theme steps. The validator passes in both themes: neighbouring slots at least 13.4 colour-blind and 22.8 normal-vision light, and 11.6 and 20.4 dark (target 8, floor 15). The first three slots also pass on all pairs. Tokens, guidelines §4 and the canvas Colour board updated. |
 | 2026-12-06 | Brand identity v1: D.3.1, D.3.2, D.3.8 done; D.2, D.3.3–D.3.5, D.3.7, D.3.9, D.3.10 in progress | (uncommitted) | Three directions (Ink, Seal, Tally) and two logo rounds were presented and then replaced by the founder's own direction: clean, like Base, Kalshi and Polymarket, in Kalshi-style green (D33). The earlier strategy, directions and logo work was removed. Built: Trayse Green `#25C98F` palette and tokens (`brand/tokens/trayse.css`); the TRAYSE wordmark in Outfit Black, outlined with kerning, with block versions, icons and favicons (`brand/logo/`, `brand/tools/build_logo.py`); Outfit, Geist, Geist Mono and Geist Pixel in `brand/fonts/`. Satoshi excluded (its licence forbids repository redistribution), New Black excluded (paid). `brand/tools/check_contrast.py` passes every pair, with the two logo uses exempt at 2.14:1. Seven boards on the private design canvas, including two sample screens. Guidelines in `docs/design/brand/guidelines.md`. Remaining: the `dataviz` colour-blind check of the outcome palette, construction grid, favicon check in browsers and a wallet, founder approval at B3 and B4. |
 | 2026-12-06 | Stage D added; D.0.1, D.0.3, D.1.1 | `03f38ee` | Design and brand track added, with design QA built into G6 and UI phases depending on design sign-off. Seven design skills installed from their official repositories, each with `SOURCE.txt` and `LICENSE`. Motion and shadcn MCP servers added to `.mcp.json`, available from the next session. anystock.xyz teardown written to `docs/design/inspiration.md`. |
 | 2026-12-06 | 0.2.4 | `530b544` | `phaseplan.md` added; `CLAUDE.md` points to it |

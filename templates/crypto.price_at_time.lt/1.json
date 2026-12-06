@@ -1,0 +1,211 @@
+{
+  "spec_format": "trayse.template-spec.v1",
+  "template_id": "crypto.price_at_time.lt",
+  "version": 1,
+  "category": "crypto/price",
+  "market_type": "price_threshold_at_time",
+  "name": "Crypto: price strictly below a level at a set time",
+  "tier": 0,
+  "question": {
+    "pattern": "Will {asset}/USD be strictly below {strike} at {expiry_utc}?",
+    "renderer": "trayse.render.v1",
+    "parameters": {
+      "feed_id": {
+        "type": "pyth_feed_id",
+        "required": true,
+        "allowlist": "primary",
+        "description": "Pyth feed identifier; must be on the primary source's feed allowlist."
+      },
+      "asset": {
+        "type": "string",
+        "derived_from": "feed_id",
+        "derived_field": "base_asset",
+        "description": "Base asset of the allowlisted feed; never typed by the creator."
+      },
+      "strike": {
+        "type": "decimal",
+        "required": true,
+        "description": "Price level in USD, a positive canonical decimal. The protocol API rejects a strike with more fractional digits than the feed's exponent allows."
+      },
+      "expiry_utc": {
+        "type": "timestamp",
+        "required": true,
+        "description": "Expiry as Unix seconds, UTC."
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "index": 0,
+      "label": "Yes"
+    },
+    {
+      "index": 1,
+      "label": "No"
+    }
+  ],
+  "resolution_criteria": {
+    "rule": "Take the first Pyth price update for feed_id whose publish time is at or after expiry_utc. Its price is price x 10^exponent, computed exactly. If that price is strictly less than strike, the outcome is Yes; otherwise No. A price exactly equal to strike resolves No. The confidence interval is recorded in evidence and does not change the outcome.",
+    "fields_used": [
+      "price_message.feed_id",
+      "price_message.price",
+      "price_message.exponent",
+      "price_message.publish_time",
+      "price_message.prev_publish_time",
+      "price_message.conf",
+      "verification_level"
+    ],
+    "definitions": {
+      "first_update": "The update U with U.prev_publish_time < expiry_utc <= U.publish_time, which per the Pyth SDK source identifies the single update for a moment in time.",
+      "price": "price_message.price x 10^price_message.exponent, as an exact rational number."
+    },
+    "evaluation": {
+      "kind": "price_at_time_threshold",
+      "comparison": "lt",
+      "quote_currency": "USD",
+      "yes_outcome_index": 0,
+      "no_outcome_index": 1
+    }
+  },
+  "data_sources": {
+    "primary": {
+      "provider": "Pyth Core price feed (PriceUpdateV2 via pyth-solana-receiver-sdk)",
+      "role": "settlement",
+      "selection": "agreed",
+      "source_declaration": {
+        "source_id": "pyth.core.crypto_usd",
+        "version": 1
+      },
+      "feed_allowlist": [
+        {
+          "feed_id": "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+          "symbol": "Crypto.BTC/USD",
+          "base_asset": "BTC",
+          "quote_currency": "USD",
+          "provenance": "Pyth Hermes price feed metadata, GET https://hermes.pyth.network/v2/price_feeds?query=BTC&asset_type=crypto, retrieved 2026-12-06; also listed in source declaration pyth.core.crypto_usd@1"
+        },
+        {
+          "feed_id": "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+          "symbol": "Crypto.ETH/USD",
+          "base_asset": "ETH",
+          "quote_currency": "USD",
+          "provenance": "Pyth Hermes price feed metadata, GET https://hermes.pyth.network/v2/price_feeds?query=ETH&asset_type=crypto, retrieved 2026-12-06; also listed in source declaration pyth.core.crypto_usd@1"
+        },
+        {
+          "feed_id": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+          "symbol": "Crypto.SOL/USD",
+          "base_asset": "SOL",
+          "quote_currency": "USD",
+          "provenance": "Pyth Hermes price feed metadata, GET https://hermes.pyth.network/v2/price_feeds?query=SOL&asset_type=crypto, retrieved 2026-12-06; also listed in source declaration pyth.core.crypto_usd@1"
+        }
+      ],
+      "notes": "Allowlist entries verified from Pyth Hermes metadata on 2026-12-06. Feed exponents, Pyth's licence terms for settlement and historical retention are not verified. The source declaration is Proposed (R34) and is not required on-chain."
+    },
+    "secondary": null,
+    "requirements": [
+      "signed update verifiable on-chain at verification level Full",
+      "feed identifier on the allowlist and quoted in USD",
+      "an update with publish time within price_window_seconds after expiry_utc",
+      "licence permits use for settling real-money markets (not verified)"
+    ]
+  },
+  "collection_and_verification": {
+    "price_window_seconds": 300,
+    "required_verification_level": "full",
+    "procedure": [
+      "anyone fetches the signed update for expiry_utc from Pyth's historical endpoint, which returns the first update at or after the requested time and searches at most 5 minutes past it",
+      "anyone posts it on-chain; the program checks the feed id equals feed_id, the verification level is Full, expiry_utc <= publish_time <= expiry_utc + 300 seconds, and prev_publish_time < expiry_utc",
+      "the program compares the exact price with strike and records the outcome; no resolver key is involved",
+      "if no update satisfying these checks exists, the resolver posts a void with reason NO_PRICE_IN_WINDOW and the endpoint's response as evidence; if nothing is posted by the resolution deadline, the record expires to void"
+    ]
+  },
+  "timing": {
+    "trading_cutoff": "expiry_utc",
+    "cutoff_follows_reschedule": false,
+    "earliest_resolution": "expiry_utc",
+    "resolution_deadline": "expiry_utc + 24 hours",
+    "reference_timezone": "UTC",
+    "local_date_conversion": "The rule uses no calendar dates. expiry_utc is Unix seconds, rendered as ISO 8601 UTC; interfaces show the viewer's local time beside it (§14.5)."
+  },
+  "edge_cases": {
+    "price_equal_to_strike": {
+      "scenario": "The first update's price equals strike exactly.",
+      "disposition": "resolve",
+      "handling": "Resolves No, as the rule states."
+    },
+    "no_update_in_window": {
+      "scenario": "No Pyth update for feed_id has a publish time in [expiry_utc, expiry_utc + 300 seconds].",
+      "disposition": "void",
+      "void_reason": "NO_PRICE_IN_WINDOW",
+      "handling": "The resolver posts the void with the historical endpoint's 404 response as evidence."
+    },
+    "first_update_not_provable": {
+      "scenario": "Updates exist in the window but none satisfies prev_publish_time < expiry_utc <= publish_time (the Pyth SDK source documents that such gaps can occur).",
+      "disposition": "void",
+      "void_reason": "NO_PRICE_IN_WINDOW",
+      "handling": "The first update cannot be identified, so no price settles the market."
+    },
+    "feed_deprecated": {
+      "scenario": "Pyth deprecates or stops publishing feed_id so that no update exists for the window.",
+      "disposition": "void",
+      "void_reason": "FEED_DEPRECATED",
+      "handling": "Void. If an update for the window exists, the market resolves normally even if the feed is deprecated later."
+    },
+    "partial_verification_update": {
+      "scenario": "A posted update is only partially verified.",
+      "disposition": "resolve",
+      "handling": "The program rejects it; only a Full update for the same moment can settle."
+    },
+    "later_update_submitted": {
+      "scenario": "A submitter posts a later update in the window whose price is more favourable to one side.",
+      "disposition": "resolve",
+      "handling": "The program rejects it because prev_publish_time is not before expiry_utc; only the first update settles."
+    },
+    "wide_confidence_interval": {
+      "scenario": "The first update has a wide confidence interval.",
+      "disposition": "resolve",
+      "handling": "Resolves on price alone; conf is recorded in evidence."
+    },
+    "non_positive_price": {
+      "scenario": "The first update's price is zero or negative.",
+      "disposition": "resolve",
+      "handling": "Compared exactly like any other price."
+    },
+    "outcome_challenged": {
+      "scenario": "A trader believes the settled update was not the first at or after expiry_utc, or the comparison was wrong.",
+      "disposition": "escalate",
+      "handling": "Dispute within the window with a signed update as evidence; the arbiter confirms, corrects or voids (§13.5)."
+    }
+  },
+  "invalidation": {
+    "reasons": [
+      {
+        "code": "NO_PRICE_IN_WINDOW",
+        "when": "No update, or no provably first update, exists within 300 seconds after expiry_utc."
+      },
+      {
+        "code": "FEED_DEPRECATED",
+        "when": "feed_id is deprecated or stopped so that no update exists for the window."
+      }
+    ]
+  },
+  "disputes": {
+    "window_hours": 24,
+    "bond_usdc": null,
+    "required_evidence": "A signed Pyth update for feed_id showing that the settled update was not the first at or after expiry_utc, or that the comparison with strike was misapplied; against a NO_PRICE_IN_WINDOW void, a signed update satisfying the window and first-update checks."
+  },
+  "resolver_behaviour": {
+    "mode": "on_chain_verified",
+    "module": "crypto.price_at_time.lt@1",
+    "registration": "permissionless",
+    "escalate_when": [
+      "no_valid_update_in_window",
+      "feed_deprecated"
+    ],
+    "unmapped_state": "escalate_to_arbiter"
+  },
+  "compatibility": {
+    "replaces": null,
+    "parameter_schema_version": 1
+  }
+}

@@ -1,0 +1,386 @@
+[
+  {
+    "name": "gte BTC, asset derived from the allowlist",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect": {
+      "question": "Will BTC/USD be at or above 100000 at 2026-12-31T16:00:00Z?",
+      "outcomes": [
+        "Yes",
+        "No"
+      ]
+    }
+  },
+  {
+    "name": "gte SOL",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d\",\"strike\":\"187.25\",\"expiry_utc\":1709210096}",
+    "derived_json": "{}",
+    "expect": {
+      "question": "Will SOL/USD be at or above 187.25 at 2024-02-29T12:34:56Z?",
+      "outcomes": [
+        "Yes",
+        "No"
+      ]
+    }
+  },
+  {
+    "name": "gte, whitespace and key order in params do not matter",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": " {\n \"expiry_utc\" : 1798732800 , \"strike\":\"100000\",\t\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\"}\n",
+    "derived_json": "{}",
+    "expect": {
+      "question": "Will BTC/USD be at or above 100000 at 2026-12-31T16:00:00Z?",
+      "outcomes": [
+        "Yes",
+        "No"
+      ]
+    }
+  },
+  {
+    "name": "lt ETH",
+    "template": "crypto.price_at_time.lt/1.json",
+    "params_json": "{\"feed_id\":\"ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace\",\"strike\":\"3500.5\",\"expiry_utc\":1800043200}",
+    "derived_json": "{}",
+    "expect": {
+      "question": "Will ETH/USD be strictly below 3500.5 at 2027-01-15T20:00:00Z?",
+      "outcomes": [
+        "Yes",
+        "No"
+      ]
+    }
+  },
+  {
+    "name": "lt BTC at the epoch",
+    "template": "crypto.price_at_time.lt/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"0.00000001\",\"expiry_utc\":0}",
+    "derived_json": "{}",
+    "expect": {
+      "question": "Will BTC/USD be strictly below 0.00000001 at 1970-01-01T00:00:00Z?",
+      "outcomes": [
+        "Yes",
+        "No"
+      ]
+    }
+  },
+  {
+    "name": "match result",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect": {
+      "question": "Arsenal v Chelsea, Premier League, kick-off 2026-12-26T15:00:00Z: result at full time (90 minutes plus stoppage time, extra time and penalties excluded)",
+      "outcomes": [
+        "Arsenal win",
+        "Draw",
+        "Chelsea win"
+      ]
+    }
+  },
+  {
+    "name": "match result, non-ASCII names",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"fd:98765\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"af-555\",\"home_team\":\"Atlético Madrid\",\"away_team\":\"Real Sociedad\",\"competition\":\"LaLiga\",\"scheduled_kickoff_utc\":1800043200}",
+    "expect": {
+      "question": "Atlético Madrid v Real Sociedad, LaLiga, kick-off 2027-01-15T20:00:00Z: result at full time (90 minutes plus stoppage time, extra time and penalties excluded)",
+      "outcomes": [
+        "Atlético Madrid win",
+        "Draw",
+        "Real Sociedad win"
+      ]
+    }
+  },
+  {
+    "name": "total goals 2.5",
+    "template": "football.total_goals.ou/1.json",
+    "params_json": "{\"fixture_id\":\"12345\",\"line\":\"2.5\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect": {
+      "question": "Arsenal v Chelsea, Premier League, kick-off 2026-12-26T15:00:00Z: total goals over or under 2.5 at full time (90 minutes plus stoppage time, extra time and penalties excluded, own goals included)",
+      "outcomes": [
+        "Over 2.5",
+        "Under 2.5"
+      ]
+    }
+  },
+  {
+    "name": "total goals 0.5",
+    "template": "football.total_goals.ou/1.json",
+    "params_json": "{\"fixture_id\":\"fd:98765\",\"line\":\"0.5\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"af-555\",\"home_team\":\"Atlético Madrid\",\"away_team\":\"Real Sociedad\",\"competition\":\"LaLiga\",\"scheduled_kickoff_utc\":1800043200}",
+    "expect": {
+      "question": "Atlético Madrid v Real Sociedad, LaLiga, kick-off 2027-01-15T20:00:00Z: total goals over or under 0.5 at full time (90 minutes plus stoppage time, extra time and penalties excluded, own goals included)",
+      "outcomes": [
+        "Over 0.5",
+        "Under 0.5"
+      ]
+    }
+  },
+  {
+    "name": "both teams to score",
+    "template": "football.btts/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect": {
+      "question": "Arsenal v Chelsea, Premier League, kick-off 2026-12-26T15:00:00Z: will both teams score at full time (90 minutes plus stoppage time, extra time and penalties excluded, own goals counted for the team credited)?",
+      "outcomes": [
+        "Yes",
+        "No"
+      ]
+    }
+  },
+  {
+    "name": "feed not on allowlist",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "not on the template allowlist"
+  },
+  {
+    "name": "asset typed by the creator",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800,\"asset\":\"BTC\"}",
+    "derived_json": "{}",
+    "expect_error": "derived parameter may not be supplied by the creator: asset"
+  },
+  {
+    "name": "asset in the derived input",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "{\"asset\":\"BTC\"}",
+    "expect_error": "not a provider-derived parameter: asset"
+  },
+  {
+    "name": "creator parameter in the derived input",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"expiry_utc\":1798732800}",
+    "derived_json": "{\"strike\":\"1\"}",
+    "expect_error": "not a provider-derived parameter: strike"
+  },
+  {
+    "name": "unknown name in the derived input",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "{\"note\":\"x\"}",
+    "expect_error": "unknown parameter: note"
+  },
+  {
+    "name": "derived input not an object",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "[]",
+    "expect_error": "missing or mistyped field: derived"
+  },
+  {
+    "name": "derived input not JSON",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "",
+    "expect_error": "invalid JSON"
+  },
+  {
+    "name": "strike with trailing zero",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000.0\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter strike: expected a canonical decimal string"
+  },
+  {
+    "name": "strike zero",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"0\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter strike: must be greater than zero"
+  },
+  {
+    "name": "strike negative",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"-1\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter strike: expected a canonical decimal string"
+  },
+  {
+    "name": "strike as a JSON number",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":100000,\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter strike: expected a string"
+  },
+  {
+    "name": "expiry fractional",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800.5}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter expiry_utc"
+  },
+  {
+    "name": "expiry negative",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":-1}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter expiry_utc"
+  },
+  {
+    "name": "expiry after year 9999",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":253402300800}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter expiry_utc"
+  },
+  {
+    "name": "expiry as a string",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":\"1798732800\"}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter expiry_utc"
+  },
+  {
+    "name": "expiry inexact large integer",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"1\",\"expiry_utc\":9007199254740993}",
+    "derived_json": "{}",
+    "expect_error": "invalid JSON"
+  },
+  {
+    "name": "feed id upper case",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"E62DF6C8B4A85FE1A67DB44DC12DE5DB330F7AC66B72DC658AFEDF0F4A415B43\",\"strike\":\"100000\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "invalid parameter feed_id: expected 64 lower-case hex characters"
+  },
+  {
+    "name": "unknown parameter",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"100000\",\"expiry_utc\":1798732800,\"note\":\"x\"}",
+    "derived_json": "{}",
+    "expect_error": "unknown parameter: note"
+  },
+  {
+    "name": "missing strike",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"expiry_utc\":1798732800}",
+    "derived_json": "{}",
+    "expect_error": "missing parameter: strike"
+  },
+  {
+    "name": "duplicate key",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "{\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"1\",\"strike\":\"2\",\"expiry_utc\":0}",
+    "derived_json": "{}",
+    "expect_error": "invalid JSON"
+  },
+  {
+    "name": "parameters not an object",
+    "template": "crypto.price_at_time.gte/1.json",
+    "params_json": "[]",
+    "derived_json": "{}",
+    "expect_error": "missing or mistyped field: parameters"
+  },
+  {
+    "name": "home team typed by the creator",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\",\"home_team\":\"Arsenal\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "derived parameter may not be supplied by the creator: home_team"
+  },
+  {
+    "name": "fixture id in the derived input",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200,\"fixture_id\":\"12345\"}",
+    "expect_error": "not a provider-derived parameter: fixture_id"
+  },
+  {
+    "name": "line not allowed",
+    "template": "football.total_goals.ou/1.json",
+    "params_json": "{\"fixture_id\":\"12345\",\"line\":\"3\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter line: not one of the allowed values"
+  },
+  {
+    "name": "line above range",
+    "template": "football.total_goals.ou/1.json",
+    "params_json": "{\"fixture_id\":\"12345\",\"line\":\"7.5\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter line: not one of the allowed values"
+  },
+  {
+    "name": "line non-canonical",
+    "template": "football.total_goals.ou/1.json",
+    "params_json": "{\"fixture_id\":\"12345\",\"line\":\"2.50\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter line: expected a canonical decimal string"
+  },
+  {
+    "name": "team with brace",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal {x}\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter home_team: text contains a control character or brace"
+  },
+  {
+    "name": "team with newline",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\\nWin\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter home_team: text contains a control character or brace"
+  },
+  {
+    "name": "team with right-to-left override U+202E",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\u202eniw\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter home_team: text contains an invisible Unicode format character"
+  },
+  {
+    "name": "team with zero-width space U+200B",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chel\u200bsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter away_team: text contains an invisible Unicode format character"
+  },
+  {
+    "name": "competition with byte order mark U+FEFF",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"\ufeffPremier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter competition: text contains an invisible Unicode format character"
+  },
+  {
+    "name": "team with leading space",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\" Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter away_team: text has leading or trailing whitespace"
+  },
+  {
+    "name": "empty competition",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter competition: text must be 1-120 characters"
+  },
+  {
+    "name": "fixture id with space",
+    "template": "football.match_result.ft/1.json",
+    "params_json": "{\"fixture_id\":\"12 345\"}",
+    "derived_json": "{\"secondary_fixture_id\":\"1035040\",\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "invalid parameter fixture_id"
+  },
+  {
+    "name": "missing secondary fixture",
+    "template": "football.btts/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{\"home_team\":\"Arsenal\",\"away_team\":\"Chelsea\",\"competition\":\"Premier League\",\"scheduled_kickoff_utc\":1798297200}",
+    "expect_error": "missing parameter: secondary_fixture_id"
+  },
+  {
+    "name": "missing all derived values",
+    "template": "football.btts/1.json",
+    "params_json": "{\"fixture_id\":\"12345\"}",
+    "derived_json": "{}",
+    "expect_error": "missing parameter:"
+  }
+]

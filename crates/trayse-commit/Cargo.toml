@@ -1,0 +1,19 @@
+[package]
+name = "trayse-commit"
+version = "0.1.0"
+description = "Trayse canonical JSON (RFC 8785 JCS), SHA-256 content hashes and salted commitments"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "trayse_commit"
+
+[dependencies]
+# Pure-Rust SHA-256, `no_std` with default features off. Already in Cargo.lock
+# through the Solana dependency graph. Licence: MIT OR Apache-2.0.
+sha2 = { version = "0.10.9", default-features = false }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

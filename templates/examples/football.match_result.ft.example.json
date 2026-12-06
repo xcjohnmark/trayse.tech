@@ -1,0 +1,120 @@
+{
+  "template_id": "football.match_result.ft",
+  "version": 1,
+  "status": "illustrative",
+  "category": "sports/football",
+  "market_type": "match_result",
+  "name": "Football: full-time match result",
+  "question": {
+    "pattern": "{home_team} v {away_team}, {competition}, {kickoff_date}: full-time result",
+    "parameters": {
+      "fixture_id": {
+        "type": "provider_fixture_ref",
+        "required": true
+      },
+      "home_team": {
+        "type": "string",
+        "derived_from": "fixture_id"
+      },
+      "away_team": {
+        "type": "string",
+        "derived_from": "fixture_id"
+      },
+      "scheduled_kickoff_utc": {
+        "type": "timestamp",
+        "derived_from": "fixture_id"
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "index": 0,
+      "label": "Home win"
+    },
+    {
+      "index": 1,
+      "label": "Draw"
+    },
+    {
+      "index": 2,
+      "label": "Away win"
+    }
+  ],
+  "resolution_criteria": {
+    "rule": "The outcome is decided by the score at the end of regulation time, meaning 90 minutes plus any stoppage time added by the referee. Extra time and penalty shoot-outs are not counted.\n",
+    "fields_used": [
+      "status",
+      "score.fulltime.home",
+      "score.fulltime.away"
+    ]
+  },
+  "data_sources": {
+    "primary": {
+      "provider": "<licensed sports data API, not yet selected>",
+      "role": "settlement"
+    },
+    "secondary": {
+      "provider": "<second independent source, not yet selected>",
+      "role": "cross_check"
+    },
+    "requirements": [
+      "licence permits use for settling real-money markets",
+      "exposes a distinct full-time score separate from extra time",
+      "exposes match status values for postponed, abandoned, cancelled, awarded"
+    ]
+  },
+  "collection_and_verification": {
+    "first_read_after": "final whistle status reported by primary",
+    "confirmation_delay_minutes": 120,
+    "procedure": [
+      "read primary; require a finished status",
+      "read secondary; compare full-time score",
+      "if equal, resolve automatically",
+      "if different or secondary missing, escalate to a human reviewer"
+    ]
+  },
+  "timing": {
+    "trading_cutoff": "scheduled_kickoff_utc",
+    "cutoff_follows_reschedule": false,
+    "earliest_resolution": "scheduled_kickoff_utc + 110 minutes",
+    "resolution_deadline": "scheduled_kickoff_utc + 7 days",
+    "reference_timezone": "UTC"
+  },
+  "edge_cases": {
+    "postponed": "If the match kicks off within 48 hours of scheduled_kickoff_utc, the market stands. Otherwise void (reason: POSTPONED).\n",
+    "abandoned": "Void unless the competition declares the result final within the deadline (reason: ABANDONED).",
+    "awarded_or_walkover": "Void (reason: AWARDED).",
+    "result_changed_later": "The first official full-time result stands. Later changes are ignored.",
+    "venue_or_kickoff_time_change": "Stands if the 48-hour rule above is met.",
+    "brought_forward": "Void if the match kicks off before trading_cutoff (reason: EARLY_START)."
+  },
+  "invalidation": {
+    "reasons": [
+      "POSTPONED",
+      "ABANDONED",
+      "CANCELLED",
+      "AWARDED",
+      "EARLY_START",
+      "SOURCE_UNAVAILABLE",
+      "FIXTURE_MISIDENTIFIED"
+    ]
+  },
+  "disputes": {
+    "window_hours": 24,
+    "bond_usdc": "<not set>",
+    "required_evidence": "A link to an official competition or club source stating a different full-time score or match status."
+  },
+  "resolver_behaviour": {
+    "mode": "automatic_with_escalation",
+    "module": "football.match_result.ft@1",
+    "escalate_when": [
+      "sources_disagree",
+      "secondary_missing",
+      "status_not_final_by_deadline_minus_24h"
+    ]
+  },
+  "compatibility": {
+    "replaces": null,
+    "parameter_schema_version": 1
+  }
+}

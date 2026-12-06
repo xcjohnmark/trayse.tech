@@ -107,17 +107,33 @@ Trayse Green sits in Kalshi's family (Kalshi uses `#28CC95`) but is its own valu
 - Warning is amber, info is blue.
 - Colour is never the only signal: every outcome, state and alert also has a label or symbol.
 
-**Outcomes.** Markets with more than two outcomes use eight colours in order:
-1. `#25C98F` green
-2. `#2F6BFF` blue
-3. `#8B5CF6` violet
-4. `#F2A900` amber
-5. `#E8479B` pink
-6. `#14B8D4` cyan
-7. `#F06A1F` orange
-8. `#6E7572` grey
+**Outcomes.** Markets with more than two outcomes use eight colours, always in this order, never cycled. Colour follows the outcome: filtering a chart never repaints the outcomes that remain.
 
-The colour-blind check with the `dataviz` validator is still to run (D.3.4).
+| Slot | Hue | Light | Dark |
+|---|---|---|---|
+| 1 | green | `#25C98F` | `#12A673` (green-600) |
+| 2 | blue | `#54A0FE` | `#4699FE` |
+| 3 | magenta | `#BD46A9` | `#BD46A9` |
+| 4 | amber | `#C5820F` | `#C27F05` |
+| 5 | violet | `#8054D6` | `#885EE0` |
+| 6 | cyan | `#0CB0D4` | `#029FC1` |
+| 7 | lime | `#87C010` | `#70A100` |
+| 8 | indigo | `#768EFE` | `#768EFE` |
+
+- **Checked** on 6 December 2026 with the `dataviz` palette validator, on white and on `#0A0D0C`. Every check passes in both themes.
+  - Light: neighbouring slots differ by at least 13.4 for colour-blind readers and 22.8 for everyone else. The validator's target is 8 and its floor 15.
+  - Dark: at least 11.6 and 20.4.
+  - The first three slots pass when every pair is compared, not just neighbours: 13.4 and 22.8 light, 11.3 and 22.7 dark. That covers three-outcome markets such as a football match result, wherever their lines cross.
+  - All figures are OKLab distances ×100, with protanopia and deuteranopia simulated.
+  - Tritanopia (rare) is reported but not gated by the validator. Its worst neighbouring pair is 6.1 light and 5.9 dark, under the target of 8. That is one more reason the labels below are required.
+- **Dark slot 1 is green-600.** Trayse Green is too light for the dark-mode band the validator allows.
+- **Labels are required.** In light mode, green, blue, cyan, lime and indigo are below 3:1 against white. Every outcome colour therefore appears with the outcome's name, through direct labels, a legend or a table view. Dark mode clears 3:1 for all eight.
+- **More than three outcomes.** For charts where every outcome is compared with every other (scatter plots, small multiples), use at most three colours, and fold the rest into "Other" or split the chart. Line and bar charts can use all eight.
+- **What was left out.**
+  - Orange: it sits between No red and warning amber. It only stayed distinct from both as a brown.
+  - Grey: it has too little colour to read as an outcome.
+  - Red and pink: they read as No.
+  - Every slot is kept clearly apart from the reserved colours: No red, warning amber and info blue.
 
 **Contrast.**
 - Rules:

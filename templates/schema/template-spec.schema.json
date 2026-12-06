@@ -1,0 +1,429 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trayse.tech/schema/template-spec.v1.json",
+  "title": "Trayse resolution template specification, format v1 [Proposed]",
+  "description": "Covers every field group in product-detail.md §12.1 plus the resolution tier and question pattern of §12.10. Documents with status 'illustrative' (the §12.3 and §12.4 examples) only need the core groups; every other document is a library template and must carry every group, the tier, a renderer version and structured edge cases and void reasons. Field names follow the §12.3 example; anything the specification does not fix is Proposed (see templates/README.md). Numbers are integers only: durations are integer counts, decimals are canonical decimal strings, large identifiers are strings.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "spec_format": { "const": "trayse.template-spec.v1" },
+    "template_id": { "$ref": "#/$defs/templateId" },
+    "version": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "status": {
+      "description": "Only for documents that must never be registered (the illustrative examples in §12). Lifecycle status (§12.5: Draft, In review, Active, Deprecated, Retired) is registry state, not part of the hashed document, so approving a template does not change its hash.",
+      "const": "illustrative"
+    },
+    "category": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(/[a-z][a-z0-9_]*)*$" },
+    "market_type": { "$ref": "#/$defs/snake" },
+    "name": { "$ref": "#/$defs/text" },
+    "tier": {
+      "description": "Resolution tier (§12.10, R34): 0 on-chain verifiable, 1 official machine-readable source, 2 documentary evidence, 3 named independent judge.",
+      "type": "integer",
+      "enum": [0, 1, 2, 3]
+    },
+    "question": { "$ref": "#/$defs/question" },
+    "outcomes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 16,
+      "items": { "$ref": "#/$defs/outcome" }
+    },
+    "resolution_criteria": { "$ref": "#/$defs/resolutionCriteria" },
+    "data_sources": { "$ref": "#/$defs/dataSources" },
+    "collection_and_verification": { "$ref": "#/$defs/collection" },
+    "timing": { "$ref": "#/$defs/timing" },
+    "edge_cases": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/snake" },
+      "additionalProperties": {
+        "oneOf": [{ "$ref": "#/$defs/text" }, { "$ref": "#/$defs/edgeCase" }]
+      }
+    },
+    "invalidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reasons"],
+      "properties": {
+        "reasons": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "oneOf": [{ "$ref": "#/$defs/voidCode" }, { "$ref": "#/$defs/voidReason" }]
+          }
+        }
+      }
+    },
+    "disputes": { "$ref": "#/$defs/disputes" },
+    "resolver_behaviour": { "$ref": "#/$defs/resolverBehaviour" },
+    "compatibility": { "$ref": "#/$defs/compatibility" }
+  },
+  "required": [
+    "template_id",
+    "version",
+    "category",
+    "market_type",
+    "name",
+    "question",
+    "outcomes",
+    "resolution_criteria",
+    "data_sources",
+    "timing",
+    "invalidation",
+    "resolver_behaviour"
+  ],
+  "if": {
+    "properties": { "status": { "const": "illustrative" } },
+    "required": ["status"]
+  },
+  "then": true,
+  "else": { "$ref": "#/$defs/libraryTemplate" },
+
+  "$defs": {
+    "snake": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "templateId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "maxLength": 64
+    },
+    "templateRef": {
+      "description": "template_id@version",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+@[1-9][0-9]*$"
+    },
+    "decimal": {
+      "description": "Canonical non-negative decimal string: no sign, no leading zeros, no trailing fractional zeros, no exponent.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$",
+      "maxLength": 40
+    },
+    "timeExpr": {
+      "description": "A timestamp parameter, optionally plus or minus an integer count of seconds, minutes, hours or days. Example: 'scheduled_kickoff_utc + 110 minutes'.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*( [+-] (0|[1-9][0-9]*) (seconds|minutes|hours|days))?$"
+    },
+    "voidCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 32 },
+    "hex32": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "parameters"],
+      "properties": {
+        "pattern": {
+          "description": "Question text with {parameter} placeholders (§12.10 principle 1). Braces appear only as placeholders.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "^[^{}]*(\\{[a-z][a-z0-9_]*\\}[^{}]*)*$"
+        },
+        "renderer": {
+          "description": "Version of the deterministic formatting rules that turn the pattern and parameter values into text (crates/trayse-templates). Part of the hashed document, so the rendering is covered by the template hash.",
+          "const": "trayse.render.v1"
+        },
+        "parameters": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/snake" },
+          "additionalProperties": { "$ref": "#/$defs/parameter" }
+        }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["string", "decimal", "timestamp", "pyth_feed_id", "provider_fixture_ref"]
+        },
+        "required": { "type": "boolean" },
+        "derived_from": {
+          "description": "The parameter this value is derived from (by the data source), never typed by the creator.",
+          "$ref": "#/$defs/snake"
+        },
+        "derived_field": {
+          "description": "For a value derived from an allowlisted identifier: the allowlist entry field it is copied from.",
+          "$ref": "#/$defs/snake"
+        },
+        "allowlist": {
+          "description": "The value must be the identifier of an entry in this source's feed allowlist.",
+          "enum": ["primary"]
+        },
+        "allowed_values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/decimal" }
+        },
+        "description": { "$ref": "#/$defs/text" }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "label"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^{}]*(\\{[a-z][a-z0-9_]*\\}[^{}]*)*$"
+        }
+      }
+    },
+    "resolutionCriteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule"],
+      "properties": {
+        "rule": { "$ref": "#/$defs/text" },
+        "fields_used": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "definitions": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/snake" },
+          "additionalProperties": { "$ref": "#/$defs/text" }
+        },
+        "evaluation": {
+          "description": "Machine-readable form of the rule for the resolver module or program [Proposed].",
+          "type": "object",
+          "required": ["kind"],
+          "properties": { "kind": { "$ref": "#/$defs/snake" } },
+          "additionalProperties": { "type": ["string", "integer", "boolean"] }
+        }
+      }
+    },
+    "allowlistEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feed_id", "symbol", "base_asset", "quote_currency", "provenance"],
+      "properties": {
+        "feed_id": { "$ref": "#/$defs/hex32" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "base_asset": { "type": "string", "pattern": "^[A-Z0-9]{1,16}$" },
+        "quote_currency": { "type": "string", "pattern": "^[A-Z]{3,8}$" },
+        "provenance": { "$ref": "#/$defs/text" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "role"],
+      "properties": {
+        "provider": { "$ref": "#/$defs/text" },
+        "role": { "enum": ["settlement", "cross_check"] },
+        "selection": {
+          "description": "Whether the provider choice is agreed, proposed or a placeholder.",
+          "enum": ["agreed", "proposed", "placeholder"]
+        },
+        "source_declaration": {
+          "description": "The source capability declaration this template relies on (§12.10 principle 2, R34 not approved). Optional: a template does not depend on the declaration being registered on-chain.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_id", "version"],
+          "properties": {
+            "source_id": { "$ref": "#/$defs/templateId" },
+            "version": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "feed_allowlist": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/allowlistEntry" }
+        },
+        "notes": { "$ref": "#/$defs/text" }
+      }
+    },
+    "dataSources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary"],
+      "properties": {
+        "primary": { "$ref": "#/$defs/source" },
+        "secondary": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/source" }] },
+        "requirements": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["procedure"],
+      "properties": {
+        "first_read_after": { "$ref": "#/$defs/text" },
+        "confirmation_delay_minutes": { "type": "integer", "minimum": 0, "maximum": 10080 },
+        "price_window_seconds": { "type": "integer", "minimum": 1, "maximum": 3600 },
+        "required_verification_level": { "enum": ["full"] },
+        "single_source_policy": { "$ref": "#/$defs/text" },
+        "procedure": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trading_cutoff", "earliest_resolution", "resolution_deadline", "reference_timezone"],
+      "properties": {
+        "trading_cutoff": { "$ref": "#/$defs/timeExpr" },
+        "cutoff_follows_reschedule": { "type": "boolean" },
+        "earliest_resolution": { "$ref": "#/$defs/timeExpr" },
+        "resolution_deadline": { "$ref": "#/$defs/timeExpr" },
+        "reference_timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "local_date_conversion": {
+          "description": "How any calendar date in the rule is converted (§12.1 'Time zones').",
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "edgeCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario", "disposition", "handling"],
+      "properties": {
+        "scenario": { "$ref": "#/$defs/text" },
+        "disposition": {
+          "description": "resolve: the rule is applied and an outcome posted; void: the market is voided with void_reason; escalate: a human reviewer applies 'handling', which may end in an outcome or a listed void.",
+          "enum": ["resolve", "void", "escalate"]
+        },
+        "void_reason": { "$ref": "#/$defs/voidCode" },
+        "handling": { "$ref": "#/$defs/text" }
+      },
+      "if": { "properties": { "disposition": { "const": "void" } } },
+      "then": { "required": ["void_reason"] }
+    },
+    "voidReason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "when"],
+      "properties": {
+        "code": { "$ref": "#/$defs/voidCode" },
+        "when": { "$ref": "#/$defs/text" }
+      }
+    },
+    "disputes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window_hours", "required_evidence"],
+      "properties": {
+        "window_hours": { "type": "integer", "minimum": 1, "maximum": 168 },
+        "bond_usdc": { "type": ["string", "null"], "minLength": 1 },
+        "required_evidence": { "$ref": "#/$defs/text" }
+      }
+    },
+    "resolverBehaviour": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["on_chain_verified", "automatic_with_escalation", "manual"] },
+        "module": { "$ref": "#/$defs/templateRef" },
+        "registration": { "enum": ["permissionless", "registrar_approval", "human_review"] },
+        "escalate_when": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/snake" }
+        },
+        "unmapped_state": {
+          "description": "Completeness rule (§12.10 principle 4): any state of the world not mapped by the template goes to the arbiter; if the arbiter does not rule within the maximum ruling period the market voids (R20).",
+          "const": "escalate_to_arbiter"
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replaces", "parameter_schema_version"],
+      "properties": {
+        "replaces": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/templateRef" }] },
+        "parameter_schema_version": { "type": "integer", "minimum": 1 },
+        "integration_changes": { "$ref": "#/$defs/text" }
+      }
+    },
+
+    "libraryTemplate": {
+      "description": "Extra requirements for every non-illustrative template.",
+      "required": [
+        "spec_format",
+        "tier",
+        "collection_and_verification",
+        "edge_cases",
+        "disputes",
+        "compatibility"
+      ],
+      "properties": {
+        "question": {
+          "required": ["renderer"],
+          "properties": {
+            "parameters": {
+              "additionalProperties": {
+                "anyOf": [{ "required": ["required"] }, { "required": ["derived_from"] }]
+              }
+            }
+          }
+        },
+        "resolution_criteria": { "required": ["rule", "fields_used", "evaluation"] },
+        "data_sources": { "required": ["primary", "secondary", "requirements"] },
+        "timing": { "required": ["cutoff_follows_reschedule", "local_date_conversion"] },
+        "edge_cases": { "additionalProperties": { "$ref": "#/$defs/edgeCase" } },
+        "invalidation": {
+          "properties": { "reasons": { "items": { "$ref": "#/$defs/voidReason" } } }
+        },
+        "disputes": {
+          "properties": {
+            "bond_usdc": {
+              "description": "A canonical decimal, or null while the amount is not set (§13.5).",
+              "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/decimal" }]
+            }
+          }
+        },
+        "resolver_behaviour": { "required": ["mode", "module", "registration", "escalate_when", "unmapped_state"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "tier": { "const": 0 } }, "required": ["tier"] },
+          "then": {
+            "properties": {
+              "resolver_behaviour": {
+                "properties": {
+                  "mode": { "const": "on_chain_verified" },
+                  "registration": { "const": "permissionless" }
+                }
+              },
+              "data_sources": {
+                "properties": { "primary": { "required": ["provider", "role", "feed_allowlist"] } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "tier": { "const": 1 } }, "required": ["tier"] },
+          "then": {
+            "properties": {
+              "resolver_behaviour": {
+                "properties": {
+                  "mode": { "const": "automatic_with_escalation" },
+                  "registration": { "const": "registrar_approval" }
+                }
+              },
+              "data_sources": { "properties": { "secondary": { "$ref": "#/$defs/source" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "tier": { "enum": [2, 3] } }, "required": ["tier"] },
+          "then": {
+            "properties": {
+              "resolver_behaviour": {
+                "properties": {
+                  "mode": { "const": "manual" },
+                  "registration": { "const": "human_review" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

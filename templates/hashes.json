@@ -1,0 +1,14 @@
+{
+  "algorithm": "sha256 of RFC 8785 canonical JSON (trayse_commit::template_spec_hash, source_declaration_hash)",
+  "generated_by": "cargo run -p trayse-templates --bin trayse-template-hashes -- write templates",
+  "templates": {
+    "crypto.price_at_time.gte@1": "4d68209fc9d2676af295a0ab0da53e3c18c89b2a82700369bc566850097d041d",
+    "crypto.price_at_time.lt@1": "33c8c5594d93372d1df0bf1e63d39a440cbb199b057d1410ca1447ca2f8bce01",
+    "football.btts@1": "7ba0cbe590140d66927405781901f8b842d58bb4a28d4af570b6877754cafd61",
+    "football.match_result.ft@1": "5ebe38f3ed21bf097204d5128e88430352b33822045e34461065feaa3c0f7538",
+    "football.total_goals.ou@1": "24519c6414e02d767b810d392c87a3403706ad8bff0a2d42460a87960be0483a"
+  },
+  "sources": {
+    "pyth.core.crypto_usd@1": "c30e0fc338376ffcf50aa589da71b1a5e379e5ce7671771126d9507be1f926cc"
+  }
+}

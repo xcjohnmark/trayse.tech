@@ -15,13 +15,22 @@ default = []
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-log-ix-name = []
-idl-build = ["anchor-lang/idl-build"]
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 anchor-debug = []
 custom-heap = []
 custom-panic = []
 
 [dependencies]
-anchor-lang = "1.2.2"
+# `init-if-needed`: approvals, memberships and creator status are re-set on an
+# existing record (approve after remove, re-grant after revoke), so those three
+# instructions and `buy` (first position) create the record only if absent.
+anchor-lang = { version = "1.2.2", features = ["event-cpi", "init-if-needed"] }
+# Classic SPL Token only (collateral is USDC, D28). `token_2022` is enabled
+# only because anchor-spl's idl-build module needs `token_interface`.
+anchor-spl = { version = "1.2.2", default-features = false, features = ["solana-v3", "token", "token_2022"] }
+# The Resolution program is reached through `declare_program!(trayse_resolution)`,
+# which reads `idls/trayse_resolution.json`. It is deliberately not a Cargo
+# dependency.
 
 [dev-dependencies]
 # Cargo.lock pins LiteSVM's Rust-1.89-compatible dependency graph.

@@ -1,0 +1,24 @@
+[package]
+name = "trayse-templates"
+version = "0.1.0"
+description = "Trayse template specifications: loading, checks, deterministic question rendering (native and WebAssembly) and the template hash manifest"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "trayse_templates"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "trayse-template-hashes"
+path = "src/bin/trayse-template-hashes.rs"
+
+[dependencies]
+trayse-commit = { path = "../trayse-commit" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Licence: MIT OR Apache-2.0. The wasm-bindgen CLI used to generate the JS glue
+# must be exactly this version (see crates/trayse-commit/README.md).
+wasm-bindgen = "=0.2.130"

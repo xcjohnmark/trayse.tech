@@ -1,0 +1,91 @@
+{
+  "declaration_format": "trayse.source-declaration.v1",
+  "source_id": "pyth.core.crypto_usd",
+  "version": 1,
+  "provider": "Pyth Network",
+  "product": "Pyth Core price feeds, consumed on Solana as PriceUpdateV2 accounts through pyth-solana-receiver-sdk",
+  "kind": "price_feed",
+  "identifiers": [
+    {
+      "id": "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+      "represents": {
+        "symbol": "Crypto.BTC/USD",
+        "description": "BITCOIN / US DOLLAR",
+        "asset_type": "Crypto",
+        "base_asset": "BTC",
+        "quote_currency": "USD"
+      },
+      "provenance": "Pyth Hermes price feed metadata, GET https://hermes.pyth.network/v2/price_feeds?query=BTC&asset_type=crypto, retrieved 2026-12-06 (fields id, attributes.symbol, attributes.description, attributes.quote_currency)"
+    },
+    {
+      "id": "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+      "represents": {
+        "symbol": "Crypto.ETH/USD",
+        "description": "ETHEREUM / US DOLLAR",
+        "asset_type": "Crypto",
+        "base_asset": "ETH",
+        "quote_currency": "USD"
+      },
+      "provenance": "Pyth Hermes price feed metadata, GET https://hermes.pyth.network/v2/price_feeds?query=ETH&asset_type=crypto, retrieved 2026-12-06 (fields id, attributes.symbol, attributes.description, attributes.quote_currency)"
+    },
+    {
+      "id": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "represents": {
+        "symbol": "Crypto.SOL/USD",
+        "description": "SOLANA / US DOLLAR",
+        "asset_type": "Crypto",
+        "base_asset": "SOL",
+        "quote_currency": "USD"
+      },
+      "provenance": "Pyth Hermes price feed metadata, GET https://hermes.pyth.network/v2/price_feeds?query=SOL&asset_type=crypto, retrieved 2026-12-06 (fields id, attributes.symbol, attributes.description, attributes.quote_currency)"
+    }
+  ],
+  "fields_provided": [
+    { "name": "price_message.feed_id", "type": "bytes32", "meaning": "Feed identifier" },
+    { "name": "price_message.price", "type": "i64", "meaning": "Aggregate price as an integer; the real price is price x 10^exponent" },
+    { "name": "price_message.conf", "type": "u64", "meaning": "Confidence interval, in the same units as price" },
+    { "name": "price_message.exponent", "type": "i32", "meaning": "Power-of-ten exponent applied to price and conf" },
+    { "name": "price_message.publish_time", "type": "unix_seconds", "meaning": "Timestamp of this price update" },
+    { "name": "price_message.prev_publish_time", "type": "unix_seconds", "meaning": "Timestamp of the previous price update; per the SDK source, for any time t the unique update is the one with prev_publish_time < t <= publish_time, with documented exceptions" },
+    { "name": "verification_level", "type": "enum", "meaning": "Full (two thirds of current Wormhole guardian signatures verified) or Partial" }
+  ],
+  "precision": {
+    "model": "integer_times_power_of_ten",
+    "exponents": {
+      "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43": null,
+      "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace": null,
+      "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d": null
+    },
+    "basis": "UNVERIFIED. The exponent is carried in each update, not in Hermes metadata. GET /v2/updates/price/latest returned HTTP 401 without an API key on 2026-12-06, so exponents were not read. Field layout from pyth-crosschain source: pythnet/pythnet_sdk/src/messages.rs (PriceFeedMessage) and target_chains/solana/pyth_solana_receiver_sdk/src/price_update.rs (PriceUpdateV2, VerificationLevel), main branch, read 2026-12-06."
+  },
+  "publishing_hours": {
+    "continuous": true,
+    "schedules": {
+      "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43": "America/New_York;O,O,O,O,O,O,O;",
+      "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace": "America/New_York;O,O,O,O,O,O,O;",
+      "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d": "America/New_York;O,O,O,O,O,O,O;"
+    },
+    "basis": "attributes.schedule from the Hermes metadata above, retrieved 2026-12-06: open (O) on all seven days, no holidays; market_hours.is_open was true"
+  },
+  "closed_market_behaviour": {
+    "behaviour": "not_applicable",
+    "carried_forward_detection": null,
+    "basis": "Crypto feeds publish continuously (product-detail.md §14.2; schedule above). Pyth Core behaviour for closed markets is unknown (U11) and irrelevant to these identifiers."
+  },
+  "history_retention": {
+    "retention_days": null,
+    "lookup_rule": "The historical endpoint returns each feed's first update at or after the requested time and searches at most five minutes past it; 404 when none exists (product-detail.md §14.2).",
+    "basis": "UNVERIFIED: how far back historical updates can be fetched was not found."
+  },
+  "latency_and_corrections": {
+    "typical_delay_seconds": null,
+    "values_revised": false,
+    "basis": "A signed update is immutable once published; a later update is a new value, not a revision. Typical delay not measured. Proposed reading, not confirmed in Pyth documentation."
+  },
+  "licence": {
+    "settlement_permitted": null,
+    "republication_as_evidence_permitted": null,
+    "basis": "UNVERIFIED: Pyth's terms for settlement and republication were not read. Off-chain access needs a Pyth API key since 26 August 2026 (product-detail.md §14.2)."
+  },
+  "status": { "state": "active", "deprecation_from": null }
+}

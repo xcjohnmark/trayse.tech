@@ -1,0 +1,72 @@
+{
+  "template_id": "crypto.price_at_time.gte",
+  "version": 1,
+  "status": "illustrative",
+  "category": "crypto/price",
+  "market_type": "price_threshold_at_time",
+  "name": "Crypto: price at or above a level at a set time",
+  "question": {
+    "pattern": "Will {asset}/USD be at or above {strike} at {expiry_utc}?",
+    "parameters": {
+      "feed_id": {
+        "type": "pyth_feed_id",
+        "required": true
+      },
+      "asset": {
+        "type": "string",
+        "derived_from": "feed_id"
+      },
+      "strike": {
+        "type": "decimal",
+        "required": true
+      },
+      "expiry_utc": {
+        "type": "timestamp",
+        "required": true
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "index": 0,
+      "label": "Yes"
+    },
+    {
+      "index": 1,
+      "label": "No"
+    }
+  ],
+  "resolution_criteria": {
+    "rule": "Take the first Pyth price update for feed_id whose publish time is at or after expiry_utc. If its price is greater than or equal to strike, the outcome is Yes; otherwise No. The confidence interval is recorded in evidence and does not change the outcome.\n"
+  },
+  "data_sources": {
+    "primary": {
+      "provider": "Pyth Core price feed",
+      "role": "settlement"
+    },
+    "secondary": null
+  },
+  "collection_and_verification": {
+    "procedure": [
+      "fetch the signed update at expiry_utc from Pyth's historical endpoint",
+      "post it on-chain; the program checks feed id and publish time",
+      "if no update exists within 5 minutes after expiry_utc, void"
+    ]
+  },
+  "timing": {
+    "trading_cutoff": "expiry_utc",
+    "earliest_resolution": "expiry_utc",
+    "resolution_deadline": "expiry_utc + 24 hours",
+    "reference_timezone": "UTC"
+  },
+  "invalidation": {
+    "reasons": [
+      "NO_PRICE_IN_WINDOW",
+      "FEED_DEPRECATED"
+    ]
+  },
+  "resolver_behaviour": {
+    "mode": "on_chain_verified",
+    "registration": "permissionless"
+  }
+}

@@ -1,0 +1,32 @@
+name: templates
+
+# Phase 1.3: template schemas, hashes and the question renderer.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  templates:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Schema validation (Ajv, draft 2020-12)
+        working-directory: templates/tools
+        run: |
+          npm ci
+          node validate.mjs
+
+      - name: Recompute template hashes (fails on any mismatch)
+        run: bash templates/tools/check-hashes.sh
+
+      - name: Template tests
+        run: cargo test -p trayse-templates

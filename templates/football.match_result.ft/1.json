@@ -1,0 +1,285 @@
+{
+  "spec_format": "trayse.template-spec.v1",
+  "template_id": "football.match_result.ft",
+  "version": 1,
+  "category": "sports/football",
+  "market_type": "match_result",
+  "name": "Football: full-time match result",
+  "tier": 1,
+  "question": {
+    "pattern": "{home_team} v {away_team}, {competition}, kick-off {scheduled_kickoff_utc}: result at full time (90 minutes plus stoppage time, extra time and penalties excluded)",
+    "renderer": "trayse.render.v1",
+    "parameters": {
+      "fixture_id": {
+        "type": "provider_fixture_ref",
+        "required": true,
+        "description": "Fixture identifier at the primary source, as a string."
+      },
+      "secondary_fixture_id": {
+        "type": "provider_fixture_ref",
+        "derived_from": "fixture_id",
+        "description": "The same match's identifier at the secondary source, matched by the protocol API from teams and scheduled kick-off and committed with the parameters."
+      },
+      "home_team": {
+        "type": "string",
+        "derived_from": "fixture_id",
+        "description": "Home team as named by the primary source at creation."
+      },
+      "away_team": {
+        "type": "string",
+        "derived_from": "fixture_id",
+        "description": "Away team as named by the primary source at creation."
+      },
+      "competition": {
+        "type": "string",
+        "derived_from": "fixture_id",
+        "description": "Competition name from the primary source."
+      },
+      "scheduled_kickoff_utc": {
+        "type": "timestamp",
+        "derived_from": "fixture_id",
+        "description": "Scheduled kick-off known at creation, Unix seconds UTC."
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "index": 0,
+      "label": "{home_team} win"
+    },
+    {
+      "index": 1,
+      "label": "Draw"
+    },
+    {
+      "index": 2,
+      "label": "{away_team} win"
+    }
+  ],
+  "resolution_criteria": {
+    "rule": "The outcome is decided by the score at the end of regulation time, meaning 90 minutes plus any stoppage time added by the referee. Extra time and penalty shoot-outs are not counted. If home_team has more goals, outcome 0 (home_team wins). If the goals are equal, outcome 1 (Draw). If away_team has more goals, outcome 2 (away_team wins).",
+    "fields_used": [
+      "status",
+      "kickoff_time",
+      "score.fulltime.home",
+      "score.fulltime.away"
+    ],
+    "definitions": {
+      "regulation_time": "90 minutes plus any stoppage time added by the referee. Extra time and penalty shoot-outs are not part of it.",
+      "first_official_full_time_result": "The full-time score and finished status read from the primary source after the confirmation delay and matched by the secondary source, or confirmed by the reviewer under this template's escalation rules."
+    },
+    "evaluation": {
+      "kind": "football_match_result"
+    }
+  },
+  "data_sources": {
+    "primary": {
+      "provider": "football-data.org",
+      "role": "settlement",
+      "selection": "proposed",
+      "notes": "Proposed, not selected (§14.1, §14.3). Its licence for settling real-money markets, its field names and its status values have not been verified; the resolver module maps its response to fields_used."
+    },
+    "secondary": {
+      "provider": "API-Football",
+      "role": "cross_check",
+      "selection": "proposed",
+      "notes": "Proposed, not selected (§14.1, §14.3). Licence, fields and status values not verified."
+    },
+    "requirements": [
+      "licence permits use for settling real-money markets, and states what may be republished as evidence",
+      "fixture identifiers stable from scheduling to result",
+      "a full-time (regulation) score distinct from extra-time and penalty scores",
+      "status values that distinguish finished, finished after extra time, finished after penalties, postponed, cancelled, abandoned, suspended and awarded",
+      "the actual kick-off time, to detect EARLY_START",
+      "stated latency and correction behaviour after full time"
+    ]
+  },
+  "collection_and_verification": {
+    "first_read_after": "earliest_resolution, once the primary source reports a finished status",
+    "confirmation_delay_minutes": 120,
+    "single_source_policy": "If the secondary source is missing, a reviewer may confirm the primary source's full-time score and status against an official competition or club source and post the outcome. Without that confirmation by the deadline, void with SOURCE_UNAVAILABLE.",
+    "procedure": [
+      "read the primary source; require a finished status (finished, after extra time or after penalties)",
+      "wait confirmation_delay_minutes, then read the primary source again; if the score or status changed, escalate",
+      "read the secondary source using secondary_fixture_id; compare status and full-time score",
+      "if equal, evaluate the rule, build the evidence bundle and post automatically",
+      "if they differ, the secondary is missing, or the status is an edge case, escalate to a human reviewer"
+    ]
+  },
+  "timing": {
+    "trading_cutoff": "scheduled_kickoff_utc",
+    "cutoff_follows_reschedule": false,
+    "earliest_resolution": "scheduled_kickoff_utc + 110 minutes",
+    "resolution_deadline": "scheduled_kickoff_utc + 7 days",
+    "reference_timezone": "UTC",
+    "local_date_conversion": "The rule uses no calendar dates. Every time is a UTC timestamp derived from the primary source's scheduled kick-off, rendered as ISO 8601 UTC; interfaces show the viewer's local time beside it (§14.5)."
+  },
+  "edge_cases": {
+    "finished_in_regulation": {
+      "scenario": "The match finishes after 90 minutes plus stoppage time.",
+      "disposition": "resolve",
+      "handling": "Apply the rule to the full-time score."
+    },
+    "finished_after_extra_time": {
+      "scenario": "The match goes to extra time.",
+      "disposition": "resolve",
+      "handling": "Apply the rule to the score at the end of regulation time; goals in extra time do not count."
+    },
+    "finished_after_penalties": {
+      "scenario": "The match is decided by a penalty shoot-out.",
+      "disposition": "resolve",
+      "handling": "Apply the rule to the score at the end of regulation time; extra time and the shoot-out do not count."
+    },
+    "kickoff_delayed_within_48h": {
+      "scenario": "Kick-off is later than scheduled_kickoff_utc but within 48 hours of it, at any venue.",
+      "disposition": "resolve",
+      "handling": "The market stands and resolves on the match as played."
+    },
+    "postponed": {
+      "scenario": "The match does not kick off within 48 hours after scheduled_kickoff_utc.",
+      "disposition": "void",
+      "void_reason": "POSTPONED",
+      "handling": "Void, even if the match is played later."
+    },
+    "brought_forward": {
+      "scenario": "The match kicks off before trading_cutoff (scheduled_kickoff_utc), as reported by the primary source.",
+      "disposition": "void",
+      "void_reason": "EARLY_START",
+      "handling": "Void, because trading would have continued during play."
+    },
+    "suspended_and_resumed": {
+      "scenario": "Play is suspended and the match is resumed.",
+      "disposition": "escalate",
+      "handling": "If regulation time is completed within 48 hours after scheduled_kickoff_utc, apply the rule to the completed full-time score. Otherwise treat as abandoned."
+    },
+    "abandoned": {
+      "scenario": "The match is abandoned before the end of regulation time.",
+      "disposition": "escalate",
+      "handling": "If the competition declares the score at abandonment to be the final result within the resolution deadline, apply the rule to that score. If it awards the match, apply awarded_or_walkover. Otherwise void with ABANDONED."
+    },
+    "awarded_or_walkover": {
+      "scenario": "The result is awarded by the competition (walkover, forfeit, or a result imposed after abandonment) rather than played out.",
+      "disposition": "void",
+      "void_reason": "AWARDED",
+      "handling": "Void."
+    },
+    "cancelled": {
+      "scenario": "The match is cancelled and not rescheduled within 48 hours.",
+      "disposition": "void",
+      "void_reason": "CANCELLED",
+      "handling": "Void."
+    },
+    "result_changed_later": {
+      "scenario": "After the first official full-time result, the result is changed by appeal, disciplinary decision, or replay.",
+      "disposition": "resolve",
+      "handling": "The first official full-time result stands. Later changes are ignored."
+    },
+    "primary_reads_differ": {
+      "scenario": "The primary source's score changes between the first read and the read after the confirmation delay.",
+      "disposition": "escalate",
+      "handling": "The reviewer applies the rule using official competition or club sources and records the reasoning."
+    },
+    "sources_disagree": {
+      "scenario": "The primary and secondary sources report different full-time scores or statuses.",
+      "disposition": "escalate",
+      "handling": "The reviewer applies the rule using official competition or club sources and records the reasoning. If no official source settles it by the deadline, void with SOURCE_UNAVAILABLE."
+    },
+    "secondary_missing": {
+      "scenario": "The secondary source has no final result.",
+      "disposition": "escalate",
+      "handling": "Single-source policy applies (collection_and_verification.single_source_policy)."
+    },
+    "primary_unavailable": {
+      "scenario": "The primary source does not answer or has no final result.",
+      "disposition": "escalate",
+      "handling": "Retry until resolution_deadline minus 24 hours, then escalate. If no reliable data exists by the deadline, void with SOURCE_UNAVAILABLE."
+    },
+    "status_not_final_near_deadline": {
+      "scenario": "No final status is reported by resolution_deadline minus 24 hours.",
+      "disposition": "escalate",
+      "handling": "The reviewer determines the match status from official sources and applies the matching edge case."
+    },
+    "fixture_misidentified": {
+      "scenario": "fixture_id does not refer to the match named in the question, or secondary_fixture_id refers to a different match.",
+      "disposition": "void",
+      "void_reason": "FIXTURE_MISIDENTIFIED",
+      "handling": "Void."
+    },
+    "unsupported_match_format": {
+      "scenario": "The match is not scheduled for two halves of 45 minutes (some youth matches and friendlies).",
+      "disposition": "void",
+      "void_reason": "FIXTURE_MISIDENTIFIED",
+      "handling": "The protocol API admits only fixtures scheduled for 2 x 45 minutes; one admitted in error is void."
+    },
+    "home_away_designation_changed": {
+      "scenario": "The sources later list the teams the other way round, for example after a move to the other team's ground or a neutral venue.",
+      "disposition": "resolve",
+      "handling": "Outcomes and goals refer to the teams by name as recorded in home_team and away_team, not to the later designation."
+    },
+    "team_renamed": {
+      "scenario": "A team's name changes or is spelt differently between sources.",
+      "disposition": "resolve",
+      "handling": "Teams are identified by the fixture, not by spelling."
+    },
+    "two_legged_tie": {
+      "scenario": "The match is one leg of a two-legged tie.",
+      "disposition": "resolve",
+      "handling": "Only this match's regulation-time score counts; aggregate score, away goals, extra time and shoot-outs are ignored."
+    }
+  },
+  "invalidation": {
+    "reasons": [
+      {
+        "code": "POSTPONED",
+        "when": "The match does not kick off within 48 hours after scheduled_kickoff_utc."
+      },
+      {
+        "code": "ABANDONED",
+        "when": "The match is abandoned and the competition does not declare the score final within the resolution deadline."
+      },
+      {
+        "code": "CANCELLED",
+        "when": "The match is cancelled."
+      },
+      {
+        "code": "AWARDED",
+        "when": "The result is awarded rather than played out (walkover, forfeit, imposed result)."
+      },
+      {
+        "code": "EARLY_START",
+        "when": "The match kicks off before trading_cutoff."
+      },
+      {
+        "code": "SOURCE_UNAVAILABLE",
+        "when": "No reliable data, or no official source settling a disagreement, exists by the resolution deadline."
+      },
+      {
+        "code": "FIXTURE_MISIDENTIFIED",
+        "when": "The fixture identifiers do not refer to the match named in the question, or the match is not a 2 x 45 minute fixture."
+      }
+    ]
+  },
+  "disputes": {
+    "window_hours": 24,
+    "bond_usdc": null,
+    "required_evidence": "A link to an official competition or club source stating a different full-time score or match status."
+  },
+  "resolver_behaviour": {
+    "mode": "automatic_with_escalation",
+    "module": "football.match_result.ft@1",
+    "registration": "registrar_approval",
+    "escalate_when": [
+      "sources_disagree",
+      "secondary_missing",
+      "primary_unavailable",
+      "primary_reads_differ",
+      "edge_case_status",
+      "status_not_final_by_deadline_minus_24h"
+    ],
+    "unmapped_state": "escalate_to_arbiter"
+  },
+  "compatibility": {
+    "replaces": null,
+    "parameter_schema_version": 1
+  }
+}

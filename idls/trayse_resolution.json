@@ -1,0 +1,4181 @@
+{
+  "address": "8tu1BiEA4LSrMxPyT8kzR1CVG1BtZanngcy51Do2ZyiC",
+  "metadata": {
+    "name": "trayse_resolution",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Trayse resolution program",
+    "repository": "https://github.com/xcjohnmark/trayse.tech"
+  },
+  "instructions": [
+    {
+      "name": "add_resolver",
+      "docs": [
+        "Add a key to the resolver set. Signer: governance."
+      ],
+      "discriminator": [
+        213,
+        83,
+        253,
+        107,
+        89,
+        173,
+        25,
+        250
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolver",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "resolver_authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_resolver_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "cancel_resolution",
+      "docs": [
+        "Withdraw a registration before the trading cut-off. Signer:",
+        "integrator authority."
+      ],
+      "discriminator": [
+        18,
+        179,
+        184,
+        68,
+        103,
+        249,
+        98,
+        47
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "integrator"
+          ]
+        },
+        {
+          "name": "integrator",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          },
+          "relations": [
+            "resolution"
+          ]
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "dispute",
+      "docs": [
+        "File a bonded dispute within the window. Anyone."
+      ],
+      "discriminator": [
+        216,
+        92,
+        128,
+        146,
+        202,
+        85,
+        135,
+        73
+      ],
+      "accounts": [
+        {
+          "name": "disputer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "dispute",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution"
+              },
+              {
+                "kind": "account",
+                "path": "disputer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bond_mint"
+        },
+        {
+          "name": "disputer_token_account",
+          "writable": true
+        },
+        {
+          "name": "bond_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_args",
+          "type": {
+            "defined": {
+              "name": "DisputeArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "expire",
+      "docs": [
+        "Final as void after the resolve deadline or the maximum ruling",
+        "period. Anyone."
+      ],
+      "discriminator": [
+        243,
+        83,
+        205,
+        58,
+        57,
+        201,
+        247,
+        146
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finalize",
+      "docs": [
+        "Final after the dispute window with no dispute. Anyone."
+      ],
+      "discriminator": [
+        171,
+        61,
+        218,
+        56,
+        127,
+        115,
+        12,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize",
+      "docs": [
+        "Create the protocol configuration and the bond vault.",
+        "Signer: the program's upgrade authority."
+      ],
+      "discriminator": [
+        175,
+        175,
+        109,
+        31,
+        13,
+        152,
+        155,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "Upgrade authority of this program; pays rent."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "resolution_program",
+          "address": "8tu1BiEA4LSrMxPyT8kzR1CVG1BtZanngcy51Do2ZyiC"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bond_mint",
+          "docs": [
+            "Bond collateral mint (USDC, D28). Classic SPL Token only."
+          ]
+        },
+        {
+          "name": "bond_vault",
+          "docs": [
+            "Holds dispute bonds. Authority: the `config` PDA."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "docs": [
+            "Receives forfeited bonds."
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_params",
+          "type": {
+            "defined": {
+              "name": "ConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_review",
+      "docs": [
+        "Open a review without a bond within the window. Signer: arbiter."
+      ],
+      "discriminator": [
+        148,
+        43,
+        112,
+        169,
+        46,
+        3,
+        127,
+        31
+      ],
+      "accounts": [
+        {
+          "name": "arbiter",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "post_outcome",
+      "docs": [
+        "Post an outcome or void with an evidence hash. Signer: an active",
+        "resolver that is not the declared creator."
+      ],
+      "discriminator": [
+        39,
+        57,
+        207,
+        38,
+        238,
+        248,
+        46,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "resolver_authority",
+          "signer": true
+        },
+        {
+          "name": "resolver",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolver_authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "template",
+          "relations": [
+            "resolution"
+          ]
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_args",
+          "type": {
+            "defined": {
+              "name": "PostOutcomeArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "register_integrator",
+      "docs": [
+        "Create an integrator identity. Signer: integrator authority, plus",
+        "governance while registration is closed (R23)."
+      ],
+      "discriminator": [
+        105,
+        254,
+        83,
+        40,
+        118,
+        70,
+        154,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "The integrator's authority (for the Markets program: its PDA)."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "Required only while registration is closed."
+          ],
+          "signer": true,
+          "optional": true
+        },
+        {
+          "name": "integrator",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "register_resolution",
+      "docs": [
+        "Bind a market to a template version and parameters. Signer:",
+        "integrator authority, plus the registrar for approval-mode templates."
+      ],
+      "discriminator": [
+        3,
+        43,
+        189,
+        186,
+        125,
+        5,
+        75,
+        243
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "integrator"
+          ]
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "integrator",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  116,
+                  101,
+                  103,
+                  114,
+                  97,
+                  116,
+                  111,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "template"
+        },
+        {
+          "name": "registrar",
+          "docs": [
+            "Registrar co-signer; required for approval-mode templates."
+          ],
+          "signer": true,
+          "optional": true
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "integrator"
+              },
+              {
+                "kind": "arg",
+                "path": "args.market_ref"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_args",
+          "type": {
+            "defined": {
+              "name": "RegisterResolutionArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "register_template",
+      "docs": [
+        "Create an active template version. Signer: governance."
+      ],
+      "discriminator": [
+        174,
+        125,
+        229,
+        78,
+        140,
+        171,
+        67,
+        131
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "template",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_args",
+          "type": {
+            "defined": {
+              "name": "RegisterTemplateArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "remove_resolver",
+      "docs": [
+        "Mark a resolver removed. Signer: governance."
+      ],
+      "discriminator": [
+        87,
+        90,
+        193,
+        60,
+        246,
+        119,
+        62,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolver",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  118,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolver.authority",
+                "account": "Resolver"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "resolve_with_pyth",
+      "docs": [
+        "Derive the outcome of an on-chain-verified price template from a",
+        "Pyth price update. Anyone."
+      ],
+      "discriminator": [
+        19,
+        196,
+        14,
+        12,
+        198,
+        43,
+        90,
+        118
+      ],
+      "accounts": [
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "template",
+          "relations": [
+            "resolution"
+          ]
+        },
+        {
+          "name": "price_update",
+          "docs": [
+            "Pyth Solana Receiver program, full verification level, matching feed",
+            "id and publish time at or after expiry, by deserialising it with the",
+            "Pyth receiver SDK (or an equivalent audited layout). Unused until then:",
+            "the handler is a stub."
+          ]
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "rule_dispute",
+      "docs": [
+        "Confirm, correct or void a disputed record; state Final.",
+        "Signer: arbiter."
+      ],
+      "discriminator": [
+        33,
+        18,
+        130,
+        145,
+        146,
+        67,
+        148,
+        152
+      ],
+      "accounts": [
+        {
+          "name": "arbiter",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "template",
+          "relations": [
+            "resolution"
+          ]
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_args",
+          "type": {
+            "defined": {
+              "name": "RuleDisputeArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_config",
+      "docs": [
+        "Replace the mutable configuration. Signer: governance."
+      ],
+      "discriminator": [
+        108,
+        158,
+        154,
+        175,
+        212,
+        98,
+        52,
+        66
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "docs": [
+            "New (or unchanged) treasury."
+          ]
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_params",
+          "type": {
+            "defined": {
+              "name": "ConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_template_status",
+      "docs": [
+        "Deprecate a template version; never deletes. Signer: governance."
+      ],
+      "discriminator": [
+        41,
+        144,
+        226,
+        125,
+        252,
+        134,
+        248,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "template",
+          "writable": true
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "_status",
+          "type": {
+            "defined": {
+              "name": "TemplateStatus"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle_bond",
+      "docs": [
+        "Return or forfeit one dispute bond once the record is Final.",
+        "Anyone. **[Proposed]** addition to spec §21.2."
+      ],
+      "discriminator": [
+        14,
+        23,
+        99,
+        177,
+        245,
+        142,
+        35,
+        45
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "resolution",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  111,
+                  108,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution.integrator",
+                "account": "Resolution"
+              },
+              {
+                "kind": "account",
+                "path": "resolution.market_ref",
+                "account": "Resolution"
+              }
+            ]
+          },
+          "relations": [
+            "dispute"
+          ]
+        },
+        {
+          "name": "dispute",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  112,
+                  117,
+                  116,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "resolution"
+              },
+              {
+                "kind": "account",
+                "path": "dispute.disputer",
+                "account": "Dispute"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bond_mint"
+        },
+        {
+          "name": "bond_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "disputer_token_account",
+          "docs": [
+            "Destination when the bond is returned."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury",
+          "docs": [
+            "Destination when the bond is forfeited."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Dispute",
+      "discriminator": [
+        36,
+        49,
+        241,
+        67,
+        40,
+        36,
+        241,
+        74
+      ]
+    },
+    {
+      "name": "Integrator",
+      "discriminator": [
+        188,
+        141,
+        128,
+        161,
+        231,
+        248,
+        0,
+        128
+      ]
+    },
+    {
+      "name": "ProtocolConfig",
+      "discriminator": [
+        207,
+        91,
+        250,
+        28,
+        152,
+        179,
+        215,
+        209
+      ]
+    },
+    {
+      "name": "Resolution",
+      "discriminator": [
+        31,
+        13,
+        235,
+        201,
+        17,
+        66,
+        5,
+        138
+      ]
+    },
+    {
+      "name": "Resolver",
+      "discriminator": [
+        108,
+        125,
+        211,
+        206,
+        52,
+        124,
+        132,
+        79
+      ]
+    },
+    {
+      "name": "Template",
+      "discriminator": [
+        43,
+        26,
+        88,
+        69,
+        69,
+        96,
+        9,
+        79
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "BondSettled",
+      "discriminator": [
+        187,
+        150,
+        172,
+        212,
+        229,
+        119,
+        165,
+        123
+      ]
+    },
+    {
+      "name": "ConfigUpdated",
+      "discriminator": [
+        40,
+        241,
+        230,
+        122,
+        11,
+        19,
+        198,
+        194
+      ]
+    },
+    {
+      "name": "Disputed",
+      "discriminator": [
+        186,
+        235,
+        91,
+        209,
+        148,
+        93,
+        152,
+        217
+      ]
+    },
+    {
+      "name": "Expired",
+      "discriminator": [
+        197,
+        227,
+        104,
+        103,
+        133,
+        50,
+        207,
+        161
+      ]
+    },
+    {
+      "name": "Finalized",
+      "discriminator": [
+        4,
+        77,
+        242,
+        80,
+        20,
+        152,
+        247,
+        252
+      ]
+    },
+    {
+      "name": "IntegratorRegistered",
+      "discriminator": [
+        19,
+        251,
+        101,
+        77,
+        249,
+        113,
+        33,
+        140
+      ]
+    },
+    {
+      "name": "OutcomePosted",
+      "discriminator": [
+        241,
+        137,
+        211,
+        239,
+        135,
+        168,
+        44,
+        39
+      ]
+    },
+    {
+      "name": "ProtocolInitialized",
+      "discriminator": [
+        173,
+        122,
+        168,
+        254,
+        9,
+        118,
+        76,
+        132
+      ]
+    },
+    {
+      "name": "ResolutionCancelled",
+      "discriminator": [
+        44,
+        28,
+        246,
+        141,
+        251,
+        251,
+        230,
+        47
+      ]
+    },
+    {
+      "name": "ResolutionRegistered",
+      "discriminator": [
+        33,
+        156,
+        96,
+        178,
+        216,
+        164,
+        59,
+        29
+      ]
+    },
+    {
+      "name": "ResolverAdded",
+      "discriminator": [
+        99,
+        251,
+        58,
+        148,
+        54,
+        152,
+        190,
+        81
+      ]
+    },
+    {
+      "name": "ResolverRemoved",
+      "discriminator": [
+        251,
+        48,
+        74,
+        193,
+        152,
+        48,
+        186,
+        251
+      ]
+    },
+    {
+      "name": "ReviewOpened",
+      "discriminator": [
+        149,
+        95,
+        88,
+        222,
+        79,
+        74,
+        190,
+        112
+      ]
+    },
+    {
+      "name": "Ruled",
+      "discriminator": [
+        250,
+        222,
+        90,
+        115,
+        2,
+        24,
+        197,
+        7
+      ]
+    },
+    {
+      "name": "TemplateRegistered",
+      "discriminator": [
+        108,
+        218,
+        84,
+        231,
+        122,
+        114,
+        35,
+        20
+      ]
+    },
+    {
+      "name": "TemplateStatusChanged",
+      "discriminator": [
+        9,
+        131,
+        109,
+        233,
+        162,
+        154,
+        3,
+        201
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotUpgradeAuthority",
+      "msg": "Signer is not the program's upgrade authority"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidProgramData",
+      "msg": "Program data account does not belong to this program"
+    },
+    {
+      "code": 6002,
+      "name": "NotGovernance",
+      "msg": "Signer is not protocol governance"
+    },
+    {
+      "code": 6003,
+      "name": "NotArbiter",
+      "msg": "Signer is not the arbiter"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidRegistrar",
+      "msg": "Registrar account does not match the configured registrar"
+    },
+    {
+      "code": 6005,
+      "name": "RegistrarApprovalRequired",
+      "msg": "This template requires a registrar approval"
+    },
+    {
+      "code": 6006,
+      "name": "IntegratorRegistrationClosed",
+      "msg": "Integrator registration is closed; governance must co-sign"
+    },
+    {
+      "code": 6007,
+      "name": "NotIntegratorAuthority",
+      "msg": "Signer is not the integrator's authority"
+    },
+    {
+      "code": 6008,
+      "name": "IntegratorNotActive",
+      "msg": "Integrator is not active"
+    },
+    {
+      "code": 6009,
+      "name": "ResolverNotActive",
+      "msg": "Resolver is not in the active resolver set"
+    },
+    {
+      "code": 6010,
+      "name": "CreatorCannotResolve",
+      "msg": "The market's declared creator cannot post or determine its outcome"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidConfig",
+      "msg": "Configuration value is out of range"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidBondMint",
+      "msg": "Token account mint is not the bond mint"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidTreasury",
+      "msg": "Account is not the configured treasury"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidTokenOwner",
+      "msg": "Token account owner does not match"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidTemplateId",
+      "msg": "Template identifier is empty, not ASCII, or not zero-padded"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidTemplateVersion",
+      "msg": "Template version must be at least 1"
+    },
+    {
+      "code": 6017,
+      "name": "InvalidTemplateField",
+      "msg": "Template field is empty or malformed"
+    },
+    {
+      "code": 6018,
+      "name": "InvalidOutcomeBounds",
+      "msg": "Outcome bounds are invalid"
+    },
+    {
+      "code": 6019,
+      "name": "TooManyFeeds",
+      "msg": "Too many feeds on the template allowlist"
+    },
+    {
+      "code": 6020,
+      "name": "TemplateNotActive",
+      "msg": "Template is not active"
+    },
+    {
+      "code": 6021,
+      "name": "InvalidTemplateStatusTransition",
+      "msg": "Template status change is not allowed"
+    },
+    {
+      "code": 6022,
+      "name": "TemplateMismatch",
+      "msg": "Template does not match the resolution record"
+    },
+    {
+      "code": 6023,
+      "name": "InvalidOutcomeCount",
+      "msg": "Outcome count is outside the template's bounds"
+    },
+    {
+      "code": 6024,
+      "name": "InvalidTiming",
+      "msg": "Timing must satisfy now < cut-off <= earliest resolution < resolve deadline"
+    },
+    {
+      "code": 6025,
+      "name": "ZeroHash",
+      "msg": "A required hash or commitment is zero"
+    },
+    {
+      "code": 6026,
+      "name": "InvalidDeclaredCreator",
+      "msg": "Declared creator is invalid"
+    },
+    {
+      "code": 6027,
+      "name": "FeedNotAllowlisted",
+      "msg": "Price feed is not on the template's allowlist"
+    },
+    {
+      "code": 6028,
+      "name": "UnexpectedPriceParams",
+      "msg": "Price parameters must be zero for this template"
+    },
+    {
+      "code": 6029,
+      "name": "InvalidState",
+      "msg": "Resolution record is not in the required state"
+    },
+    {
+      "code": 6030,
+      "name": "TradingCutoffPassed",
+      "msg": "The trading cut-off has passed"
+    },
+    {
+      "code": 6031,
+      "name": "TooEarlyToResolve",
+      "msg": "The earliest resolution time has not been reached"
+    },
+    {
+      "code": 6032,
+      "name": "ResolveDeadlinePassed",
+      "msg": "The resolve deadline has passed"
+    },
+    {
+      "code": 6033,
+      "name": "ResolveDeadlineNotPassed",
+      "msg": "The resolve deadline has not passed"
+    },
+    {
+      "code": 6034,
+      "name": "InvalidOutcomeIndex",
+      "msg": "Outcome index is out of range"
+    },
+    {
+      "code": 6035,
+      "name": "VoidReasonNotAllowed",
+      "msg": "Void reason is not allowed by the template"
+    },
+    {
+      "code": 6036,
+      "name": "DisputeWindowClosed",
+      "msg": "The dispute window has closed"
+    },
+    {
+      "code": 6037,
+      "name": "DisputeWindowOpen",
+      "msg": "The dispute window is still open"
+    },
+    {
+      "code": 6038,
+      "name": "RulingPeriodNotElapsed",
+      "msg": "The maximum ruling period has not passed"
+    },
+    {
+      "code": 6039,
+      "name": "InvalidRuling",
+      "msg": "A correction must name a different valid outcome"
+    },
+    {
+      "code": 6040,
+      "name": "NotOnChainVerified",
+      "msg": "Template is not on-chain verified"
+    },
+    {
+      "code": 6041,
+      "name": "InvalidPriceUpdate",
+      "msg": "Price update account is invalid"
+    },
+    {
+      "code": 6042,
+      "name": "PriceFeedMismatch",
+      "msg": "Price update is for a different feed"
+    },
+    {
+      "code": 6043,
+      "name": "PriceUpdateTooEarly",
+      "msg": "Price update was published before the expiry"
+    },
+    {
+      "code": 6044,
+      "name": "BondAlreadySettled",
+      "msg": "Bond has already been settled"
+    },
+    {
+      "code": 6045,
+      "name": "DisputeMismatch",
+      "msg": "Dispute does not belong to this resolution record"
+    },
+    {
+      "code": 6046,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6047,
+      "name": "NotImplemented",
+      "msg": "Instruction not implemented yet"
+    }
+  ],
+  "types": [
+    {
+      "name": "BondSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "dispute",
+            "type": "pubkey"
+          },
+          {
+            "name": "disputer",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "state",
+            "docs": [
+              "`BondReturned` or `BondForfeited`."
+            ],
+            "type": {
+              "defined": {
+                "name": "DisputeState"
+              }
+            }
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigParams",
+      "docs": [
+        "Mutable protocol configuration, used by `initialize` and `set_config`.",
+        "The bond mint is fixed at `initialize` and the treasury is passed as an",
+        "account, so neither appears here."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance",
+            "type": "pubkey"
+          },
+          {
+            "name": "registrar",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "default_dispute_window",
+            "docs": [
+              "Seconds; > 0."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "max_ruling_period",
+            "docs": [
+              "Seconds; > 0."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "dispute_bond_amount",
+            "docs": [
+              "Bond mint base units; > 0."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "integrator_registration_open",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "governance",
+            "type": "pubkey"
+          },
+          {
+            "name": "registrar",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "default_dispute_window",
+            "type": "i64"
+          },
+          {
+            "name": "max_ruling_period",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_bond_amount",
+            "type": "u64"
+          },
+          {
+            "name": "integrator_registration_open",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dispute",
+      "docs": [
+        "One bonded dispute. Seeds: `[DISPUTE_SEED, resolution, disputer]`.",
+        "Size: 131 bytes. Created by `dispute`; `state` changes in `settle_bond`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "disputer",
+            "type": "pubkey"
+          },
+          {
+            "name": "bond_amount",
+            "docs": [
+              "Bond paid, copied from config at filing time."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "filed_at",
+            "type": "i64"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "DisputeState"
+              }
+            }
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeArgs",
+      "docs": [
+        "Arguments of `dispute`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "evidence_hash",
+            "docs": [
+              "Hash of the disputer's evidence, uploaded through the API. Non-zero."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeState",
+      "docs": [
+        "Dispute record state. A bond is returned or forfeited after the record",
+        "is final, by `settle_bond`."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "BondReturned"
+          },
+          {
+            "name": "BondForfeited"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Disputed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "dispute",
+            "type": "pubkey"
+          },
+          {
+            "name": "disputer",
+            "type": "pubkey"
+          },
+          {
+            "name": "bond_amount",
+            "type": "u64"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "dispute_count",
+            "type": "u32"
+          },
+          {
+            "name": "filed_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Expired",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "void_reason",
+            "docs": [
+              "`VOID_REASON_EXPIRED` or `VOID_REASON_RULING_TIMEOUT`."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "final_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Finalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "void",
+            "type": "bool"
+          },
+          {
+            "name": "void_reason",
+            "type": "u16"
+          },
+          {
+            "name": "final_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Integrator",
+      "docs": [
+        "An integrating application. Seeds: `[INTEGRATOR_SEED, authority]`.",
+        "Size: 51 bytes. Written by `register_integrator`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "authority",
+            "docs": [
+              "Signs registrations and cancellations. For the Markets program this",
+              "is a PDA of that program."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "IntegratorStatus"
+              }
+            }
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IntegratorRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "integrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IntegratorStatus",
+      "docs": [
+        "Integrator identity status. No instruction suspends an integrator yet."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Suspended"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomePosted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "posted_by",
+            "docs": [
+              "Resolver key; default key when posted by `resolve_with_pyth`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "void",
+            "type": "bool"
+          },
+          {
+            "name": "void_reason",
+            "type": "u16"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "posted_at",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_deadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PostOutcomeArgs",
+      "docs": [
+        "Arguments of `post_outcome`. The template identifier and version must",
+        "equal the record's (§11.4); the evidence hash must be non-zero."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "type": "u16"
+          },
+          {
+            "name": "result",
+            "type": {
+              "defined": {
+                "name": "PostedResult"
+              }
+            }
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PostedResult",
+      "docs": [
+        "An outcome index or a void with a reason code."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Outcome",
+            "fields": [
+              {
+                "name": "index",
+                "type": "u8"
+              }
+            ]
+          },
+          {
+            "name": "Void",
+            "fields": [
+              {
+                "name": "reason",
+                "type": "u16"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceParams",
+      "docs": [
+        "Parameters the program needs in clear to verify an outcome itself",
+        "(on-chain-verified templates only). All zero for other templates.",
+        "Total 44 bytes."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "docs": [
+              "Pyth price feed identifier; must be on the template's allowlist."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "strike_price",
+            "docs": [
+              "Strike in the feed's own fixed-point units (`price * 10^expo`)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "strike_expo",
+            "docs": [
+              "The feed exponent the strike is expressed in."
+            ],
+            "type": "i32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceRule",
+      "docs": [
+        "The comparison an on-chain-verified price template applies (spec §12.4)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "None"
+          },
+          {
+            "name": "AtOrAbove"
+          },
+          {
+            "name": "Below"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProtocolConfig",
+      "docs": [
+        "Protocol configuration. Seeds: `[CONFIG_SEED]`. Size: 196 bytes.",
+        "Written by `initialize` (upgrade authority) and `set_config` (governance)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "bond_vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "governance",
+            "docs": [
+              "Protocol governance (multisig): config, templates, resolver set."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "registrar",
+            "docs": [
+              "Registrar: online key that approves registrations (co-signer)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "docs": [
+              "Arbiter (multisig): dispute rulings and reviews."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bond_mint",
+            "docs": [
+              "Collateral mint for dispute bonds (USDC, D28). Fixed at `initialize`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "docs": [
+              "Token account (of `bond_mint`) that receives forfeited bonds."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "default_dispute_window",
+            "docs": [
+              "Dispute window used when a template sets none, in seconds."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "max_ruling_period",
+            "docs": [
+              "Maximum time the arbiter has to rule, in seconds (R20)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "dispute_bond_amount",
+            "docs": [
+              "Bond for one dispute, in `bond_mint` base units (O4: not set)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "integrator_registration_open",
+            "docs": [
+              "R23: open self-registration when true; governance co-signs when false."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ProtocolInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "governance",
+            "type": "pubkey"
+          },
+          {
+            "name": "registrar",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "bond_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "default_dispute_window",
+            "type": "i64"
+          },
+          {
+            "name": "max_ruling_period",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_bond_amount",
+            "type": "u64"
+          },
+          {
+            "name": "integrator_registration_open",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegisterResolutionArgs",
+      "docs": [
+        "Arguments of `register_resolution`: exactly the binding fields of",
+        "spec §11.3 step 4 and §21.1."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market_ref",
+            "docs": [
+              "Integrator's market reference (Markets program: the `Market` address)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "type": "u16"
+          },
+          {
+            "name": "parameter_commitment",
+            "docs": [
+              "Salted commitment to the parameters (`trayse-commit`); non-zero."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "declared_creator",
+            "docs": [
+              "The market's creator; may never post its outcome (D10)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "trading_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "earliest_resolution",
+            "type": "i64"
+          },
+          {
+            "name": "resolve_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "restricted",
+            "docs": [
+              "Restricted evidence disclosure (§13.4)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "**[Proposed]** Clear parameters for on-chain-verified templates; all",
+              "zero otherwise. The feed must be on the template's allowlist."
+            ],
+            "type": {
+              "defined": {
+                "name": "PriceParams"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegisterTemplateArgs",
+      "docs": [
+        "Arguments of `register_template`. Text fields are ASCII, zero-padded."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "docs": [
+              ">= 1. A new version for any change to the specification (§12.6)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "category",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "market_type",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "min_outcomes",
+            "type": "u8"
+          },
+          {
+            "name": "max_outcomes",
+            "type": "u8"
+          },
+          {
+            "name": "spec_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "spec_uri",
+            "type": {
+              "array": [
+                "u8",
+                128
+              ]
+            }
+          },
+          {
+            "name": "resolver_mode",
+            "type": {
+              "defined": {
+                "name": "ResolverMode"
+              }
+            }
+          },
+          {
+            "name": "registration_mode",
+            "type": {
+              "defined": {
+                "name": "RegistrationMode"
+              }
+            }
+          },
+          {
+            "name": "tier",
+            "type": {
+              "defined": {
+                "name": "Tier"
+              }
+            }
+          },
+          {
+            "name": "dispute_window",
+            "docs": [
+              "Seconds; 0 means the configuration default, copied now."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "void_reason_count",
+            "docs": [
+              "Template void reasons; valid codes are `1..=void_reason_count`."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "price_rule",
+            "docs": [
+              "`None` unless `resolver_mode` is `OnChainVerified`."
+            ],
+            "type": {
+              "defined": {
+                "name": "PriceRule"
+              }
+            }
+          },
+          {
+            "name": "feed_allowlist",
+            "docs": [
+              "At most `MAX_TEMPLATE_FEEDS`; empty unless the template is",
+              "permissionless or on-chain verified."
+            ],
+            "type": {
+              "vec": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegistrationMode",
+      "docs": [
+        "Whether `register_resolution` needs a registrar approval (spec §11.3, R22)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Approval"
+          },
+          {
+            "name": "Permissionless"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Resolution",
+      "docs": [
+        "One market's resolution record (spec §11.2, §21.1).",
+        "Seeds: `[RESOLUTION_SEED, integrator, market_ref]`. Size: 441 bytes.",
+        "",
+        "Immutable after registration except for the state and result fields."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "integrator",
+            "docs": [
+              "The `Integrator` account (PDA), not its authority."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "market_ref",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "template",
+            "docs": [
+              "The `Template` account the record is bound to."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "type": "u16"
+          },
+          {
+            "name": "parameter_commitment",
+            "docs": [
+              "Salted commitment to the market parameters (`trayse-commit`)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "declared_creator",
+            "docs": [
+              "May never post or determine this record's outcome (D10)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "trading_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "earliest_resolution",
+            "type": "i64"
+          },
+          {
+            "name": "resolve_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "restricted",
+            "docs": [
+              "Restricted disclosure of evidence (spec §13.4)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "Clear parameters for on-chain-verified templates; zero otherwise."
+            ],
+            "type": {
+              "defined": {
+                "name": "PriceParams"
+              }
+            }
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "ResolutionState"
+              }
+            }
+          },
+          {
+            "name": "posted_outcome",
+            "type": "u8"
+          },
+          {
+            "name": "posted_void",
+            "type": "bool"
+          },
+          {
+            "name": "posted_void_reason",
+            "type": "u16"
+          },
+          {
+            "name": "evidence_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "posted_by",
+            "docs": [
+              "Posting resolver; default key for `resolve_with_pyth`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "posted_at",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "disputed_at",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_count",
+            "docs": [
+              "Number of bonded `Dispute` accounts attached to the case."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "arbiter_review",
+            "docs": [
+              "True when the arbiter opened a review without a bond."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "ruling",
+            "type": {
+              "defined": {
+                "name": "RulingKind"
+              }
+            }
+          },
+          {
+            "name": "ruling_reasons_hash",
+            "docs": [
+              "Hash of the arbiter's written reasons."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "void",
+            "type": "bool"
+          },
+          {
+            "name": "void_reason",
+            "type": "u16"
+          },
+          {
+            "name": "final_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolutionCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "integrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "cancelled_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolutionRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "integrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_ref",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "template",
+            "type": "pubkey"
+          },
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "type": "u16"
+          },
+          {
+            "name": "parameter_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "declared_creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome_count",
+            "type": "u8"
+          },
+          {
+            "name": "trading_cutoff",
+            "type": "i64"
+          },
+          {
+            "name": "earliest_resolution",
+            "type": "i64"
+          },
+          {
+            "name": "resolve_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "restricted",
+            "type": "bool"
+          },
+          {
+            "name": "approved_by_registrar",
+            "docs": [
+              "True when the registrar co-signed."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolutionState",
+      "docs": [
+        "Resolution record state (spec §11.2). Expiry is not a stored state:",
+        "`expire` moves the record straight to `Final` as a void with a reserved",
+        "reason code (spec §21.2), so integrators settle on `Final` alone."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Registered"
+          },
+          {
+            "name": "OutcomePosted"
+          },
+          {
+            "name": "Disputed"
+          },
+          {
+            "name": "Final"
+          },
+          {
+            "name": "Cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Resolver",
+      "docs": [
+        "One key in the resolver set. Seeds: `[RESOLVER_SEED, authority]`.",
+        "Size: 59 bytes. Written by governance only."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "authority",
+            "docs": [
+              "The resolver's signing key."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ResolverStatus"
+              }
+            }
+          },
+          {
+            "name": "added_at",
+            "type": "i64"
+          },
+          {
+            "name": "removed_at",
+            "docs": [
+              "0 while active."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolverAdded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "added_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolverMode",
+      "docs": [
+        "How a template's outcomes are produced (spec §13.2)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "OnChainVerified"
+          },
+          {
+            "name": "AutomaticWithEscalation"
+          },
+          {
+            "name": "Manual"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolverRemoved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "removed_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolverStatus",
+      "docs": [
+        "Resolver set membership (spec §21.1)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Removed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReviewOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RuleDisputeArgs",
+      "docs": [
+        "Arguments of `rule_dispute`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "ruling",
+            "type": {
+              "defined": {
+                "name": "RulingArg"
+              }
+            }
+          },
+          {
+            "name": "reasons_hash",
+            "docs": [
+              "Hash of the arbiter's written reasons. Non-zero."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ruled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "ruling",
+            "type": {
+              "defined": {
+                "name": "RulingKind"
+              }
+            }
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "void",
+            "type": "bool"
+          },
+          {
+            "name": "void_reason",
+            "type": "u16"
+          },
+          {
+            "name": "reasons_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "ruled_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RulingArg",
+      "docs": [
+        "The arbiter's ruling (spec §13.5)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Confirm"
+          },
+          {
+            "name": "Correct",
+            "fields": [
+              {
+                "name": "index",
+                "type": "u8"
+              }
+            ]
+          },
+          {
+            "name": "Void",
+            "fields": [
+              {
+                "name": "reason",
+                "type": "u16"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "RulingKind",
+      "docs": [
+        "The arbiter's ruling on a disputed record (spec §13.5)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "None"
+          },
+          {
+            "name": "Confirm"
+          },
+          {
+            "name": "Correct"
+          },
+          {
+            "name": "Void"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Template",
+      "docs": [
+        "One immutable template version.",
+        "Seeds: `[TEMPLATE_SEED, template_id[..32], template_id[32..], template_version (u16 LE)]`.",
+        "Size: 573 bytes. Created by governance; only `status` changes later."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "docs": [
+              "Starts at 1."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "category",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "market_type",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "min_outcomes",
+            "docs": [
+              "Outcome count bounds; equal for a fixed outcome set."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "max_outcomes",
+            "type": "u8"
+          },
+          {
+            "name": "spec_hash",
+            "docs": [
+              "SHA-256 of the RFC 8785 canonical specification."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "spec_uri",
+            "docs": [
+              "Content-addressed specification location."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                128
+              ]
+            }
+          },
+          {
+            "name": "resolver_mode",
+            "type": {
+              "defined": {
+                "name": "ResolverMode"
+              }
+            }
+          },
+          {
+            "name": "registration_mode",
+            "type": {
+              "defined": {
+                "name": "RegistrationMode"
+              }
+            }
+          },
+          {
+            "name": "tier",
+            "type": {
+              "defined": {
+                "name": "Tier"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "TemplateStatus"
+              }
+            }
+          },
+          {
+            "name": "dispute_window",
+            "docs": [
+              "Dispute window in seconds, copied at registration."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "void_reason_count",
+            "docs": [
+              "Number of template void reasons; valid codes are `1..=void_reason_count`."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "price_rule",
+            "type": {
+              "defined": {
+                "name": "PriceRule"
+              }
+            }
+          },
+          {
+            "name": "feed_count",
+            "docs": [
+              "Number of used entries in `feed_allowlist`."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "feed_allowlist",
+            "docs": [
+              "Price feeds a permissionless registration may name (spec §12.10)."
+            ],
+            "type": {
+              "array": [
+                {
+                  "array": [
+                    "u8",
+                    32
+                  ]
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "status_changed_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TemplateRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "template",
+            "type": "pubkey"
+          },
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "type": "u16"
+          },
+          {
+            "name": "spec_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "resolver_mode",
+            "type": {
+              "defined": {
+                "name": "ResolverMode"
+              }
+            }
+          },
+          {
+            "name": "registration_mode",
+            "type": {
+              "defined": {
+                "name": "RegistrationMode"
+              }
+            }
+          },
+          {
+            "name": "tier",
+            "type": {
+              "defined": {
+                "name": "Tier"
+              }
+            }
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TemplateStatus",
+      "docs": [
+        "On-chain template status. Draft and In review are off-chain stages",
+        "(spec §12.5, R24); Retired is derived off-chain once every market on the",
+        "version is final."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Deprecated"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TemplateStatusChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "template",
+            "type": "pubkey"
+          },
+          {
+            "name": "template_id",
+            "type": {
+              "array": [
+                "u8",
+                48
+              ]
+            }
+          },
+          {
+            "name": "template_version",
+            "type": "u16"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "TemplateStatus"
+              }
+            }
+          },
+          {
+            "name": "changed_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tier",
+      "docs": [
+        "Resolution tier shown to traders (spec §12.10). R34 is not approved;",
+        "stored so the field exists if it is, and informational until then."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "OnChainVerifiable"
+          },
+          {
+            "name": "OfficialSource"
+          },
+          {
+            "name": "DocumentaryEvidence"
+          },
+          {
+            "name": "NamedJudge"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "BOND_VAULT_SEED",
+      "docs": [
+        "Bond vault (SPL token account, authority = `ProtocolConfig` PDA): `[BOND_VAULT_SEED]`."
+      ],
+      "type": "bytes",
+      "value": "[98, 111, 110, 100, 95, 118, 97, 117, 108, 116]"
+    },
+    {
+      "name": "CONFIG_SEED",
+      "docs": [
+        "`ProtocolConfig`: `[CONFIG_SEED]`."
+      ],
+      "type": "bytes",
+      "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "DISPUTE_SEED",
+      "docs": [
+        "`Dispute`: `[DISPUTE_SEED, resolution, disputer]`."
+      ],
+      "type": "bytes",
+      "value": "[100, 105, 115, 112, 117, 116, 101]"
+    },
+    {
+      "name": "INTEGRATOR_SEED",
+      "docs": [
+        "`Integrator`: `[INTEGRATOR_SEED, integrator_authority]`."
+      ],
+      "type": "bytes",
+      "value": "[105, 110, 116, 101, 103, 114, 97, 116, 111, 114]"
+    },
+    {
+      "name": "LAYOUT_VERSION",
+      "docs": [
+        "Current layout version of every account type."
+      ],
+      "type": "u8",
+      "value": "1"
+    },
+    {
+      "name": "MAX_OUTCOMES",
+      "docs": [
+        "Maximum outcomes per market (spec §21.8 starting assumption)."
+      ],
+      "type": "u8",
+      "value": "8"
+    },
+    {
+      "name": "MIN_OUTCOMES",
+      "docs": [
+        "Minimum outcomes per market."
+      ],
+      "type": "u8",
+      "value": "2"
+    },
+    {
+      "name": "RESOLUTION_SEED",
+      "docs": [
+        "`Resolution`: `[RESOLUTION_SEED, integrator (Integrator PDA), market_ref]`."
+      ],
+      "type": "bytes",
+      "value": "[114, 101, 115, 111, 108, 117, 116, 105, 111, 110]"
+    },
+    {
+      "name": "RESOLVER_SEED",
+      "docs": [
+        "`Resolver`: `[RESOLVER_SEED, resolver_authority]`."
+      ],
+      "type": "bytes",
+      "value": "[114, 101, 115, 111, 108, 118, 101, 114]"
+    },
+    {
+      "name": "TEMPLATE_SEED",
+      "docs": [
+        "`Template`: `[TEMPLATE_SEED, template_id[..32], template_id[32..], template_version (u16 LE)]`.",
+        "",
+        "The 48-byte identifier is split because a single seed is limited to",
+        "32 bytes."
+      ],
+      "type": "bytes",
+      "value": "[116, 101, 109, 112, 108, 97, 116, 101]"
+    },
+    {
+      "name": "VOID_REASON_ARBITER",
+      "docs": [
+        "`rule_dispute`: the arbiter voided for a case the template does not map",
+        "(spec §12.10 completeness rule)."
+      ],
+      "type": "u16",
+      "value": "65283"
+    },
+    {
+      "name": "VOID_REASON_EXPIRED",
+      "docs": [
+        "`expire`: no outcome was posted by the resolve deadline."
+      ],
+      "type": "u16",
+      "value": "65281"
+    },
+    {
+      "name": "VOID_REASON_NONE",
+      "docs": [
+        "No void."
+      ],
+      "type": "u16",
+      "value": "0"
+    },
+    {
+      "name": "VOID_REASON_PROTOCOL_MIN",
+      "docs": [
+        "First code reserved for the protocol; template codes must be below it."
+      ],
+      "type": "u16",
+      "value": "65280"
+    },
+    {
+      "name": "VOID_REASON_RULING_TIMEOUT",
+      "docs": [
+        "`expire`: the arbiter did not rule within the maximum ruling period (R20)."
+      ],
+      "type": "u16",
+      "value": "65282"
+    }
+  ]
+}
