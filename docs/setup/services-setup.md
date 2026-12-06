@@ -130,6 +130,7 @@ The resolver key can only post outcomes; the program gives it no power over fund
   - **(a) Build it but leave it switched off.** I build X sign-in completely, behind a configuration switch. While the switch is off, creators are approved manually by the application admin (you). The applicant types their X handle, and you check it by hand. When an X app exists, turning the switch on enables the automatic checks.
   - **(b) Wait for an X app.** Do not launch creator applications until an X app exists.
 - **My recommendation is (a).** It keeps creator access selective and human-approved, which is the intent of D17. It needs your approval because it changes how D17 is met.
+- **Decided 6 December 2026: (a).** The founder approved option (a).
 
 ## 12. SOL for mainnet programs: the one unavoidable cost
 

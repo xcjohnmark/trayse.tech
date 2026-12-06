@@ -101,14 +101,14 @@ Every phase exit also requires all of the following, where they apply to what th
 
 #### Phase 0.3: Accounts and services (founder actions)
 *Spec: D32. Guide: `docs/setup/services-setup.md`. Runs in parallel with Stages 1 and 2.*
-- [ ] 0.3.1 Two personal wallets created; public addresses sent. *Needed by:* 7.2.
-- [ ] 0.3.2 Helius account; `HELIUS_API_KEY` in `.env.local`. *Needed by:* 2.5.
-- [ ] 0.3.3 Pyth Hermes trial key; `PYTH_API_KEY` in `.env.local`. *Needed by:* 2.3.
-- [ ] 0.3.4 Neon project; `DATABASE_URL`. *Needed by:* 4.1.
-- [ ] 0.3.5 Vercel account linked to GitHub; tell us the `trayse.tech` registrar. *Needed by:* 2.7, 5.1.
-- [ ] 0.3.6 football-data.org and API-Football free keys. *Needed by:* 3.4.
-- [ ] 0.3.7 Back up `~/.config/solana/trayse/` (program keypairs) to an encrypted location. *Needed by:* 7.1.
-- [ ] 0.3.8 Decide the X sign-in fallback (see section 5, decision gate X1). *Needed by:* 4.5.
+- [x] 0.3.1 Two personal wallets created; public addresses sent (`FGWu2es5XbnTmJQNBBRZ7jpQijK35JpXdHU11BWmZXPU`, `2Na4gzAUuzm1Qyd4v9GHTEHY8aEsRTXvfUcAj23kMNHi`). *Needed by:* 7.2.
+- [x] 0.3.2 Helius account; `HELIUS_API_KEY` in `.env.local`. *Needed by:* 2.5.
+- [x] 0.3.3 Pyth Hermes trial key; `PYTH_API_KEY` in `.env.local`. *Needed by:* 2.3.
+- [x] 0.3.4 Neon project; `DATABASE_URL` (pooled, AWS eu-central-1). *Needed by:* 4.1.
+- [x] 0.3.5 Vercel account linked to GitHub; tell us the `trayse.tech` registrar. Vercel user `xcjohnmark`; domain registered at Namify (`namify.get.tech`). *Needed by:* 2.7, 5.1.
+- [x] 0.3.6 football-data.org and API-Football free keys. Both answered a test request on 6 Dec 2026 (API-Football: Free plan). *Needed by:* 3.4.
+- [x] 0.3.7 Back up `~/.config/solana/trayse/` (program keypairs) to an encrypted location. *Needed by:* 7.1.
+- [x] 0.3.8 Decide the X sign-in fallback (see section 5, decision gate X1). The founder chose option (a) on 6 Dec 2026. *Needed by:* 4.5.
 
 ---
 
@@ -751,7 +751,7 @@ Only D1–D33 are approved. Where the build needs an item that is not approved, 
 
 | Gate | Item | Default the build follows | Affects phases |
 |---|---|---|---|
-| X1 | Creator eligibility without an X developer app | X sign-in built behind a switch that stays off; the admin approves creators by hand | 4.5 |
+| X1 | Creator eligibility without an X developer app | **Decided 6 Dec 2026: option (a).** X sign-in built behind a switch that stays off; the admin approves creators by hand | 4.5 |
 | R4 | Outcomes per market | 2 to 8 | 1.2, 1.5 |
 | R5–R10 | Liquidity, fees, protocol fee, void refunds, positions, rounding | As §31.2 | 1.2, 2.3, 3.1 |
 | R11–R12 | Creator thresholds and bond | Thresholds in configuration; bond off | 4.5 |
