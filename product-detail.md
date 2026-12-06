@@ -2029,7 +2029,7 @@ Features are grouped by product surface and role. Each entry states its purpose,
 
 ## 19. User interface and information architecture
 
-This section specifies function and structure. No visual identity has been agreed, and none is invented here.
+This section specifies function and structure. The visual direction is D33. The full visual identity is developed in Stage D of `phaseplan.md`.
 
 ### 19.1 Site map
 
@@ -3081,6 +3081,7 @@ At the start several roles will be held by the same few people. The separation t
 | D30 | First template set: crypto price at or above / below a level at a set time (Pyth, on-chain verified); football full-time match result; football total goals over/under; football both teams to score. Partly settles O6. |
 | D31 | The hackathon submission runs on Solana mainnet, tested with real funds by the founder and a few friends. |
 | D32 | The project runs on a zero budget: free tiers and self-hosting are preferred, and any unavoidable cost is stated before it is relied on. No X developer app exists yet. |
+| D33 | Brand identity (6 December 2026, founder's direction; replaces the earlier "Tally" pick the same day). **Look:** clean, in the manner of Base, Kalshi and Polymarket: white space, ink text and one green. **Colour:** Trayse Green `#25C98F`; text on green is ink; green text uses `#0A7D57`. **Logo:** the word TRAYSE in Outfit Black, white on green or green on white; the T alone as the icon. **Type:** Outfit (display), Geist (interface), Geist Mono (numbers), Geist Pixel (accents), all SIL OFL. Satoshi is excluded because its licence forbids repository redistribution and subsetting; New Black is paid. Details: `docs/design/brand/guidelines.md`. |
 
 ### 31.2 Recommended but not approved
 

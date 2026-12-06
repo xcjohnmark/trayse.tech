@@ -116,7 +116,7 @@ Every phase exit also requires all of the following, where they apply to what th
 
 Trayse is both infrastructure that companies integrate and an application people put money into, so it has to look trustworthy, read clearly and work for everyone from the first screen. This track does the work a hired design team would do: research, brand strategy, identity, a design system, UX, high-fidelity screens, motion, accessibility, content and usability testing. It runs alongside the engineering stages. A UI phase may start only when the D phases it names have passed their gates (rule 7).
 
-**Quality bar.** The founder chose [anystock.xyz](https://anystock.xyz) as the reference: "our site should look like that". The qualities taken from it are in [`docs/design/inspiration.md`](docs/design/inspiration.md). We borrow qualities, never another product's logo, palette or artwork.
+**Quality bar.** On 6 December 2026 the founder set the reference: "a nice and clean brand", like Base, Kalshi and Polymarket, with Kalshi's green as Trayse's colour. This replaced the earlier anystock.xyz reference. The qualities taken from those three are in [`docs/design/inspiration.md`](docs/design/inspiration.md). We borrow qualities, never another product's logo, palette or artwork.
 
 **How the work is made.** Designs are made in code: static screens built with the real design system and fixture data, reviewed in the browser pane. Agents can produce and check that work directly, and it needs no paid design tool (D32). Every font, icon set and component used must have an open licence, recorded in [`docs/design/licences.md`](docs/design/licences.md).
 
@@ -149,7 +149,7 @@ Trayse is both infrastructure that companies integrate and an application people
 
 #### Phase D.1: Research and inspiration
 *Depends on: D.0.*
-- [x] D.1.1 Teardown of anystock.xyz: tokens, type, geometry, motifs, page structure, micro-interactions. *Check:* [`docs/design/inspiration.md`](docs/design/inspiration.md).
+- [x] D.1.1 Teardown of the reference products (anystock.xyz first; replaced on 6 Dec 2026 by Base, Kalshi and Polymarket): colour, type, shape, density, decoration. *Check:* [`docs/design/inspiration.md`](docs/design/inspiration.md).
 - [ ] D.1.2 Category study of Polymarket and Kalshi: how probability and price are shown, market-card density, the trade panel, how resolution is displayed. *Check:* findings, and what Trayse does differently, added to `inspiration.md`.
 - [ ] D.1.3 Wallet and signing patterns from Phantom and Solflare: connect, sign a message, approve a transaction, errors. *Check:* as D.1.2.
 - [ ] D.1.4 Quality references, each studied for one quality: Linear (keyboard-first density), Stripe docs (developer documentation), Mercury (calm in a money product). *Check:* as D.1.2.
@@ -161,45 +161,45 @@ Trayse is both infrastructure that companies integrate and an application people
 
 #### Phase D.2: Brand strategy
 *Spec: §1–§5 (problem, principles). Depends on: D.1.1.*
-- [ ] D.2.1 Positioning: what Trayse is, for whom (traders, creators, integrating companies), and the one thing it does that others don't (rules fixed in advance, outcomes traceable to evidence). *Check:* `docs/design/brand/strategy.md`.
-- [ ] D.2.2 Personality: three or four traits, each written as "is / is not" (for example "exact, not cold"). *Check:* in `strategy.md`.
-- [ ] D.2.3 Voice and tone: principles, with examples for marketing, app states, money errors and developer documentation. *Check:* in `strategy.md`; reviewed with `writing-guidelines`.
-- [ ] D.2.4 Name architecture: how the application and the protocol are named and shown together. *Decision gate O10;* until it is decided, both are "Trayse", with "Trayse Protocol" as the descriptor on `trayse.tech`.
-- [ ] D.2.5 Brand idea: the single concept the logo and motif express, proposed from the name ("trace": every outcome can be traced back to its rule and evidence). *Check:* approved at gate B1, together with D.3.1.
+- [~] D.2.1 Positioning: what Trayse is, for whom (traders, creators, integrating companies), and the one thing it does that others don't (rules fixed in advance, outcomes traceable to evidence). *Check:* §2 of [`docs/design/brand/guidelines.md`](docs/design/brand/guidelines.md).
+- [~] D.2.2 Personality: three or four traits, each written as "is / is not" (for example "exact, not cold"). *Check:* in §2 of `guidelines.md`.
+- [~] D.2.3 Voice and tone: principles, with examples for marketing, app states, money errors and developer documentation. *Check:* in §2 of `guidelines.md`; reviewed with `writing-guidelines`.
+- [~] D.2.4 Name architecture: how the application and the protocol are named and shown together. *Decision gate O10;* until it is decided, both are "Trayse", with "Trayse Protocol" as the descriptor on `trayse.tech`.
+- [x] D.2.5 Brand idea. *Superseded on 6 Dec 2026:* the founder chose a direct identity (a TRAYSE wordmark on green) over a concept-driven mark, so there is no separate brand idea for the logo to express. The positioning line stays: every outcome traces back to its rule and evidence.
 
-**Exit gate:** `strategy.md` reviewed by the founder.
+**Exit gate:** §2 of `guidelines.md` reviewed by the founder. *(Drafted 6 Dec 2026; awaiting review at B4.)*
 
 #### Phase D.3: Brand identity
 *Depends on: D.2.*
-- [ ] D.3.1 Two or three visual directions ("stylescapes"). Each combines colour, type, motif and the brand idea, applied to the same screens: the site home hero and a market page with its trade panel. *Check:* the founder picks one (gate **B1**).
-- [ ] D.3.2 Logo concepts within the chosen direction: three or four marks, each with a wordmark, drawn as SVG. Each is shown at 16, 32 and 512 px, on light and dark, and in one colour. *Check:* the founder picks one (gate **B2**).
-- [ ] D.3.3 Logo refinement:
+- [x] D.3.1 Two or three visual directions ("stylescapes"). Each combines colour, type, motif and the brand idea, applied to the same screens: the site home hero and a market page with its trade panel. *Check:* the founder picks one (gate **B1**). *(Three directions were presented on 6 Dec 2026 and Tally was picked, then the founder replaced them the same day with a direction of their own: clean, like Base, Kalshi and Polymarket, in Kalshi-style green. Recorded as D33.)*
+- [x] D.3.2 Logo concepts within the chosen direction: three or four marks, each with a wordmark, drawn as SVG. Each is shown at 16, 32 and 512 px, on light and dark, and in one colour. *Check:* the founder picks one (gate **B2**). *(Decided by the founder on 6 Dec 2026: the word TRAYSE in bold capitals, white on green or green on white. Built in Outfit Black. Recorded in D33.)*
+- [~] D.3.3 Logo refinement:
   - construction grid
   - clear space
   - minimum sizes
   - one-colour and reversed versions
   - correct and incorrect uses
 
-  Optimised SVG and PNG exports go in `brand/logo/`. *Check:* exports render crisply at every listed size.
-- [ ] D.3.4 Colour system:
-  - **Neutrals.** A warm ink-and-paper neutral scale (12 steps, OKLCH).
-  - **Accent.** One accent of our own, checked so it cannot be mistaken for anystock, Solana, Polymarket or Kalshi.
+  Optimised SVG and PNG exports go in `brand/logo/`. *Check:* exports render crisply at every listed size. *(6 Dec 2026: exports and `brand/tools/build_logo.py` done; clear space, minimum sizes, versions and misuse are on the Logo board and in `guidelines.md` §3. Construction grid and a crispness check at every size remain.)*
+- [~] D.3.4 Colour system:
+  - **Neutrals.** A 12-step neutral scale, slightly green-tinted, from white to ink `#0A0D0C`.
+  - **Brand colour.** Trayse Green `#25C98F`, in Kalshi's family by the founder's choice (D33), with an 11-step scale. Green text uses green-700 `#0A7D57`.
   - **Semantic colours.** Success, warning, danger, info.
   - **Outcome colours.** Yes and No, plus an eight-colour palette for multi-outcome markets. They must stay distinguishable under protanopia, deuteranopia and tritanopia, and are always paired with a label or symbol, never colour alone.
 
   *Check:* a script produces a contrast table for every text-on-background pair in both themes, with every pair passing (4.5:1 for text, 3:1 for large text and interface parts); the `dataviz` palette validator passes; the founder approves (gate **B3**).
-- [ ] D.3.5 Typography: four roles (display, interface text, monospace for numbers, hashes and labels, and an occasional editorial serif). Every family must have an open licence (OFL or similar). The work also covers:
+- [~] D.3.5 Typography: four roles (display, interface text, monospace for numbers, hashes and labels, and a pixel face for brand accents; chosen 6 Dec 2026: Outfit, Geist, Geist Mono, Geist Pixel, files in `brand/fonts/`). Every family must have an open licence (OFL or similar). The work also covers:
   - a fluid type scale
   - weights and tracking
   - tabular numerals for every price and amount
   - glyph coverage for `≥ ≤ ¢ $ → ±`
 
-  *Check:* a specimen page; licences recorded in `docs/design/licences.md`.
+  *Check:* a specimen page; licences recorded in `docs/design/licences.md`. *(6 Dec 2026: specimen on the Type board; licences recorded; coverage checked: Outfit lacks `≥ ≤ →` and falls back to Geist. The fluid scale remains, in D.4.)*
 - [ ] D.3.6 Iconography: one open-licence set (Lucide, the shadcn default), with stroke and size rules. Custom icons are drawn for the Trayse-specific concepts: tiers 0–3, verify, evidence, resolver, dispute, void. *Check:* the icons share a grid and stroke with the set.
-- [ ] D.3.7 Signature motif: a generative "trace" pattern of our own (canvas or SVG), used in the hero, OG images and empty states. It has a static fallback and a reduced-motion version, and pauses when off-screen. *Check:* holds 60 fps on a mid-range phone profile; under 30 KB.
-- [ ] D.3.8 Imagery rules: the real product interface is the hero; no stock photos; no generic 3D shapes; charts and diagrams follow `dataviz`. *Check:* in the guidelines.
-- [ ] D.3.9 Brand guidelines covering every item above. *Check:* `docs/design/brand/guidelines.md`; the founder approves (gate **B4**).
-- [ ] D.3.10 Favicon and app icons:
+- [~] D.3.7 Signature motif: the techno layer chosen on 6 Dec 2026 (pixel glyphs, pixel dissolve, scanlines, ticker, pixel progress; `guidelines.md` §6), built as code for the hero, OG images and empty states. It has a static fallback and a reduced-motion version, and pauses when off-screen. *Check:* holds 60 fps on a mid-range phone profile; under 30 KB.
+- [x] D.3.8 Imagery rules: the real product interface is the hero; no stock photos; no generic 3D shapes; charts and diagrams follow `dataviz`. *Check:* in the guidelines (§8).
+- [~] D.3.9 Brand guidelines covering every item above. *Check:* `docs/design/brand/guidelines.md`; the founder approves (gate **B4**).
+- [~] D.3.10 Favicon and app icons:
   - `favicon.svg`, which adapts to dark mode
   - `favicon.ico`
   - Apple touch icon (180 px)
@@ -747,7 +747,7 @@ These remain part of the product. Each depends on launch or on a decision not ye
 
 ## 5. Decision gates
 
-Only D1–D32 are approved. Where the build needs an item that is not approved, it follows the specification's recommendation, keeps it changeable (configuration, a flag, or a new template version), and asks the founder before the listed phase exits.
+Only D1–D33 are approved. Where the build needs an item that is not approved, it follows the specification's recommendation, keeps it changeable (configuration, a flag, or a new template version), and asks the founder before the listed phase exits.
 
 | Gate | Item | Default the build follows | Affects phases |
 |---|---|---|---|
@@ -779,6 +779,7 @@ Newest first. One entry per finished phase (or significant event): the date, the
 
 | Date | Phase | Commit | Evidence |
 |---|---|---|---|
-| 2026-12-06 | Stage D added; D.0.1, D.0.3, D.1.1 | (this commit) | Design and brand track added, with design QA built into G6 and UI phases depending on design sign-off. Seven design skills installed from their official repositories, each with `SOURCE.txt` and `LICENSE`. Motion and shadcn MCP servers added to `.mcp.json`, available from the next session. anystock.xyz teardown written to `docs/design/inspiration.md`. |
+| 2026-12-06 | Brand identity v1: D.3.1, D.3.2, D.3.8 done; D.2, D.3.3–D.3.5, D.3.7, D.3.9, D.3.10 in progress | (uncommitted) | Three directions (Ink, Seal, Tally) and two logo rounds were presented and then replaced by the founder's own direction: clean, like Base, Kalshi and Polymarket, in Kalshi-style green (D33). The earlier strategy, directions and logo work was removed. Built: Trayse Green `#25C98F` palette and tokens (`brand/tokens/trayse.css`); the TRAYSE wordmark in Outfit Black, outlined with kerning, with block versions, icons and favicons (`brand/logo/`, `brand/tools/build_logo.py`); Outfit, Geist, Geist Mono and Geist Pixel in `brand/fonts/`. Satoshi excluded (its licence forbids repository redistribution), New Black excluded (paid). `brand/tools/check_contrast.py` passes every pair, with the two logo uses exempt at 2.14:1. Seven boards on the private design canvas, including two sample screens. Guidelines in `docs/design/brand/guidelines.md`. Remaining: the `dataviz` colour-blind check of the outcome palette, construction grid, favicon check in browsers and a wallet, founder approval at B3 and B4. |
+| 2026-12-06 | Stage D added; D.0.1, D.0.3, D.1.1 | `03f38ee` | Design and brand track added, with design QA built into G6 and UI phases depending on design sign-off. Seven design skills installed from their official repositories, each with `SOURCE.txt` and `LICENSE`. Motion and shadcn MCP servers added to `.mcp.json`, available from the next session. anystock.xyz teardown written to `docs/design/inspiration.md`. |
 | 2026-12-06 | 0.2.4 | `530b544` | `phaseplan.md` added; `CLAUDE.md` points to it |
 | 2026-12-04 | 0.1 (except 0.1.6), 0.2.1–0.2.3 | `5c4104f` | `anchor build` and `cargo test` pass in WSL; fmt and clippy clean; 59 files on GitHub with no `.env`, `target` or `.obsidian` |

@@ -75,3 +75,22 @@ These skills are already available in the app, so they are not copied into the r
 - **ReUI's agent skill:** it needs an account and installs by piping a remote script into Node. ReUI *components* are still used, installed through the shadcn registry (D.4.5).
 - **Impeccable:** it ships a bundled binary and an edit hook. That is more than we need now; it can be reconsidered later.
 - **`ui-ux-pro-max`:** it overlaps with the skills above.
+
+## Brand tooling (Stage D)
+
+Added on 6 December 2026. These run on Windows with Python 3, outside WSL.
+
+| Tool | Version used | Used by |
+|---|---|---|
+| `fonttools` | from PyPI | `brand/tools/build_logo.py`, for outlining the wordmark from Outfit at weight 900, and for converting TTF to WOFF2 |
+| `uharfbuzz` | from PyPI | `build_logo.py`, for shaping the wordmark with kerning |
+| `brotli` | from PyPI | WOFF2 compression |
+| `pillow` | from PyPI | `build_logo.py`, for the PNG icons and `favicon.ico` |
+
+```powershell
+python -m pip install fonttools uharfbuzz brotli pillow
+python -I brand/tools/build_logo.py       # rebuilds every file in brand/logo/
+python -I brand/tools/check_contrast.py   # exits non-zero if any text pair fails WCAG 2.2
+```
+
+`.claude/launch.json` defines `brand-static`, a local server on `http://127.0.0.1:8765` that serves `brand/` so the logo files can be previewed in the browser pane.
