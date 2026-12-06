@@ -5,7 +5,8 @@
 Before doing any project work:
 1. Read this file.
 2. Read `product-detail.md` in full. It is the authoritative source for Trayse's product requirements, agreed decisions, user flows, and technical direction.
-3. Inspect the actual project folder and repository state before making assumptions about existing code, files, frameworks, or setup.
+3. Read `phaseplan.md`. It is the build order: stages, phases and tasks, each with the check that proves it done. Work on the next unfinished phase, never mark a task `[x]` without running its check, and update the plan's status markers and progress log with the work.
+4. Inspect the actual project folder and repository state before making assumptions about existing code, files, frameworks, or setup.
 
 At project start, `product-detail.md` is the only project document expected to be present. Do not look for or assume the existence of research folders, reports, architecture documents, source code, or other files unless you first confirm they exist.
 

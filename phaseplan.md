@@ -1,0 +1,498 @@
+# Trayse build plan: stages, phases, tasks
+
+This is the step-by-step guide for building Trayse from start to finish. Agents and engineers work from it in order. It does not replace the specification:
+
+| Document | Answers |
+|---|---|
+| [`product-detail.md`](product-detail.md) | **What** Trayse is and how every part must behave. The source of truth. Section numbers below (§) point into it. |
+| `phaseplan.md` (this file) | **In what order** it is built, broken into checkable tasks, and **how each piece is proven** before moving on. |
+| [`CLAUDE.md`](CLAUDE.md) | **How** agents work on the project. |
+| [`docs/setup/`](docs/setup/) | Accounts, services and the development environment. |
+
+If this plan and the specification disagree, the specification wins. Flag the conflict and fix this plan.
+
+---
+
+## 1. How the plan is organised
+
+```
+Stage   a major part of the product, ending in something that works as a whole
+ └─ Phase   one coherent piece of a stage, small enough to finish and verify on its own
+     └─ Task   one concrete change, with the check that proves it is done
+```
+
+- **IDs.** Task `2.3.4` is task 4 of phase 2.3 (phase 3 of stage 2). Commits, reviews and the progress log refer to these IDs.
+- **Status markers:**
+  - `[ ]` not started
+  - `[~]` in progress
+  - `[x]` done **and** verified
+  - `[!]` blocked, with the reason written next to it
+- **Build order (decision D25).** Interfaces and invariant tests come first (Stage 1). Then one complete path runs through every layer (Stage 2). Then each layer widens to the full specification (Stages 3 to 6). This is an ordering, not a scope cut: every stage below is part of the product.
+
+## 2. Rules for moving through the plan
+
+1. **Work in order.** A phase starts only when every phase it depends on has passed its exit gate. Phases marked *parallel* may run at the same time, with one agent per phase and no two agents editing the same files.
+2. **A task is done only when its check has passed.** "Done" means the stated check was run and passed, not that the code was written. If a check cannot be run, the task stays `[~]` with a note.
+3. **A phase is done only when its exit gate passes.** That means its own gate items plus the standard gate in section 3. Record the evidence (commit, commands run, results) in the progress log (section 6).
+4. **Do not skip ahead to "make it work".** If a later phase reveals a defect in an earlier one, reopen the earlier task, fix it there, re-run that phase's gate, then continue.
+5. **Undecided items are not invented.** Where a phase depends on a recommendation the founder has not approved, the plan says so in a **Decision gate** line. The build follows the specification's recommendation, kept configurable, and the founder is asked before the phase exits. See section 5.
+6. **Keep this file true.** Update the status markers and the progress log in the same commit as the work. If tasks have to be added, split or reordered, edit this file and say why in the log.
+
+## 3. The standard gate (applies to every phase)
+
+Every phase exit also requires all of the following, where they apply to what the phase touched:
+
+- [ ] **G1 Build:** `anchor build` succeeds for both programs. Rust services and crates compile. Web apps run `pnpm build` cleanly.
+- [ ] **G2 Format and lint:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and the web lint/typecheck all pass.
+- [ ] **G3 Tests:** all existing tests pass, not only the new ones. New behaviour has tests, including failure and adversarial cases.
+- [ ] **G4 Program safety:** every changed on-chain file has been run through the Solana MCP `program_autofixer`, until it reports no critical or high issue.
+- [ ] **G5 Review:** the `code-review` skill has been run on the phase's diff, and real findings are fixed. At the end of each stage, also run the `security-review` skill.
+- [ ] **G6 UI check** (UI phases only): every screen touched is opened in the browser pane at desktop and mobile widths, and each state in §19.2 is exercised (loading, empty, error, pending transaction, not signed in, not permitted).
+- [ ] **G7 Docs:** this file, the relevant `docs/` pages and, for decisions, `product-detail.md` §31 are updated.
+- [ ] **G8 CI:** committed and pushed, and the GitHub Actions run for that commit is green.
+
+---
+
+## 4. Stages
+
+| Stage | Name | Ends with |
+|---|---|---|
+| 0 | Foundation | Toolchain, repo, agent tooling and accounts ready |
+| 1 | Interfaces and core libraries | Programs' interfaces frozen; maths and hashing proven; every invariant written as a test |
+| 2 | First complete path | A public crypto-price market created, traded, resolved trustlessly and redeemed, through the real UI, on devnet |
+| 3 | Full protocol | Disputes, voids, registrar approvals, football resolution with evidence, protocol API and SDK |
+| 4 | Full application | Private markets and channels, creators, indexer, backend, every trader, creator and admin screen |
+| 5 | Protocol website | `trayse.tech`: library, explorer, docs |
+| 6 | Hardening | Fuzzing, the full invariant suite, threat review, monitoring, verifiable builds |
+| 7 | Mainnet launch | Programs live on mainnet under multisig; first real markets |
+| 8 | Hackathon submission | Submitted by Tue 8 Dec 2026, 4:00pm ET (time-triggered; see Stage 8) |
+| 9 | After launch | The rest of the specification that depends on launch or on open decisions |
+
+---
+
+### Stage 0: Foundation
+
+#### Phase 0.1: Repository and toolchain
+*Spec: D25, D29. Depends on: nothing.*
+- [x] 0.1.1 Initialise git on `main` and connect `github.com/xcjohnmark/trayse.tech`. *Check:* commit `5c4104f` exists on GitHub.
+- [x] 0.1.2 Pin and install the toolchain in WSL (Agave 4.1.2, Anchor 1.2.2, Rust 1.89, platform tools). *Check:* `solana --version`, `anchor --version` match.
+- [x] 0.1.3 Anchor workspace with `trayse-resolution` and `trayse-markets` skeletons and LiteSVM smoke tests. *Check:* `anchor build` and `cargo test` pass locally.
+- [x] 0.1.4 Generate program keypairs outside the repo and sync `declare_id!`. *Check:* the addresses in `Anchor.toml` match the keypairs.
+- [x] 0.1.5 `.gitignore`, `.gitattributes`, `.env.example`, README. *Check:* no `.env`, `target` or `.obsidian` on GitHub.
+- [ ] 0.1.6 First CI run green. *Check:* GitHub Actions shows `programs` passing on `main`. *(The founder checks this; the repo is private.)*
+
+**Exit gate:** 0.1.6 green.
+
+#### Phase 0.2: Agent tooling
+*Depends on: 0.1.*
+- [x] 0.2.1 Install the official Solana skill (`.claude/skills/solana-dev`, v2.9.0). *Check:* `SOURCE.txt` records the commit.
+- [x] 0.2.2 Install the official Solana MCP (`.mcp.json`). *Check:* MCP tools available in a session.
+- [x] 0.2.3 Write the development-environment doc. *Check:* `docs/setup/dev-environment.md`.
+- [x] 0.2.4 Add `phaseplan.md` (this file) and point `CLAUDE.md` at it. *Check:* committed.
+
+#### Phase 0.3: Accounts and services (founder actions)
+*Spec: D32. Guide: `docs/setup/services-setup.md`. Runs in parallel with Stages 1 and 2.*
+- [ ] 0.3.1 Two personal wallets created; public addresses sent. *Needed by:* 7.2.
+- [ ] 0.3.2 Helius account; `HELIUS_API_KEY` in `.env.local`. *Needed by:* 2.5.
+- [ ] 0.3.3 Pyth Hermes trial key; `PYTH_API_KEY` in `.env.local`. *Needed by:* 2.3.
+- [ ] 0.3.4 Neon project; `DATABASE_URL`. *Needed by:* 4.1.
+- [ ] 0.3.5 Vercel account linked to GitHub; tell us the `trayse.tech` registrar. *Needed by:* 2.7, 5.1.
+- [ ] 0.3.6 football-data.org and API-Football free keys. *Needed by:* 3.4.
+- [ ] 0.3.7 Back up `~/.config/solana/trayse/` (program keypairs) to an encrypted location. *Needed by:* 7.1.
+- [ ] 0.3.8 Decide the X sign-in fallback (see section 5, decision gate X1). *Needed by:* 4.5.
+
+---
+
+### Stage 1: Interfaces and core libraries
+
+The goal is to fix the shapes of everything before building the insides, and to prove the two hardest pieces of mathematics and hashing in isolation.
+
+#### Phase 1.1: Canonical hashing and commitments (`crates/trayse-commit`)
+*Spec: §12.3, §11.5, §13.4, §23.5, §24.1, D19. Depends on: 0.1.*
+- [ ] 1.1.1 Create the `crates/` workspace members: `trayse-commit` as a `no_std`-compatible Rust library. *Check:* builds for host and SBF.
+- [ ] 1.1.2 Canonical JSON serialisation (RFC 8785 JCS: sorted keys, fixed number and string formatting). *Check:* passes the RFC 8785 test vectors.
+- [ ] 1.1.3 SHA-256 helpers for template specifications, source declarations and evidence bundles. *Check:* known-answer tests.
+- [ ] 1.1.4 Salted parameter commitment `H(domain_tag ‖ canonical(params) ‖ salt)`, with a domain tag per use so a hash from one context cannot be replayed in another. *Check:* tests show that changing the parameters, the salt or the tag changes the hash.
+- [ ] 1.1.5 Compile to WebAssembly (`wasm-bindgen`) for browser "Verify" checks. *Check:* a Node test gets byte-identical hashes from the Rust and WebAssembly builds.
+
+**Exit gate:** standard gate; a hash computed in the browser equals the same hash computed in Rust for the same input.
+
+#### Phase 1.2: LMSR maths (`crates/trayse-lmsr`)
+*Spec: §16.3–16.11, INV-1, INV-11, U3. Depends on: 0.1. Parallel with 1.1.*
+- [ ] 1.2.1 Fixed-point type and exp/ln that each return a guaranteed **lower** or **upper** bound (directed rounding), `no_std`, with no floating point in the on-chain path. *Check:* compared against a high-precision reference (`rug`/MPFR, or Python `mpmath`) over a dense grid; every result lies on its declared side of the true value, and the error is documented.
+- [ ] 1.2.2 Log-sum-exp cost function `C(q) = m + b·ln Σ exp((q_j − m)/b)` with `m = max q`, plus a certified upper bound `C_up`. *Check:* property tests confirm `C_up(q) ≥ C(q) ≥ max q` for random states.
+- [ ] 1.2.3 Buy with a fixed amount: the closed-form number of shares, rounded down. Sell a number of shares: the proceeds, rounded down. The cost of a fixed number of shares, rounded up. *Check:* property tests confirm no trade charges less, or pays more, than the exact value.
+- [ ] 1.2.4 Reserve accounting that cannot drift: after every trade the reserve is set from `ceil(C_up(q'))`, so it never depends on trade order. *Check:* random buy/sell sequences of up to 10,000 trades end with `reserve ≥ max q` and `reserve ≥ C(q)`, with no drift.
+- [ ] 1.2.5 A second, independent safety check: the charged amount is checked using exponentials only (`S·exp_down(cost/b) ≥ S'_up`). *Check:* a deliberately faulty logarithm is caught by this check in a test.
+- [ ] 1.2.6 Price bounds: reject any trade that would push a price outside `[p_min, p_max]` (placeholder 1% / 99%, configurable). *Check:* boundary tests.
+- [ ] 1.2.7 Prices and the funding needed for a given depth, `F = b·ln N`, for 2 to 8 outcomes. *Check:* reproduces the worked numbers table in §16.4.
+- [ ] 1.2.8 Void refund maths: cost-basis refunds, scaled down pro rata if the pool cannot cover them in full (§16.9). *Check:* reproduces the §16.9 insolvency example (495.81 against 469.31) and shows that the factor fixes it.
+- [ ] 1.2.9 Measure on-chain compute cost: a test program calls buy and sell with 2 and 8 outcomes. *Check:* the compute units are recorded in the progress log, and the worst case is below 200,000 per instruction with margin.
+- [ ] 1.2.10 WebAssembly build for front-end quotes. *Check:* WebAssembly quotes match the on-chain results exactly for 1,000 random trades.
+
+**Exit gate:** standard gate; U3 is answered in `product-detail.md` §30.1, with precision and compute figures.
+
+#### Phase 1.3: Template specification format and the first templates
+*Spec: §12.1–12.6, §12.10, §14.2, §14.5, D30. Depends on: 1.1.*
+- [ ] 1.3.1 JSON Schema for template specifications, covering every field group in §12.1 plus the resolution tier and the question pattern in §12.10. *Check:* the two §12 examples validate.
+- [ ] 1.3.2 JSON Schema for source capability declarations (§12.10, principle 2). *Decision gate R34.* *Check:* a Pyth crypto feed declaration validates.
+- [ ] 1.3.3 Write `crypto.price_at_time.gte@1` and `crypto.price_at_time.lt@1` (tier 0, permissionless, with a feed allowlist). *Check:* schema-valid; the question renders from fields.
+- [ ] 1.3.4 Write `football.match_result.ft@1`, `football.total_goals.ou@1` and `football.btts@1` (tier 1, two sources), each with a full edge-case list and void reasons. *Check:* schema-valid; a reviewer checklist is completed for each.
+- [ ] 1.3.5 Question renderer, shared Rust code compiled to WebAssembly. *Check:* the same parameters render the same text everywhere, and the rendering is covered by the template hash.
+- [ ] 1.3.6 Store the template files under `templates/`, with their hashes produced by `trayse-commit`. *Check:* CI recomputes the hashes and fails on any mismatch.
+
+**Exit gate:** standard gate; five specifications frozen with recorded hashes.
+
+#### Phase 1.4: Resolution program interface
+*Spec: §11, §13, §21.1, §21.2, §21.6, §21.7. Depends on: 1.1.*
+- [ ] 1.4.1 Account structs: `ProtocolConfig`, `Resolver`, `Template`, `Integrator`, `Resolution`, `Dispute`, bond vault, plus `Source` if R34 is approved. Sizes are documented.
+- [ ] 1.4.2 Instruction signatures with their account constraints and no logic yet: `initialize`, `set_config`, `add_resolver`, `remove_resolver`, `register_template`, `set_template_status`, `register_integrator`, `register_resolution`, `cancel_resolution`, `post_outcome`, `resolve_with_pyth`, `dispute`, `open_review`, `rule_dispute`, `finalize`, `expire`.
+- [ ] 1.4.3 Error codes and events (emitted with `emit_cpi!`, so long logs can't drop them).
+- [ ] 1.4.4 Seeds for every derived address (PDA), documented in `docs/protocol/accounts.md`.
+- [ ] 1.4.5 Generate the program's interface description (IDL). *Check:* `anchor build` emits it, and it is committed under `idl/`.
+
+**Exit gate:** standard gate; the interface review is recorded (every instruction in §21.2 is present, or its absence is explained).
+
+#### Phase 1.5: Markets program interface
+*Spec: §16, §21.3–21.6. Depends on: 1.4. Parallel with 1.3.*
+- [ ] 1.5.1 Account structs: `AppConfig`, `Creator`, `Channel`, `ChannelMember`, `Market`, `MarketAccess`, `Position`, vault, bond vault.
+- [ ] 1.5.2 Instruction signatures: `initialize`, `set_config`, `set_pause`, `grant_creator`, `revoke_creator`, `create_channel`, `approve_member`, `remove_member`, `leave_channel`, `create_market`, `fund_market`, `approve_trader`, `revoke_trader`, `cancel_market`, `buy`, `sell`, `settle_market`, `redeem`, `claim_refund`, `withdraw_liquidity`, `claim_fees`.
+- [ ] 1.5.3 The Markets program calls into the Resolution program through `declare_program!` and the Resolution program's interface description.
+- [ ] 1.5.4 Error codes, events, seeds, interface description. *Check:* as in 1.4.
+
+**Exit gate:** standard gate.
+
+#### Phase 1.6: Invariant test suite
+*Spec: §27 (INV-1 to INV-17). Depends on: 1.4, 1.5.*
+- [ ] 1.6.1 Test harness: LiteSVM fixtures for both programs, a mock Pyth update account, a USDC-like mint, and helpers for keys, markets and trades.
+- [ ] 1.6.2 Write every invariant as a test: accept, negative, adversarial and boundary cases, exactly as §27 lists them. Each test fails now, marked `#[ignore = "phase X.Y"]` with the phase that will make it pass.
+- [ ] 1.6.3 Coverage matrix in `docs/testing/invariants.md`: invariant → test names → the phase expected to turn them green.
+
+**Exit gate:** standard gate; all 17 invariants exist as runnable tests.
+
+---
+
+### Stage 2: First complete path (devnet)
+
+One market type all the way through: a **public crypto-price market**, created by a creator, traded, resolved from Pyth without any resolver, finalised and redeemed, through the real UI.
+
+#### Phase 2.1: Resolution program core
+*Depends on: 1.6.*
+- [ ] 2.1.1 `initialize`, `set_config`, `add_resolver`, `remove_resolver`, `register_template` (governance only).
+- [ ] 2.1.2 `register_integrator`. *Decision gate R23* (open or approved registration; build open, controlled by a configuration flag).
+- [ ] 2.1.3 `register_resolution` for permissionless tier-0 templates, with timing checks and the on-chain feed allowlist check (§12.10).
+- [ ] 2.1.4 `post_outcome` with every condition in §11.4: resolver set, not the creator, state, time, template version, outcome index, evidence hash.
+- [ ] 2.1.5 `finalize` and `expire` (void after the deadline).
+- [ ] 2.1.6 Tests now passing: INV-3, INV-9, INV-10, INV-12, and the expiry half of INV-16.
+
+**Exit gate:** standard gate; the listed invariants are un-ignored and green.
+
+#### Phase 2.2: Pyth trustless settlement
+*Spec: §14.2, U4, U11. Depends on: 2.1. Needs 0.3.3.*
+- [ ] 2.2.1 Proof of concept on devnet: fetch real Hermes updates at chosen timestamps and confirm that `prev_publish_time < T ≤ publish_time` behaves as documented since the August 2026 upgrade. *Check:* the observations are written to `docs/research/pyth-timestamp-proof.md`.
+- [ ] 2.2.2 `resolve_with_pyth`. It checks:
+  - the update account is owned by the Pyth receiver program
+  - the feed is on the template's allowlist
+  - the update is fully verified
+  - `prev_publish_time < expiry ≤ publish_time`
+
+  It then derives the outcome by comparing the price with the strike, and copies the price into the evidence fields. *Check:* tests with a valid update, a wrong feed, a partially verified update, an update earlier than the expiry, a later update that is not the first, and a substituted account.
+- [ ] 2.2.3 Fallback if no valid update exists: after a timeout, the template's void path applies. *Check:* test.
+
+**Exit gate:** standard gate; U4 is marked answered in §30.1.
+
+#### Phase 2.3: Markets program core (public markets)
+*Depends on: 1.2, 2.1.*
+- [ ] 2.3.1 `initialize`, `set_config`, `set_pause`, `grant_creator`, `revoke_creator`.
+- [ ] 2.3.2 `create_market` (calls `register_resolution` with the signer as declared creator) and `fund_market` (vault owned by a derived address, `b` set from the funding).
+- [ ] 2.3.3 `buy` and `sell` using `trayse-lmsr`, with slippage limits, the price bounds, the minimum trade, fees accounted separately, and the solvency assertion after every trade.
+- [ ] 2.3.4 `settle_market`, `redeem`, `withdraw_liquidity`, `claim_fees`. *Decision gate O2/O3:* fee rate and minimums are placeholders in on-chain configuration.
+- [ ] 2.3.5 `cancel_market` while no shares are outstanding (R25).
+- [ ] 2.3.6 Tests now passing: INV-1, INV-2, INV-5, INV-6, INV-8, INV-11, INV-14, and the public half of INV-13.
+
+**Exit gate:** standard gate; listed invariants green; compute units for buy and sell recorded.
+
+#### Phase 2.4: Generated clients
+*Depends on: 2.3.*
+- [ ] 2.4.1 Generate TypeScript clients for both programs with Codama (`@solana/kit` 8.x) into `packages/clients`. *Check:* the TypeScript typecheck passes, and a script on a local Surfpool network runs create → fund → buy → sell.
+- [ ] 2.4.2 Rust client usage for services (`declare_program!` or the generated Rust client). *Check:* a Rust integration test calls both programs.
+
+#### Phase 2.5: Devnet deployment and operations scripts
+*Depends on: 2.2, 2.3. Needs 0.3.2.*
+- [ ] 2.5.1 Scripts in `scripts/` for: deploy, initialise the configurations, add a resolver, register the price templates, grant creator.
+- [ ] 2.5.2 Deploy both programs to devnet at their fixed addresses. *Check:* `solana program show` for both.
+- [ ] 2.5.3 Run the full scripted path on devnet with a real Pyth update: create → fund → buy → sell → expiry → `resolve_with_pyth` → `finalize` → `redeem`. *Check:* transaction signatures are recorded in the progress log.
+- [ ] 2.5.4 Record the deployed program sizes and compute the mainnet rent from them. *Check:* the figure is added to `docs/setup/services-setup.md` §12.
+
+**Exit gate:** standard gate; the full path is proven on devnet.
+
+#### Phase 2.6: Design foundations
+*Spec: §19. Depends on: 0.1. Parallel with 2.1–2.5.*
+- [ ] 2.6.1 Two or three visual directions for Trayse, presented to the founder as a design canvas. *Check:* the founder picks one.
+- [ ] 2.6.2 Design tokens (colour, type, spacing, radius, motion), contrast checked to WCAG AA in light and dark themes.
+- [ ] 2.6.3 Component library (Tailwind, Radix): buttons, inputs, cards, tables, dialogs, toasts, tabs, the outcome price bar, the trade panel shell, status banners, the transaction-state component, and the verify badge.
+- [ ] 2.6.4 Copy rules: plain wording for every state in §19.2 and §19.5, written with the `ux-copy` skill.
+
+**Exit gate:** standard gate (G6); the `accessibility-review` skill passes on the component gallery.
+
+#### Phase 2.7: Application skeleton for the price path
+*Spec: Flows 1, 2, 7, 10, 11, 14, 15. Depends on: 2.4, 2.6.*
+- [ ] 2.7.1 Next.js app in `apps/web` using the `@solana/kit` client, wallet connection through Wallet Standard, and Sign In With Solana (with a fallback to a signed message).
+- [ ] 2.7.2 Market page: question, outcomes and prices, chart placeholder, rules view with "Verify rules", liquidity, cut-off, creator.
+- [ ] 2.7.3 Trade panel: buy and sell with WebAssembly quotes, the slippage setting, every transaction state, and a re-quote when the quote is stale.
+- [ ] 2.7.4 Creator flow for the price templates: choose a template → set parameters → preview the rendered question → choose funding, with a price-impact preview → sign.
+- [ ] 2.7.5 Portfolio (read directly from the chain for now), redeem, and the resolution view with "Verify evidence".
+- [ ] 2.7.6 Preview deployment on Vercel. *Check:* the preview URL works on devnet.
+
+**Exit gate:** standard gate (G6 on every screen).
+
+#### Phase 2.8: End-to-end acceptance on devnet
+*Depends on: 2.5, 2.7.*
+- [ ] 2.8.1 In the browser pane, with two test wallets: one creates and funds a price market, the other buys; both sell part of their position, wait for expiry, resolve, finalise and redeem. Every balance is checked against the maths crate.
+- [ ] 2.8.2 Failure paths: slippage exceeded, trading after the cut-off, redeeming before final, an insufficient balance. Each shows the correct message, and "nothing moved" where that is true.
+
+**Exit gate:** the full stage-end review (code review and security review across Stages 1–2).
+
+---
+
+### Stage 3: Full protocol
+
+#### Phase 3.1: Disputes, voids and refunds
+*Spec: §13.5, §16.9, Flows 16, 17. Depends on: 2.3.*
+- [ ] 3.1.1 `dispute` (bond held in the bond vault), `open_review`, `rule_dispute` (confirm, correct or void; the bond is returned or forfeited). *Decision gate O4* (bond and window are placeholders in configuration).
+- [ ] 3.1.2 Maximum ruling period: `expire` voids a dispute with no ruling (R20).
+- [ ] 3.1.3 Markets: settle as void, fix the refund factor, `claim_refund` (§16.9), and fees join the refund pool.
+- [ ] 3.1.4 Tests now passing: the rest of INV-16, the void cases of INV-6, and INV-11 at a refund factor just below 1.
+
+#### Phase 3.2: Registrar approvals
+*Spec: §11.3, §21.2, U7, R22. Depends on: 2.1.*
+- [ ] 3.2.1 The approval message format: integrator, market reference, template version, parameter commitment, declared creator, timing, expiry. It is verified on-chain through the Ed25519 program and instruction introspection.
+- [ ] 3.2.2 `register_resolution` requires a valid, unexpired approval for templates that need one. *Check:* tests for an expired approval, a mismatched field, the wrong signer, and replay of the same approval for another market.
+- [ ] 3.2.3 Template deprecation: new registrations are rejected, existing markets are unaffected (INV-14 negative case).
+
+#### Phase 3.3: Source declarations and the compatibility check
+*Spec: §12.10. **Decision gate R34**; if R34 is not approved, only the feed allowlist from 2.1.3 remains.*
+- [ ] 3.3.1 `Source` account and its governance instructions; templates name the source versions they use.
+- [ ] 3.3.2 Compatibility check in the protocol API (every check in the §12.10 table that applies to tiers 0 and 1).
+- [ ] 3.3.3 The tier is stored and returned on every registration.
+
+#### Phase 3.4: Football resolver
+*Spec: §13.3, §14.3–14.5, Flow 13. Depends on: 1.3, 3.2. Needs 0.3.6.*
+- [ ] 3.4.1 Data adapters for football-data.org and API-Football, with fixture matching across the two providers by teams, competition and kickoff, and the list of competitions both cover.
+- [ ] 3.4.2 One resolver module per template version (pinned by version, never "latest"), replayed against past matches, including postponed, abandoned and extra-time cases.
+- [ ] 3.4.3 The job procedure: scheduled at the earliest resolution time, wait the confirmation delay, read again, cross-check the second source, escalate on any difference.
+- [ ] 3.4.4 Evidence bundle builder (§13.4), canonical hash, upload to Arweave through ArDrive Turbo, with the transaction ID recorded.
+- [ ] 3.4.5 Signing service: refuses anything except exactly one `post_outcome` to the Resolution program; standby key registered on-chain.
+- [ ] 3.4.6 Escalation queue and the reviewer decision record (used by the admin console in 4.8).
+- [ ] 3.4.7 Devnet end to end: a football market on a real fixture resolves automatically with evidence. *Check:* signatures and the Arweave ID are in the progress log.
+
+#### Phase 3.5: Protocol API (Rust, axum)
+*Spec: §23.2. Depends on: 3.2, 3.4.*
+- [ ] 3.5.1 Template endpoints: list templates, get one, list parameter options (for example upcoming fixtures).
+- [ ] 3.5.2 `POST /registrations/approve`: validation, the compatibility check, signing the approval.
+- [ ] 3.5.3 Resolution endpoints: get one, list, get its evidence; submit dispute evidence; disclose the parameters of a restricted market.
+- [ ] 3.5.4 OpenAPI document. *Check:* a contract test runs against the OpenAPI document.
+
+#### Phase 3.6: SDK and example integrator
+*Spec: §23.4–23.6, Flows 20, 21. Depends on: 3.5.*
+- [ ] 3.6.1 `@trayse/sdk` for TypeScript: API client, address derivation, transaction builders, account decoders, verify helpers, subscriptions.
+- [ ] 3.6.2 `trayse-resolution-reader`, a Rust crate that performs the checks an integrator's program must make before settling.
+- [ ] 3.6.3 `examples/integrator`: a minimal external program and front end that registers a market and settles on the result. *Check:* runs on devnet using only the public interfaces (P1 interface parity).
+
+**Exit gate (Stage 3):** stage-end review; all protocol invariants green.
+
+---
+
+### Stage 4: Full application
+
+#### Phase 4.1: Backend and database (Rust)
+*Spec: §22. Depends on: 2.4. Needs 0.3.4.*
+- [ ] 4.1.1 PostgreSQL schema and migrations (`sqlx`) for every table in §22.2.
+- [ ] 4.1.2 Authentication: nonce challenge with domain, nonce and expiry; HTTP-only session cookie; replay protection (T14).
+- [ ] 4.1.3 Application API (§23.3), with stable error codes that state whether funds could have moved.
+- [ ] 4.1.4 Append-only admin audit log.
+
+#### Phase 4.2: Indexer and background workers
+*Spec: §22.5, §22.6. Depends on: 4.1.*
+- [ ] 4.2.1 Carbon-based indexer: Helius as the live source, plus a crawler for backfill. Idempotent on transaction signature and instruction index.
+- [ ] 4.2.2 Confirmed and finalized handling. Irreversible off-chain actions wait for finalized.
+- [ ] 4.2.3 Finaliser worker (calls `finalize`, then `settle_market`); resolution scheduler; template sync.
+- [ ] 4.2.4 Recovery test: kill the indexer, replay from the cursor, and the read model matches the chain.
+
+#### Phase 4.3: Private markets on-chain
+*Spec: §10, §21.5, Flows 4, 5, 6, 8, 18. Depends on: 2.3.*
+- [ ] 4.3.1 `create_channel`, `approve_member`, `remove_member`, `leave_channel`, `approve_trader`, `revoke_trader`.
+- [ ] 4.3.2 The access check in `buy` (§21.5). `sell`, `redeem` and `claim_refund` have no access check and ignore the pause.
+- [ ] 4.3.3 Tests now passing: INV-4 (every negative case, built by hand without the app), INV-7, and the rest of INV-13.
+- [ ] 4.3.4 Measure the cost of approvals and how many fit in one transaction (U8).
+
+#### Phase 4.4: Private markets off-chain
+*Spec: §10.3, §24, Flows 3, 19. Depends on: 4.1, 4.3.*
+- [ ] 4.4.1 Invitation links: random tokens stored as hashes only; rotate, revoke and disable.
+- [ ] 4.4.2 Access requests: pending, approved (only after the on-chain event is seen), rejected, withdrawn; rate limits.
+- [ ] 4.4.3 Private content: question, parameters and salt encrypted at rest; served only to entitled wallets; "not found" to everyone else.
+- [ ] 4.4.4 Tests now passing: INV-15, INV-17, and the backend half of INV-13.
+
+#### Phase 4.5: Creator eligibility
+*Spec: §8.4, D17. **Decision gate X1**. Depends on: 4.1.*
+- [ ] 4.5.1 Creator application flow; admin review queue; on approval the admin signs `grant_creator`.
+- [ ] 4.5.2 Sign in with X (OAuth 2.0 PKCE, threshold checks, one X account per wallet), behind a configuration switch that stays off until an X app exists.
+- [ ] 4.5.3 Revocation: blocks new markets only; existing markets keep running.
+
+#### Phase 4.6: Trader screens (complete)
+*Spec: §18.2, §19.4. Depends on: 4.2, 4.4.*
+- [ ] 4.6.1 Landing and discovery (filters, search, sort).
+- [ ] 4.6.2 Market details with the chart and activity; the full rules view.
+- [ ] 4.6.3 Resolution and dispute views.
+- [ ] 4.6.4 Portfolio and history, including the refund-factor display.
+- [ ] 4.6.5 My private markets, the channel page, the invitation preview, and the access-request status.
+- [ ] 4.6.6 Notifications.
+- [ ] 4.6.7 Profile and settings.
+
+#### Phase 4.7: Creator screens (complete)
+*Spec: §18.3. Depends on: 4.5, 4.6.*
+- [ ] 4.7.1 Creator dashboard.
+- [ ] 4.7.2 New-market wizard for every template: visibility, channel, funding preview.
+- [ ] 4.7.3 Channel management: members, access requests (bulk approval in one transaction), invitation links.
+- [ ] 4.7.4 Market analytics.
+- [ ] 4.7.5 Resolution monitoring.
+- [ ] 4.7.6 Earnings and withdrawals.
+
+#### Phase 4.8: Admin console
+*Spec: §18.5, §29. Depends on: 3.4, 4.1.*
+- [ ] 4.8.1 Creator applications.
+- [ ] 4.8.2 Resolver escalations, with the decision form that produces evidence.
+- [ ] 4.8.3 Disputes, with reasons published.
+- [ ] 4.8.4 Abuse actions: delist, revoke, rate limits.
+- [ ] 4.8.5 Audit log viewer.
+- [ ] 4.8.6 Staff roles; every read of private content is logged.
+
+**Exit gate (Stage 4):** stage-end review; every flow in §17 (Flows 1–22) walked through in the browser and ticked off in `docs/testing/flows.md`.
+
+---
+
+### Stage 5: Protocol website (`trayse.tech`)
+
+#### Phase 5.1: Site pages
+*Spec: §19.3. Depends on: 3.5, 2.6. Needs 0.3.5.*
+- [ ] 5.1.1 Home and overview.
+- [ ] 5.1.2 Problem and solution.
+- [ ] 5.1.3 How resolution works, stating that the resolver is platform-operated (P12).
+- [ ] 5.1.4 Architecture and security, including the trust model and the known limitations.
+- [ ] 5.1.5 "Launch a Market" routing (§19.1).
+
+#### Phase 5.2: Template library and resolution explorer
+- [ ] 5.2.1 Template library and the template details page, with "Verify hash" and version differences.
+- [ ] 5.2.2 Resolution explorer and the record page (private markets show no content), with "Verify evidence".
+
+#### Phase 5.3: Developer documentation
+- [ ] 5.3.1 Quick start.
+- [ ] 5.3.2 Concepts.
+- [ ] 5.3.3 API reference (from the OpenAPI document).
+- [ ] 5.3.4 SDK reference.
+- [ ] 5.3.5 Program interface and account layouts.
+- [ ] 5.3.6 Examples.
+- [ ] 5.3.7 Changelog.
+
+**Exit gate:** standard gate; domains live: `trayse.tech`, `app.trayse.tech`, `api.trayse.tech`.
+
+---
+
+### Stage 6: Hardening
+
+#### Phase 6.1: Adversarial testing
+- [ ] 6.1.1 Trident fuzzing of both programs: random instruction sequences, with every invariant checked after each step.
+- [ ] 6.1.2 Every INV-1 to INV-17 test green; no test left ignored.
+- [ ] 6.1.3 Walk through threats T1–T24 (§26.2): each has a passing test or a documented residual risk.
+
+#### Phase 6.2: Security review
+- [ ] 6.2.1 Run the `security-review` skill on the whole repository.
+- [ ] 6.2.2 Run `program_autofixer` over every program file.
+- [ ] 6.2.3 Check the official skill's security checklist (`.claude/skills/solana-dev/references/security.md`) item by item.
+- [ ] 6.2.4 Authority inventory: every key, where it lives, what it can do (§21.7, INV-8 review).
+
+#### Phase 6.3: Operability
+- [ ] 6.3.1 Monitoring for every item in §26.8, with alerts.
+- [ ] 6.3.2 Incident runbooks for §29.2.
+- [ ] 6.3.3 Verifiable builds (`solana-verify`); `security.json` filled in with real contacts.
+
+**Exit gate:** stage-end review; no open critical or high findings.
+
+---
+
+### Stage 7: Mainnet launch
+
+#### Phase 7.1: Pre-flight
+*Needs 0.3.1, 0.3.7.*
+- [ ] 7.1.1 Exact rent figure from the final binaries; the founder funds the deployer with that amount plus the buffer.
+- [ ] 7.1.2 Mainnet configuration: the real USDC mint, the Pyth receiver addresses, fee and minimum values (O2–O4 decided, or placeholders confirmed).
+- [ ] 7.1.3 Dry run of every deploy script on devnet from a clean state.
+
+#### Phase 7.2: Deploy and hand over authority
+- [ ] 7.2.1 Deploy both programs at their fixed addresses.
+- [ ] 7.2.2 Initialise the configurations; register the templates; add the resolver and standby keys.
+- [ ] 7.2.3 Create the Squads multisig. Transfer the upgrade authorities, governance, arbiter and app admin to it. *Check:* `solana program show` lists the multisig vault as the upgrade authority.
+- [ ] 7.2.4 Verifiable-build attestation submitted.
+
+#### Phase 7.3: Services live
+- [ ] 7.3.1 Web apps on Vercel with the domains.
+- [ ] 7.3.2 API, indexer, resolver, signer and finaliser on the chosen free hosting.
+- [ ] 7.3.3 Mainnet RPC (Helius).
+
+#### Phase 7.4: First real markets
+- [ ] 7.4.1 Small-amount smoke test of every path with real USDC by the founder: create, trade, resolve, redeem, void and refund.
+- [ ] 7.4.2 Public and private markets with friends; feedback recorded in `docs/research/first-users.md`.
+
+---
+
+### Stage 8: Hackathon submission (time-triggered)
+
+Starts no later than **Mon 7 Dec 2026**, whatever stage the build has reached, so the submission is in before **Tue 8 Dec, 4:00pm ET**. Nothing in it may claim more than has been verified (P13).
+
+- [ ] 8.1 README: what Trayse is, what was built during the hackathon, what works now (with proof links), and what is still being built.
+- [ ] 8.2 Make the repository public.
+- [ ] 8.3 Pitch video, 3 minutes maximum, made with the HyperFrames skills.
+- [ ] 8.4 Technical walkthrough, 5 minutes maximum.
+- [ ] 8.5 Live demo link (mainnet if Stage 7 is done, otherwise devnet, stated plainly).
+- [ ] 8.6 Submit on hackathons.solana.com; edit until the deadline as the build advances.
+
+---
+
+### Stage 9: After launch
+
+These remain part of the product. Each depends on launch or on a decision not yet made.
+
+- [ ] 9.1 Independent audit of both programs, and the fixes (O15).
+- [ ] 9.2 Privacy: the Helius Privacy Rings proof of concept (§25.7), then the optional private-funding path (R29).
+- [ ] 9.3 Custom-rule markets and tiers 2–3 with size caps (O7, R21, R34, O18, O19).
+- [ ] 9.4 Historical dispute evaluation (§12.9, R33, U10).
+- [ ] 9.5 Resolver independence, stages 2–4 (§13.8, R28).
+- [ ] 9.6 First external integrator onboarded (step 17 of §32).
+- [ ] 9.7 Notification channels beyond in-app (O12); protocol name (O10).
+
+---
+
+## 5. Decision gates
+
+Only D1–D32 are approved. Where the build needs an item that is not approved, it follows the specification's recommendation, keeps it changeable (configuration, a flag, or a new template version), and asks the founder before the listed phase exits.
+
+| Gate | Item | Default the build follows | Affects phases |
+|---|---|---|---|
+| X1 | Creator eligibility without an X developer app | X sign-in built behind a switch that stays off; the admin approves creators by hand | 4.5 |
+| R4 | Outcomes per market | 2 to 8 | 1.2, 1.5 |
+| R5–R10 | Liquidity, fees, protocol fee, void refunds, positions, rounding | As §31.2 | 1.2, 2.3, 3.1 |
+| R11–R12 | Creator thresholds and bond | Thresholds in configuration; bond off | 4.5 |
+| R13–R16 | Visibility fixed at funding; channel rules; manual approval; follows | As §31.2 | 4.3–4.7 |
+| R17–R20 | Dispute window, who may dispute, one round, liveness | As §31.2 | 3.1 |
+| R21, R34 | Custom-rule markets; question admission and tiers | Tiers 0–1 now; tiers 2–3 in Stage 9 | 1.3, 3.3, 9.3 |
+| R22–R27 | Registrar approvals, integrator registration, draft states, cancellation, redemption, evidence disclosure | As §31.2 | 2.1, 3.2, 4.4 |
+| O2–O4 | Fee rate, minimums, bonds, windows | Placeholders in on-chain configuration | 2.3, 3.1, 7.1 |
+| O11 | Permanent evidence storage | Arweave via ArDrive Turbo | 3.4 |
+
+## 6. Progress log
+
+Newest first. One entry per finished phase (or significant event): the date, the phase, the commit, and the evidence.
+
+| Date | Phase | Commit | Evidence |
+|---|---|---|---|
+| 2026-12-04 | 0.1 (except 0.1.6), 0.2.1–0.2.3 | `5c4104f` | `anchor build` and `cargo test` pass in WSL; fmt and clippy clean; 59 files on GitHub with no `.env`, `target` or `.obsidian` |

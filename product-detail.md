@@ -909,7 +909,8 @@ Each data source used by a template is registered with a **capability declaratio
 | Identifiers covered, and what each represents | Feed ID → base asset, quote currency |
 | Fields provided | Price, confidence interval, publish time |
 | Precision | The feed's exponent |
-| Publishing hours | Continuous, or market hours only |
+| Publishing hours and sessions | Continuous for crypto. For other feeds, Pyth's own `schedule` string (time zone, weekly hours, holidays) and named sessions, copied from the feed's metadata at declaration time (14.2) |
+| Closed-market behaviour | Whether the source stops publishing, publishes stale prices, or carries the last price forward while closed, and how a carried-forward value is recognised |
 | History retention | How far back a past value can be fetched |
 | Latency and correction behaviour | Typical delay; whether values are revised |
 | Licence | Whether settlement and republication as evidence are permitted |
@@ -926,7 +927,9 @@ A template states what a question needs; the parameters make it concrete; the ch
 | The feed is on the template's allowlist and represents the asset named | Question says BTC/USD, feed is BTC/USDT or a wrapped asset |
 | The question's unit matches the feed's quote currency | Strike in USD against a feed quoted in another currency |
 | The strike fits the feed's precision | A level the feed cannot represent exactly |
-| The expiry falls within the feed's publishing hours | Continuous for crypto. A feed with market hours would have no update at a weekend expiry. Whether any Pyth feeds have such hours is unverified (U11) |
+| The expiry falls within the feed's publishing hours | Always true for crypto. Pyth equity and metal feeds follow market hours (14.2), so a weekend expiry on them is rejected at creation using the feed's `schedule`. Schedule holiday entries carry no year, so expiries beyond the published holiday list are declined |
+| The template names which sessions count | For equity feeds: whether a pre-market, after-hours or overnight price settles the market, or only the regular session |
+| The price used is fresh, not carried forward | Pyth Pro carries the last price forward while a market is closed (14.2). A rule of "first update at or after expiry" could then settle on a stale price with a later timestamp. Crypto is unaffected. Templates for feeds with market hours must also require a fresh price, and stay unapproved until Pyth Core's closed-market behaviour is known (U11) |
 | The feed is active through the resolution deadline | Void with `FEED_DEPRECATED` |
 | The source supports the market type | "Price at a time" is supported. "Touches a level at any time in a week" or "market cap" need data the source may not provide: a different template or a refusal |
 | History is retained until the resolution deadline | The price at expiry can no longer be fetched |
@@ -1136,6 +1139,22 @@ Design consequences **[Proposed; needs engineering validation]**:
 - If that check can be done on-chain, price markets can resolve without trusting the resolver: anyone fetches the update and submits it, and the program derives the outcome.
 - Someone must hold a Pyth API key and pay for it. That is a running cost and a dependency for whoever submits the update.
 - If on-chain verification proves impractical, price templates fall back to the automatic resolver mode with the Pyth update stored as evidence.
+
+**Market hours.** Facts from Pyth's documentation and blog, read 4 December 2026:
+
+- Crypto feeds publish continuously. The only explicit statement found is a BTC/USD example in Pyth Pro's reference data showing every day open for 24 hours.
+- Precious metals follow CME futures hours: Sunday 6:00 p.m. to Friday 5:00 p.m. ET, with a daily 5:00–6:00 p.m. ET break (Pyth Pro FAQ).
+- US equities have sessions (pre-market, regular, post-market, overnight) and are closed at weekends and on holidays. A Pyth blog post says that from 6 December 2026 Pyth publishes US equity prices from Sunday 8:00 p.m. to Friday 8:00 p.m. ET under a single feed ID, across all sessions. The post's two publication dates disagree.
+- FX hours were not found on any page read. A search-result summary of an older version of the market-hours page gave Sunday 5:00 p.m. to Friday 5:00 p.m. ET; that is unverified.
+- Hermes price-feed metadata includes a `schedule` field ("Trading schedule for the feed") and a `market_hours` object with `is_open`, `next_open` and `next_close`. The schedule string has the form `America/New_York;0930-1600,…,C,C;0101/C,1127/0930-1300,1225/C`: a time zone, seven weekly entries from Monday, then holidays. Holiday entries carry a month and day but no year.
+- Pyth Pro, from 23 March 2026, carries the most recent price forward while a market is closed instead of omitting it. A carried-forward value is recognised by comparing `feedUpdateTimestamp` with `timestampUs`.
+- **Not found:** what Pyth Core feeds, the ones consumed on Solana through `PriceUpdateV2`, do while a market is closed. The Core market-hours and best-practices addresses now serve Pyth Pro pages.
+- The historical endpoint is documented at `pyth.dourolabs.app/hermes/v2/updates/price/{publish_time}`, needs an API key, and returns 404 when no update exists in the five minutes after the requested time. The page says nothing about closed markets.
+
+Design consequences **[Proposed]**:
+
+- Crypto price templates are unaffected.
+- A template on a feed with market hours rejects expiries outside open hours (12.10), names the sessions that count, and requires a fresh price rather than only a publish time at or after expiry. No such template is approved until Core's closed-market behaviour is known (U11).
 
 ### 14.3 Sports data
 
@@ -2978,7 +2997,7 @@ At the start several roles will be held by the same few people. The separation t
 | U8 | Cost of approvals at scale: each approval creates an account the creator pays for | Measurement; possibly a more compact membership structure for large channels |
 | U9 | Whether evidence bundles may include raw provider data | Provider licence terms |
 | U10 | Whether Polymarket rule text, clarifications and UMA dispute records can be retrieved completely, and on what terms they may be reused and republished, for the evaluation in 12.9 | Reading the data sources' documentation and terms; a trial retrieval |
-| U11 | Whether any Pyth feeds publish only during market hours, and how a capability declaration should record it (12.10) | Pyth documentation |
+| U11 | Partly answered 4 December 2026: equity and metal feeds follow market hours and Pyth publishes a machine-readable schedule (14.2). Still open: what Pyth Core feeds publish while a market is closed, and whether a carried-forward price can be told apart on-chain in `PriceUpdateV2`. Blocks templates on non-crypto feeds only | Pyth Core documentation or SDK source; observing a Core equity feed over a weekend |
 | U12 | Whether the two permitted model uses at resolution in 12.10 add value: how often evidence gathering finds quotes that pass verbatim verification, and how often a blind second opinion catches a reviewer error versus raising false alarms. No model decides outcomes whatever the answer | A prototype scored against the 12.9 evaluation set |
 
 ### 30.2 External dependencies
@@ -3246,6 +3265,11 @@ The historical dispute evaluation (12.9, R33) needs no program code. Data collec
 | Pyth: prices on Solana | https://docs.pyth.network/price-feeds/core/use-real-time-data/pull-integration/solana | 4 Dec 2026 | 14.2 |
 | Pyth: Core upgrade and API key requirement | https://docs.pyth.network/price-feeds/core/upgrade/preparing/solana | 4 Dec 2026 | 14.2 |
 | Pyth: historical price updates | https://docs.pyth.network/api-reference/hermes/price-updates-at-time | 4 Dec 2026 | 14.2 |
+| Pyth: market hours (serves the Pyth Pro symbology page) | https://docs.pyth.network/price-feeds/core/market-hours | 4 Dec 2026 | 14.2, 12.10 |
+| Pyth: best practices (serves the Pyth Pro page) | https://docs.pyth.network/price-feeds/core/best-practices | 4 Dec 2026 | 14.2 |
+| Pyth Pro FAQ | https://docs.pyth.network/price-feeds/pro/faq | 4 Dec 2026 | 14.2 |
+| Pyth: Hermes price-feed metadata | https://docs.pyth.network/api-reference/hermes/price-feeds | 4 Dec 2026 | 14.2, 12.10 |
+| Pyth blog: US equity 23/5 trading | https://www.pyth.network/blog/23-5-trading-has-a-gap-the-8-to-9-pm-hour-explained | 4 Dec 2026 | 14.2 |
 | Sportradar: prediction services | https://sportradar.com/betting-gaming/prediction-services/ | 4 Dec 2026 | 14.1 |
 | Genius Sports: official data API | https://www.geniussports.com/engage/official-sports-data-api/ | 4 Dec 2026 | 14.1 |
 
