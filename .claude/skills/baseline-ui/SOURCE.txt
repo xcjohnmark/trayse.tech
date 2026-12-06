@@ -1,0 +1,3 @@
+Source: https://github.com/ibelick/skills/tree/main/skills/baseline-ui
+Commit: aa3806d (2026-12-04)
+Installed: 2026-12-06, copied as-is

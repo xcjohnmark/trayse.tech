@@ -37,6 +37,7 @@ Stage   a major part of the product, ending in something that works as a whole
 4. **Do not skip ahead to "make it work".** If a later phase reveals a defect in an earlier one, reopen the earlier task, fix it there, re-run that phase's gate, then continue.
 5. **Undecided items are not invented.** Where a phase depends on a recommendation the founder has not approved, the plan says so in a **Decision gate** line. The build follows the specification's recommendation, kept configurable, and the founder is asked before the phase exits. See section 5.
 6. **Keep this file true.** Update the status markers and the progress log in the same commit as the work. If tasks have to be added, split or reordered, edit this file and say why in the log.
+7. **Design before UI code.** No screen is built until its design has been signed off in the Design and brand track (Stage D). A UI phase names the D phases it depends on, and its gate includes design QA (G6).
 
 ## 3. The standard gate (applies to every phase)
 
@@ -47,7 +48,14 @@ Every phase exit also requires all of the following, where they apply to what th
 - [ ] **G3 Tests:** all existing tests pass, not only the new ones. New behaviour has tests, including failure and adversarial cases.
 - [ ] **G4 Program safety:** every changed on-chain file has been run through the Solana MCP `program_autofixer`, until it reports no critical or high issue.
 - [ ] **G5 Review:** the `code-review` skill has been run on the phase's diff, and real findings are fixed. At the end of each stage, also run the `security-review` skill.
-- [ ] **G6 UI check** (UI phases only): every screen touched is opened in the browser pane at desktop and mobile widths, and each state in §19.2 is exercised (loading, empty, error, pending transaction, not signed in, not permitted).
+- [ ] **G6 Design QA** (UI phases only). Every screen the phase touched passes all of these:
+  - **Matches the design.** Opened in the browser pane at 1440px and 390px wide, in light and dark themes, and compared side by side with its signed-off design (D.6). Each difference is fixed, or approved and recorded.
+  - **States.** Every state in §19.2 is exercised (loading, empty, error, pending transaction, not signed in, not permitted), plus the screen's states in §19.5.
+  - **Tokens only.** No raw colour values, font sizes, shadows or durations outside the token files. A lint rule enforces this.
+  - **Accessibility.** axe reports no serious or critical issue; Lighthouse accessibility is 95 or higher; a keyboard-only pass works with visible focus; reduced motion is respected; the page reflows at 320px wide and at 200% zoom.
+  - **Copy.** Wording follows the content guide (D.9).
+  - **Performance.** On the preview deployment, Lighthouse mobile reports LCP under 2.5 s and CLS under 0.1.
+  - **Polish.** The `baseline-ui` skill has been run on the diff. Where motion changed, the `review-animations` skill has been run too.
 - [ ] **G7 Docs:** this file, the relevant `docs/` pages and, for decisions, `product-detail.md` §31 are updated.
 - [ ] **G8 CI:** committed and pushed, and the GitHub Actions run for that commit is green.
 
@@ -58,6 +66,7 @@ Every phase exit also requires all of the following, where they apply to what th
 | Stage | Name | Ends with |
 |---|---|---|
 | 0 | Foundation | Toolchain, repo, agent tooling and accounts ready |
+| D | Design and brand (runs alongside Stages 1–5) | Brand identity, design system and every screen designed, accessible and signed off before it is built |
 | 1 | Interfaces and core libraries | Programs' interfaces frozen; maths and hashing proven; every invariant written as a test |
 | 2 | First complete path | A public crypto-price market created, traded, resolved trustlessly and redeemed, through the real UI, on devnet |
 | 3 | Full protocol | Disputes, voids, registrar approvals, football resolution with evidence, protocol API and SDK |
@@ -100,6 +109,268 @@ Every phase exit also requires all of the following, where they apply to what th
 - [ ] 0.3.6 football-data.org and API-Football free keys. *Needed by:* 3.4.
 - [ ] 0.3.7 Back up `~/.config/solana/trayse/` (program keypairs) to an encrypted location. *Needed by:* 7.1.
 - [ ] 0.3.8 Decide the X sign-in fallback (see section 5, decision gate X1). *Needed by:* 4.5.
+
+---
+
+### Stage D: Design and brand (parallel track)
+
+Trayse is both infrastructure that companies integrate and an application people put money into, so it has to look trustworthy, read clearly and work for everyone from the first screen. This track does the work a hired design team would do: research, brand strategy, identity, a design system, UX, high-fidelity screens, motion, accessibility, content and usability testing. It runs alongside the engineering stages. A UI phase may start only when the D phases it names have passed their gates (rule 7).
+
+**Quality bar.** The founder chose [anystock.xyz](https://anystock.xyz) as the reference: "our site should look like that". The qualities taken from it are in [`docs/design/inspiration.md`](docs/design/inspiration.md). We borrow qualities, never another product's logo, palette or artwork.
+
+**How the work is made.** Designs are made in code: static screens built with the real design system and fixture data, reviewed in the browser pane. Agents can produce and check that work directly, and it needs no paid design tool (D32). Every font, icon set and component used must have an open licence, recorded in [`docs/design/licences.md`](docs/design/licences.md).
+
+**The design team.** The founder is the creative director and approves at the brand gates (B1–B5, section 5). The other roles are covered by agents and these skills:
+
+| Role | Responsible for | Skills and tools |
+|---|---|---|
+| Design lead | Direction, critique, consistency across the work | `frontend-design`, `design:design-critique` |
+| Brand designer | Strategy, logo, colour, type, motif, guidelines | `frontend-design`, `dataviz` (palette validator), hand-built SVG |
+| UX designer and researcher | Personas, information architecture, flows, wireframes, usability tests | `design:user-research`, `design:research-synthesis` |
+| Design-system engineer | Tokens, components, the gallery | `shadcn` skill and shadcn MCP, `design:design-system`, `design:design-handoff`, ReUI registry |
+| Motion designer | Interaction and motion | `motion` skill and Motion MCP, `emil-design-eng`, `review-animations`, `vercel-react-view-transitions` |
+| Accessibility specialist | WCAG 2.2 AA, audits, fixes | `fixing-accessibility`, `design:accessibility-review`, `web-design-guidelines`, axe |
+| Content designer | Voice, terminology, every message and state | `design:ux-copy`, `writing-guidelines` |
+| Data-visualisation designer | Prices, charts, probabilities, outcome colours | `dataviz` |
+| Design QA | Polish and fidelity checks against the designs (G6) | `baseline-ui`, `design:design-critique`, browser pane |
+| Video and launch | Pitch video, social and launch assets | HyperFrames skills |
+
+**Where the work lives.**
+- Design documents: `docs/design/`.
+- Brand assets (logos, icons, favicons, press kit): `brand/`.
+- Tokens and components: `packages/ui/`.
+- Living style guide: the `/design` route in the app.
+
+#### Phase D.0: Design tooling
+*Depends on: 0.2.*
+- [x] D.0.1 Install the vetted design skills, copied as-is from their official repositories with `LICENSE` and `SOURCE.txt`: `shadcn`, `frontend-design`, `motion`, `emil-design-eng`, `review-animations`, `baseline-ui`, `fixing-accessibility`. *Check:* each folder in `.claude/skills/` has a `SOURCE.txt` recording its commit.
+- [~] D.0.2 Add the Motion MCP (`https://mcp.motion.dev`) and the shadcn MCP (`npx shadcn@latest mcp`) to `.mcp.json`. *Check:* both servers' tools are available in a new session, after Claude Code asks once to enable them.
+- [x] D.0.3 Record what was evaluated and not installed, and why. *Check:* listed in `docs/setup/dev-environment.md`.
+
+#### Phase D.1: Research and inspiration
+*Depends on: D.0.*
+- [x] D.1.1 Teardown of anystock.xyz: tokens, type, geometry, motifs, page structure, micro-interactions. *Check:* [`docs/design/inspiration.md`](docs/design/inspiration.md).
+- [ ] D.1.2 Category study of Polymarket and Kalshi: how probability and price are shown, market-card density, the trade panel, how resolution is displayed. *Check:* findings, and what Trayse does differently, added to `inspiration.md`.
+- [ ] D.1.3 Wallet and signing patterns from Phantom and Solflare: connect, sign a message, approve a transaction, errors. *Check:* as D.1.2.
+- [ ] D.1.4 Quality references, each studied for one quality: Linear (keyboard-first density), Stripe docs (developer documentation), Mercury (calm in a money product). *Check:* as D.1.2.
+- [~] D.1.5 Galleries. Dribbble and the Framer Marketplace have been reviewed. Behance is blocked by a CAPTCHA and Pinterest needs a login, so neither is used unless the founder shares boards in `docs/design/boards/`. *Check:* `inspiration.md` lists the gallery results.
+- [!] D.1.6 "Kroma": the founder's intended tool or site is unconfirmed (`kroma.app` is a parked domain). It may be Khroma (`khroma.co`, an AI colour-palette tool), to be used in D.3.4. *Blocked on:* the founder's answer.
+- [ ] D.1.7 Moodboard: 12–20 annotated references on one page, each tagged with the quality it contributes. *Check:* reviewed with the founder.
+
+**Exit gate:** `inspiration.md` complete; moodboard reviewed.
+
+#### Phase D.2: Brand strategy
+*Spec: §1–§5 (problem, principles). Depends on: D.1.1.*
+- [ ] D.2.1 Positioning: what Trayse is, for whom (traders, creators, integrating companies), and the one thing it does that others don't (rules fixed in advance, outcomes traceable to evidence). *Check:* `docs/design/brand/strategy.md`.
+- [ ] D.2.2 Personality: three or four traits, each written as "is / is not" (for example "exact, not cold"). *Check:* in `strategy.md`.
+- [ ] D.2.3 Voice and tone: principles, with examples for marketing, app states, money errors and developer documentation. *Check:* in `strategy.md`; reviewed with `writing-guidelines`.
+- [ ] D.2.4 Name architecture: how the application and the protocol are named and shown together. *Decision gate O10;* until it is decided, both are "Trayse", with "Trayse Protocol" as the descriptor on `trayse.tech`.
+- [ ] D.2.5 Brand idea: the single concept the logo and motif express, proposed from the name ("trace": every outcome can be traced back to its rule and evidence). *Check:* approved at gate B1, together with D.3.1.
+
+**Exit gate:** `strategy.md` reviewed by the founder.
+
+#### Phase D.3: Brand identity
+*Depends on: D.2.*
+- [ ] D.3.1 Two or three visual directions ("stylescapes"). Each combines colour, type, motif and the brand idea, applied to the same screens: the site home hero and a market page with its trade panel. *Check:* the founder picks one (gate **B1**).
+- [ ] D.3.2 Logo concepts within the chosen direction: three or four marks, each with a wordmark, drawn as SVG. Each is shown at 16, 32 and 512 px, on light and dark, and in one colour. *Check:* the founder picks one (gate **B2**).
+- [ ] D.3.3 Logo refinement:
+  - construction grid
+  - clear space
+  - minimum sizes
+  - one-colour and reversed versions
+  - correct and incorrect uses
+
+  Optimised SVG and PNG exports go in `brand/logo/`. *Check:* exports render crisply at every listed size.
+- [ ] D.3.4 Colour system:
+  - **Neutrals.** A warm ink-and-paper neutral scale (12 steps, OKLCH).
+  - **Accent.** One accent of our own, checked so it cannot be mistaken for anystock, Solana, Polymarket or Kalshi.
+  - **Semantic colours.** Success, warning, danger, info.
+  - **Outcome colours.** Yes and No, plus an eight-colour palette for multi-outcome markets. They must stay distinguishable under protanopia, deuteranopia and tritanopia, and are always paired with a label or symbol, never colour alone.
+
+  *Check:* a script produces a contrast table for every text-on-background pair in both themes, with every pair passing (4.5:1 for text, 3:1 for large text and interface parts); the `dataviz` palette validator passes; the founder approves (gate **B3**).
+- [ ] D.3.5 Typography: four roles (display, interface text, monospace for numbers, hashes and labels, and an occasional editorial serif). Every family must have an open licence (OFL or similar). The work also covers:
+  - a fluid type scale
+  - weights and tracking
+  - tabular numerals for every price and amount
+  - glyph coverage for `≥ ≤ ¢ $ → ±`
+
+  *Check:* a specimen page; licences recorded in `docs/design/licences.md`.
+- [ ] D.3.6 Iconography: one open-licence set (Lucide, the shadcn default), with stroke and size rules. Custom icons are drawn for the Trayse-specific concepts: tiers 0–3, verify, evidence, resolver, dispute, void. *Check:* the icons share a grid and stroke with the set.
+- [ ] D.3.7 Signature motif: a generative "trace" pattern of our own (canvas or SVG), used in the hero, OG images and empty states. It has a static fallback and a reduced-motion version, and pauses when off-screen. *Check:* holds 60 fps on a mid-range phone profile; under 30 KB.
+- [ ] D.3.8 Imagery rules: the real product interface is the hero; no stock photos; no generic 3D shapes; charts and diagrams follow `dataviz`. *Check:* in the guidelines.
+- [ ] D.3.9 Brand guidelines covering every item above. *Check:* `docs/design/brand/guidelines.md`; the founder approves (gate **B4**).
+- [ ] D.3.10 Favicon and app icons:
+  - `favicon.svg`, which adapts to dark mode
+  - `favicon.ico`
+  - Apple touch icon (180 px)
+  - maskable PWA icons (192 and 512 px)
+  - the icon shown in wallet connection prompts
+
+  *Check:* correct in browser tabs in light and dark, and in a wallet's connection prompt on devnet.
+
+**Exit gate:** B1–B4 passed; brand assets committed in `brand/`.
+
+#### Phase D.4: Design system
+*Depends on: D.3.1, D.3.4, D.3.5 (the rest of D.3 may finish in parallel).*
+- [ ] D.4.1 Token architecture, as CSS variables in OKLCH in a single source, `packages/ui/tokens.css` (Tailwind v4 `@theme`). There are three layers: primitives, then semantic tokens with shadcn names (`--background`, `--primary`, `--muted-foreground`, ...), then Trayse tokens (`--yes`, `--no`, `--outcome-1` to `--outcome-8`, `--tier-0` to `--tier-3`). Light and dark themes share one base for the website and the app. *Check:* a lint rule fails CI on any raw colour value outside the token files.
+- [ ] D.4.2 Spacing (4 px base), radius, elevation, glass surfaces, layering order, breakpoints, page grid and container widths. Density: comfortable on the website, compact for app tables and the admin console. *Check:* shown in the gallery.
+- [ ] D.4.3 Motion tokens: a duration scale, easing curves (ease-out by default, plus one signature curve), and the reduced-motion policy. *Check:* reviewed with `emil-design-eng`.
+- [ ] D.4.4 Base components, installed through shadcn and themed only with tokens:
+  - Actions and inputs: button, input, select, combobox, form validation.
+  - Overlays: dialog, sheet, drawer, popover, tooltip, command menu.
+  - Feedback: toast, skeleton.
+  - Display: tabs, table, badge, card.
+
+  The primitive library is chosen from the current shadcn guidance (Radix or Base UI), and the reason is recorded. *Check:* every component appears in the gallery in every state (hover, focus, active, disabled, loading, error), in light and dark.
+- [ ] D.4.5 ReUI components where they add value, installed through the shadcn registry and restyled with tokens: Data Grid for the portfolio and admin tables, Filters for discovery. *Check:* licence recorded; tokens only.
+- [ ] D.4.6 Trayse components, each with a written specification of props, states and accessibility notes (`design:design-handoff`):
+  - **Prices and outcomes.** Outcome price bar and probability display. Price chart, with a table alternative.
+  - **Markets.** Market card, which flips to show its rules and tier.
+  - **Trading.** Trade panel, with the quote breakdown, slippage and stale-quote states. Price-impact and depth preview.
+  - **Transactions.** Transaction-state stepper: signing, submitted, confirmed, finalised, and failed with "nothing moved".
+  - **Trust and evidence.** Tier badge. Verify badge, and a verify drawer that recomputes a hash in the browser and shows match or mismatch. Evidence timeline. Resolution status timeline.
+  - **Data display.** Hash and address display: shortened, copyable, linked to an explorer, full value on request. Cut-off countdown. Refund-factor display.
+  - **Status banners.** Closed; posted, not final; disputed; voided.
+  - **Wallet.** Wallet button and account menu.
+  - **Empty states.** One empty-state pattern used everywhere.
+
+  *Check:* each component is in the gallery with every state.
+- [ ] D.4.7 The `/design` gallery: a route in the app, shown in development and preview builds only, that renders every token and every component in every state. This is the living style guide and the reference for G6. *Check:* the `design:accessibility-review` skill passes on it.
+- [ ] D.4.8 Audit of the whole system with the `design:design-system` skill. *Check:* findings fixed.
+
+**Exit gate:** standard gate (G1–G3, G6 on the gallery).
+
+#### Phase D.5: UX architecture
+*Spec: §6–§8 (actors), §17 (Flows 1–22), §19. Depends on: D.1. Parallel with D.2–D.4.*
+- [ ] D.5.1 Personas and jobs to be done for each actor in the specification: trader, creator, channel member, integrator developer, admin and reviewer. Each persona lists its top tasks. *Check:* `docs/design/ux/personas.md`.
+- [ ] D.5.2 Information architecture: the site map in §19.1 becomes navigation for `trayse.tech` and the app. That covers the header, the footer, the app navigation, the mobile navigation and the URL scheme. *Check:* `docs/design/ux/ia.md`.
+- [ ] D.5.3 Screen-by-screen diagrams of Flows 1–22, including every signing step and every state where money moves. *Check:* `docs/design/ux/flows.md`.
+- [ ] D.5.4 Wireframes for every screen in §19.3 and §19.4, at desktop and mobile widths, including the states in §19.2 and §19.5. *Check:* walked through with the founder.
+- [ ] D.5.5 Trust patterns, defined once and reused everywhere:
+  - how the tier is shown
+  - what is centralised today (P12)
+  - evidence and verification
+  - "posted, not final"
+  - refunds
+
+  *Check:* in `docs/design/ux/patterns.md`.
+
+**Exit gate:** wireframes walked through with the founder.
+
+#### Phase D.6: High-fidelity screens
+*Depends on: D.4, D.5.4. Each batch is signed off at gate **B5** before the engineering phase that builds it starts.*
+- [ ] D.6.1 **Batch 1, the first path** (needed by 2.7):
+  - app landing
+  - wallet connection
+  - market details
+  - trade panel, in every state
+  - rules view and verify
+  - the creator flow for price markets
+  - portfolio and redeem
+  - the resolution view
+- [ ] D.6.2 **Batch 2, `trayse.tech`** (needed by 5.1–5.3):
+  - home, whose hero shows the real product with a four-step "how it works"
+  - problem and solution
+  - how resolution works, with its diagram
+  - template library and template details
+  - explorer and resolution record
+  - architecture and security
+  - the documentation layout
+  - brand and press kit
+  - accessibility statement
+- [ ] D.6.3 **Batch 3, the rest of the app** (needed by 4.6 and 4.7):
+  - discovery
+  - activity and history
+  - private markets, the channel page and the invitation preview
+  - notifications
+  - profile and settings
+  - creator application and creator dashboard
+  - the full market-creation wizard
+  - channel, member, access-request and invitation-link management
+  - analytics
+- [ ] D.6.4 **Batch 4, the admin console** (needed by 4.8): dense, keyboard-first, enterprise grade.
+- [ ] D.6.5 Responsive rules:
+  - what collapses at each breakpoint (for example, the trade panel becomes a bottom sheet on mobile)
+  - touch targets of at least 44 px
+  - no horizontal scrolling at 320 px
+
+  *Check:* every batch is shown at 1440 px and 390 px wide.
+
+Every screen is designed in light and dark, at 1440 px and 390 px wide, with fixture data covering each §19.2 and §19.5 state.
+
+#### Phase D.7: Interaction and motion
+*Depends on: D.4.3. Parallel with D.6.*
+- [ ] D.7.1 Interaction principles:
+  - feedback within 100 ms
+  - never show an optimistic balance (§19.2)
+  - an explicit confirmation step for every action that moves money
+  - undo wherever it is possible
+
+  *Check:* in `docs/design/interaction.md`.
+- [ ] D.7.2 Motion specifications for the key moments:
+  - price changes
+  - the transaction stepper
+  - trade confirmation
+  - flipping a market card to show its rules
+  - verify success and mismatch
+  - page transitions (the View Transitions API)
+  - logo hover
+
+  *Check:* each is shown in the gallery; `review-animations` passes.
+- [ ] D.7.3 Reduced motion and performance: every animation has a reduced-motion version and animates only `transform` and `opacity`. *Check:* the gallery is tested with reduced motion turned on.
+- [ ] D.7.4 Keyboard model: a command menu (Ctrl/⌘ K), trade-panel shortcuts, and the focus order on every screen. *Check:* documented, and tested in G6.
+
+#### Phase D.8: Accessibility
+*Target: WCAG 2.2 AA across the website and the app. Runs through D.3–D.6 and every UI phase.*
+- [ ] D.8.1 Colour is never the only signal. Outcomes, gains and losses also carry a label, a sign (+/−) or an arrow. *Check:* the gallery passes in greyscale.
+- [ ] D.8.2 Keyboard and focus: a focus-ring token, skip links, focus trapping in dialogs (including wallet dialogs), and focus returned when a dialog closes. *Check:* the gallery passes a keyboard-only test.
+- [ ] D.8.3 Screen readers:
+  - Price updates use polite live regions, rate-limited.
+  - Transaction status changes are announced.
+  - Hashes and addresses have readable names.
+  - Charts have table alternatives.
+
+  *Check:* NVDA on Windows (free) passes on the batch 1 screens.
+- [ ] D.8.4 Automated checks in CI: axe through Playwright on the gallery and every key screen, plus `eslint-plugin-jsx-a11y`. *Check:* CI fails on a deliberately introduced violation.
+- [ ] D.8.5 Manual audit of each batch with `fixing-accessibility` and `design:accessibility-review`. *Check:* findings fixed.
+- [ ] D.8.6 Accessibility statement page on `trayse.tech`: what is supported, known gaps, and how to report a problem.
+
+#### Phase D.9: Content design
+*Depends on: D.2.3. Replaces the old task 2.6.4.*
+- [ ] D.9.1 Content guide and glossary: one term per concept, matching the specification. It covers market, outcome, share, resolution, "posted" and "final", void, refund factor and tier. *Check:* `docs/design/content.md`.
+- [ ] D.9.2 Microcopy for:
+  - every state in §19.2 and §19.5
+  - every API error code, saying whether funds could have moved (§23.3)
+  - every wallet and signing prompt
+
+  Written with `design:ux-copy`. *Check:* every string in batch 1 comes from the guide.
+- [ ] D.9.3 Website copy. Factual claims only (P13), each linked to proof where it exists.
+- [ ] D.9.4 Number and time formats:
+  - **Prices.** One format, cents or percent, decided here and used everywhere.
+  - **USDC.** Two decimals.
+  - **Shares.** Precision fixed here.
+  - **Cut-offs.** Local time with UTC on hover.
+  - **Relative times.** Used only where exact time does not matter.
+
+  *Check:* implemented as shared formatters with tests.
+
+#### Phase D.10: Usability testing
+*Depends on: 2.7 (a devnet preview exists). Repeated before 7.4.*
+- [ ] D.10.1 Test plan with five tasks: find a market, buy, read the rules and verify them, create a price market, redeem. *Check:* `docs/research/usability-plan.md`.
+- [ ] D.10.2 Sessions with the founder and three to five friends on the devnet preview. *Check:* findings synthesised with `design:research-synthesis` in `docs/research/usability-1.md`.
+- [ ] D.10.3 Fix the findings and re-test the tasks that failed. *Check:* each finding marked fixed or deferred with a reason.
+
+#### Phase D.11: Design QA (continuous)
+- [ ] D.11.1 G6 on every UI phase (section 3).
+- [ ] D.11.2 Visual regression: Playwright screenshots of the gallery and the key screens, compared on every pull request. *Check:* CI fails on an unapproved visual change.
+- [ ] D.11.3 A `design:design-critique` pass at the end of each UI stage (2, 4, 5). *Check:* findings fixed or recorded.
+
+#### Phase D.12: Launch and marketing assets
+*Depends on: D.3. Needed by Stage 8.*
+- [ ] D.12.1 Open Graph images for every page type, generated with `next/og` for markets and templates. *Check:* correct previews in the X and Discord card validators.
+- [ ] D.12.2 Social profile images and banner; the GitHub repository's social preview.
+- [ ] D.12.3 Brand video kit for the pitch and walkthrough videos (8.3, 8.4): title cards, lower thirds, transitions, the motif in motion, made with HyperFrames.
+- [ ] D.12.4 Downloadable press kit on `trayse.tech/brand`: logos, colours, fonts and short descriptions.
 
 ---
 
@@ -226,17 +497,17 @@ One market type all the way through: a **public crypto-price market**, created b
 
 **Exit gate:** standard gate; the full path is proven on devnet.
 
-#### Phase 2.6: Design foundations
-*Spec: §19. Depends on: 0.1. Parallel with 2.1–2.5.*
-- [ ] 2.6.1 Two or three visual directions for Trayse, presented to the founder as a design canvas. *Check:* the founder picks one.
-- [ ] 2.6.2 Design tokens (colour, type, spacing, radius, motion), contrast checked to WCAG AA in light and dark themes.
-- [ ] 2.6.3 Component library (Tailwind, Radix): buttons, inputs, cards, tables, dialogs, toasts, tabs, the outcome price bar, the trade panel shell, status banners, the transaction-state component, and the verify badge.
-- [ ] 2.6.4 Copy rules: plain wording for every state in §19.2 and §19.5, written with the `ux-copy` skill.
+#### Phase 2.6: Design readiness for the first path
+*Spec: §19. The design work itself is in Stage D. This phase is the checkpoint that it is ready for 2.7. Parallel with 2.1–2.5.*
+- [ ] 2.6.1 Brand gates B1–B3 passed (direction, logo, colours). *Check:* recorded in §31 of the specification.
+- [ ] 2.6.2 D.4 complete: the tokens, the base components and every Trayse component used on the first path are in the `/design` gallery.
+- [ ] 2.6.3 D.6.1 (batch 1 screens) signed off at gate B5.
+- [ ] 2.6.4 D.9.2 microcopy is written for every batch 1 state.
 
-**Exit gate:** standard gate (G6); the `accessibility-review` skill passes on the component gallery.
+**Exit gate:** standard gate (G6 on the gallery); the `design:accessibility-review` skill passes on the gallery.
 
 #### Phase 2.7: Application skeleton for the price path
-*Spec: Flows 1, 2, 7, 10, 11, 14, 15. Depends on: 2.4, 2.6.*
+*Spec: Flows 1, 2, 7, 10, 11, 14, 15. Depends on: 2.4, 2.6. Every screen is built to its signed-off design from D.6.1, using only `packages/ui` components and tokens.*
 - [ ] 2.7.1 Next.js app in `apps/web` using the `@solana/kit` client, wallet connection through Wallet Standard, and Sign In With Solana (with a fallback to a signed message).
 - [ ] 2.7.2 Market page: question, outcomes and prices, chart placeholder, rules view with "Verify rules", liquidity, cut-off, creator.
 - [ ] 2.7.3 Trade panel: buy and sell with WebAssembly quotes, the slippage setting, every transaction state, and a re-quote when the quote is stale.
@@ -340,7 +611,7 @@ One market type all the way through: a **public crypto-price market**, created b
 - [ ] 4.5.3 Revocation: blocks new markets only; existing markets keep running.
 
 #### Phase 4.6: Trader screens (complete)
-*Spec: §18.2, §19.4. Depends on: 4.2, 4.4.*
+*Spec: §18.2, §19.4. Depends on: 4.2, 4.4, D.6.3 (signed off at B5).*
 - [ ] 4.6.1 Landing and discovery (filters, search, sort).
 - [ ] 4.6.2 Market details with the chart and activity; the full rules view.
 - [ ] 4.6.3 Resolution and dispute views.
@@ -350,7 +621,7 @@ One market type all the way through: a **public crypto-price market**, created b
 - [ ] 4.6.7 Profile and settings.
 
 #### Phase 4.7: Creator screens (complete)
-*Spec: §18.3. Depends on: 4.5, 4.6.*
+*Spec: §18.3. Depends on: 4.5, 4.6, D.6.3.*
 - [ ] 4.7.1 Creator dashboard.
 - [ ] 4.7.2 New-market wizard for every template: visibility, channel, funding preview.
 - [ ] 4.7.3 Channel management: members, access requests (bulk approval in one transaction), invitation links.
@@ -359,7 +630,7 @@ One market type all the way through: a **public crypto-price market**, created b
 - [ ] 4.7.6 Earnings and withdrawals.
 
 #### Phase 4.8: Admin console
-*Spec: §18.5, §29. Depends on: 3.4, 4.1.*
+*Spec: §18.5, §29. Depends on: 3.4, 4.1, D.6.4.*
 - [ ] 4.8.1 Creator applications.
 - [ ] 4.8.2 Resolver escalations, with the decision form that produces evidence.
 - [ ] 4.8.3 Disputes, with reasons published.
@@ -374,12 +645,14 @@ One market type all the way through: a **public crypto-price market**, created b
 ### Stage 5: Protocol website (`trayse.tech`)
 
 #### Phase 5.1: Site pages
-*Spec: §19.3. Depends on: 3.5, 2.6. Needs 0.3.5.*
+*Spec: §19.3. Depends on: 3.5, D.6.2 (signed off at B5). Needs 0.3.5.*
 - [ ] 5.1.1 Home and overview.
 - [ ] 5.1.2 Problem and solution.
 - [ ] 5.1.3 How resolution works, stating that the resolver is platform-operated (P12).
 - [ ] 5.1.4 Architecture and security, including the trust model and the known limitations.
 - [ ] 5.1.5 "Launch a Market" routing (§19.1).
+- [ ] 5.1.6 Brand and press-kit page (D.12.4).
+- [ ] 5.1.7 Accessibility statement (D.8.6).
 
 #### Phase 5.2: Template library and resolution explorer
 - [ ] 5.2.1 Template library and the template details page, with "Verify hash" and version differences.
@@ -441,7 +714,7 @@ One market type all the way through: a **public crypto-price market**, created b
 
 #### Phase 7.4: First real markets
 - [ ] 7.4.1 Small-amount smoke test of every path with real USDC by the founder: create, trade, resolve, redeem, void and refund.
-- [ ] 7.4.2 Public and private markets with friends; feedback recorded in `docs/research/first-users.md`.
+- [ ] 7.4.2 Public and private markets with friends; feedback recorded in `docs/research/first-users.md`, run as the second round of usability testing (D.10).
 
 ---
 
@@ -451,7 +724,7 @@ Starts no later than **Mon 7 Dec 2026**, whatever stage the build has reached, s
 
 - [ ] 8.1 README: what Trayse is, what was built during the hackathon, what works now (with proof links), and what is still being built.
 - [ ] 8.2 Make the repository public.
-- [ ] 8.3 Pitch video, 3 minutes maximum, made with the HyperFrames skills.
+- [ ] 8.3 Pitch video, 3 minutes maximum, made with the HyperFrames skills and the brand video kit (D.12.3).
 - [ ] 8.4 Technical walkthrough, 5 minutes maximum.
 - [ ] 8.5 Live demo link (mainnet if Stage 7 is done, otherwise devnet, stated plainly).
 - [ ] 8.6 Submit on hackathons.solana.com; edit until the deadline as the build advances.
@@ -488,6 +761,17 @@ Only D1–D32 are approved. Where the build needs an item that is not approved, 
 | R22–R27 | Registrar approvals, integrator registration, draft states, cancellation, redemption, evidence disclosure | As §31.2 | 2.1, 3.2, 4.4 |
 | O2–O4 | Fee rate, minimums, bonds, windows | Placeholders in on-chain configuration | 2.3, 3.1, 7.1 |
 | O11 | Permanent evidence storage | Arweave via ArDrive Turbo | 3.4 |
+| O10 | Whether the protocol has its own name | "Trayse" for both, with "Trayse Protocol" as the descriptor on `trayse.tech` | D.2.4, 5.x |
+
+**Brand gates.** These are the founder's choices as creative director. Each option is presented side by side in the browser, with the design lead's recommendation marked. Once approved, a choice is recorded in §31 of the specification. If the founder cannot answer before work must continue, the recommended option is used, marked *provisional*, and confirmed later.
+
+| Gate | Choice | Presented in | Blocks |
+|---|---|---|---|
+| B1 | Visual direction and brand idea | D.3.1, D.2.5 | D.3.2 onward, D.4 |
+| B2 | Logo | D.3.2 | D.3.3, D.3.10, D.12 |
+| B3 | Accent and outcome colours | D.3.4 | D.4.1 |
+| B4 | Brand guidelines | D.3.9 | D.12.4, 5.1.6 |
+| B5 | High-fidelity screens, per batch | D.6.1–D.6.4 | 2.7, 5.1–5.3, 4.6–4.7, 4.8 |
 
 ## 6. Progress log
 
@@ -495,4 +779,6 @@ Newest first. One entry per finished phase (or significant event): the date, the
 
 | Date | Phase | Commit | Evidence |
 |---|---|---|---|
+| 2026-12-06 | Stage D added; D.0.1, D.0.3, D.1.1 | (this commit) | Design and brand track added, with design QA built into G6 and UI phases depending on design sign-off. Seven design skills installed from their official repositories, each with `SOURCE.txt` and `LICENSE`. Motion and shadcn MCP servers added to `.mcp.json`, available from the next session. anystock.xyz teardown written to `docs/design/inspiration.md`. |
+| 2026-12-06 | 0.2.4 | `530b544` | `phaseplan.md` added; `CLAUDE.md` points to it |
 | 2026-12-04 | 0.1 (except 0.1.6), 0.2.1–0.2.3 | `5c4104f` | `anchor build` and `cargo test` pass in WSL; fmt and clippy clean; 59 files on GitHub with no `.env`, `target` or `.obsidian` |

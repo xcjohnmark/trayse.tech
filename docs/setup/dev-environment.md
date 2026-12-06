@@ -49,4 +49,29 @@ The same addresses are used on localnet, devnet and mainnet.
 ## Agent tooling installed in the project
 
 - `.claude/skills/solana-dev/`: the Solana Foundation's official agent skill (`github.com/solana-foundation/solana-dev-skill`, v2.9.0, commit `a21c280`). It was copied as-is; its source is in `SOURCE.txt`.
-- `.mcp.json`: the official Solana MCP server (`https://mcp.solana.com/mcp`), for documentation search and Anchor security checks. Claude Code asks once before enabling a project MCP server.
+- `.mcp.json`: project MCP servers. Claude Code asks once before enabling each one.
+  - The official Solana MCP server (`https://mcp.solana.com/mcp`), for documentation search and Anchor security checks.
+  - The Motion MCP server (`https://mcp.motion.dev`), for animation documentation.
+  - The shadcn MCP server (`npx shadcn@latest mcp`), for browsing and installing components from shadcn and its registries, including ReUI.
+
+### Design skills (Stage D)
+
+Installed on 6 December 2026. Each was copied as-is from its official repository, with its licence in `LICENSE` and its source and commit in `SOURCE.txt`.
+
+| Skill | Source | Licence | Used for |
+|---|---|---|---|
+| `shadcn` | `shadcn-ui/ui` | MIT | Components, registries, theming |
+| `frontend-design` | `anthropics/skills` | Apache-2.0 | Visual direction; avoiding a templated look |
+| `motion` | `motiondivision/ai-kit` | MIT | Animation with Motion |
+| `emil-design-eng` | `emilkowalski/skills` | MIT | Interaction polish and component feel |
+| `review-animations` | `emilkowalski/skills` | MIT | Reviewing animation quality |
+| `baseline-ui` | `ibelick/skills` | MIT | Cleaning up spacing, hierarchy and typography |
+| `fixing-accessibility` | `ibelick/skills` | MIT | Accessibility audits and fixes |
+
+These skills are already available in the app, so they are not copied into the repository: `design:*` (accessibility review, design critique, design system, handoff, UX copy, user research, research synthesis), `web-design-guidelines`, `writing-guidelines`, `dataviz`, `vercel-react-view-transitions` and the HyperFrames skills.
+
+**Evaluated and not installed:**
+- **`skillings.vercel.app`:** an unofficial collection with no added value over the original sources.
+- **ReUI's agent skill:** it needs an account and installs by piping a remote script into Node. ReUI *components* are still used, installed through the shadcn registry (D.4.5).
+- **Impeccable:** it ships a bundled binary and an edit hook. That is more than we need now; it can be reconsidered later.
+- **`ui-ux-pro-max`:** it overlaps with the skills above.
