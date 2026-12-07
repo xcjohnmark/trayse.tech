@@ -4379,6 +4379,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "trayse-invariants"
+version = "0.1.0"
+dependencies = [
+ "anchor-lang",
+ "litesvm",
+ "serde_json",
+ "solana-account",
+ "solana-keypair",
+ "solana-signer",
+ "solana-transaction",
+ "solana-transaction-error",
+ "trayse-commit",
+ "trayse-lmsr",
+ "trayse-markets",
+ "trayse-resolution",
+]
+
+[[package]]
 name = "trayse-lmsr"
 version = "0.1.0"
 

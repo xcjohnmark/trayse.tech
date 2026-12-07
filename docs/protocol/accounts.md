@@ -782,6 +782,27 @@ Added beyond §21.4: `register_integrator`.
 13. **Resolution program address.** `AppConfig.resolution_program` is recorded,
     but the enforced ID is compiled in by `declare_program!`; moving to a new
     Resolution program needs a Markets upgrade and a refreshed IDL.
+14. **Void refunds can be gamed (Stage 1 security review, 7 Dec 2026; needs
+    a founder decision before 3.1).** Average-cost basis removes basis in
+    proportion to shares sold, but an LMSR sale always gives up the dearest
+    shares, so buy-then-partly-sell leaves a recorded basis above the money
+    still at risk. If a void is foreseeable (e.g. a postponed match) a trader
+    profits from the refund at the creator's expense. Example, b = 1000,
+    N = 2: buy 4,595 A, sell 2,000 back for 1,938.06; basis 2,209.23 against a
+    direct cost of 1,973.84; full refund on void; trader +235.38, creator
+    leftover 693.15 → 457.77. The bound is the creator's funding b·ln N. This
+    contradicts §16.9 ("trading just before a void gains nothing") and T24.
+    Options: refund net cash paid in (paid − received, floored at 0); or cap
+    each holder's total received at total paid; and separately, whether trading
+    halts once a void is known.
+15. **Private markets on price templates expose their question (Stage 1
+    security review, 7 Dec 2026; needs a decision).** On-chain-verified
+    templates store feed, strike and exponent in clear on the public
+    `Resolution` record, and nothing stops a private market from using one,
+    so anyone can read "BTC/USD ≥ X at T" without approval. §24.1, §24.3 and
+    §25.2 say private parameters stay off-chain. Options: reject private
+    markets on on-chain-verified templates; or commit to the price parameters
+    and reveal them at `resolve_with_pyth`; or list the case in §24.3.
 
 IDL check: `idls/trayse_markets.json` is byte-identical to
 `target/idl/trayse_markets.json`, and `idls/trayse_resolution.json` is still
