@@ -249,7 +249,6 @@ impl PythCase {
 /// A valid update is accepted once (price = strike: "Yes" under `gte`); a
 /// second update, or a later `post_outcome`, is rejected.
 #[test]
-#[ignore = "phase 2.2"]
 fn pyth_valid_update_accepted_once() {
     let mut c = pyth_case();
     let valid = c.valid();
@@ -285,7 +284,6 @@ fn pyth_valid_update_accepted_once() {
 /// **Assumption:** "not the first update" (`prev_publish_time >= expiry`)
 /// fails with `InvalidPriceUpdate`; the interface names no dedicated code.
 #[test]
-#[ignore = "phase 2.2"]
 fn pyth_invalid_updates_rejected() {
     let mut c = pyth_case();
     let valid = c.valid();

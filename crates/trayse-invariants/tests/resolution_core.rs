@@ -680,11 +680,13 @@ fn register_resolution_rejects_invalid_arguments() {
     }
 
     // Boundaries that are accepted: cut-off one second ahead, earliest =
-    // cut-off, deadline one second after earliest.
+    // cut-off. The deadline of this on-chain-verified (tier 0) record must be
+    // at least 24 h after earliest (Phase 2.2, `resolve_with_pyth.rs`); other
+    // templates only need it one second after earliest.
     let mut a = c;
     a.trading_cutoff = now + 1;
     a.earliest_resolution = now + 1;
-    a.resolve_deadline = now + 2;
+    a.resolve_deadline = now + 1 + res::pyth::PYTH_MIN_RESOLVE_PERIOD_SECS;
     register_args(&mut e, &kp, a, false).expect_ok("tightest valid timing");
     register_args(&mut e, &kp, f, true).expect_ok("football with registrar");
 }
@@ -862,9 +864,11 @@ fn post_outcome_deadline_boundary() {
     .expect_ok("at the deadline");
 }
 
-/// [Proposed] A resolver cannot post on an on-chain-verified (tier 0)
-/// template, even in its window; such a record resolves through
-/// `resolve_with_pyth` or expires to a void.
+/// [Proposed] A resolver cannot post an outcome on an on-chain-verified
+/// (tier 0) template; such a record resolves through `resolve_with_pyth`.
+/// *Phase 2.2.3:* a **void** with a template reason is allowed, but only
+/// after the price window closes (tested in `resolve_with_pyth.rs`); at the
+/// expiry it is too early.
 #[test]
 fn post_outcome_rejected_on_on_chain_verified_template() {
     let mut e = Env::real_protocol_or_panic(harness!());
@@ -873,10 +877,21 @@ fn post_outcome_rejected_on_on_chain_verified_template() {
     e.h.set_time(rec.earliest_resolution);
     let resolver = e.resolver.insecure_clone();
     let before = e.h.data(&rec.record);
-    for args in [rec.outcome(0), rec.void(1)] {
-        e.h.post_outcome(&resolver, &rec.record, &rec.template.address(), args)
-            .expect_res(R::OnChainVerifiedTemplate, "resolver posts on tier 0");
-    }
+    e.h.post_outcome(
+        &resolver,
+        &rec.record,
+        &rec.template.address(),
+        rec.outcome(0),
+    )
+    .expect_res(
+        R::OnChainVerifiedTemplate,
+        "resolver posts an outcome on tier 0",
+    );
+    e.h.post_outcome(&resolver, &rec.record, &rec.template.address(), rec.void(1))
+        .expect_res(
+            R::TooEarlyToResolve,
+            "resolver voids tier 0 inside the price window",
+        );
     assert_eq!(e.h.data(&rec.record), before);
 }
 

@@ -120,6 +120,10 @@ pub enum ResolutionError {
     #[msg("On-chain-verified outcomes are derived by the program, not posted by a resolver")]
     OnChainVerifiedTemplate,
 
+    // Added in Phase 2.2 (appended so earlier codes keep their numbers).
+    #[msg("Price update was published after the price window following the expiry")]
+    PriceUpdateOutsideWindow,
+
     /// Handler stub for instructions of later phases (2.2, 3.1, 3.2).
     /// Removed when the last handler is implemented.
     #[msg("Instruction not implemented yet")]

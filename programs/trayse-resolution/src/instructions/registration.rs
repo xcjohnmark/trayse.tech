@@ -5,6 +5,7 @@ use anchor_lang::prelude::*;
 use crate::constants::*;
 use crate::errors::ResolutionError;
 use crate::events::*;
+use crate::pyth::PYTH_MIN_RESOLVE_PERIOD_SECS;
 use crate::state::*;
 
 /// `register_integrator`: create an integrator identity.
@@ -208,6 +209,20 @@ fn validate_registration(
             && args.earliest_resolution < args.resolve_deadline,
         ResolutionError::InvalidTiming
     );
+    // **[Proposed]** (Phase 2.2) An on-chain-verified record keeps at least
+    // the price templates' resolution period (expiry + 24 h) after its
+    // expiry, so the price can be fetched and posted, and a void path
+    // exists; a shorter deadline would only let it expire to a void.
+    if template.resolver_mode == ResolverMode::OnChainVerified {
+        let min_deadline = args
+            .earliest_resolution
+            .checked_add(PYTH_MIN_RESOLVE_PERIOD_SECS)
+            .ok_or_else(|| error!(ResolutionError::MathOverflow))?;
+        require!(
+            args.resolve_deadline >= min_deadline,
+            ResolutionError::InvalidTiming
+        );
+    }
     require!(
         args.parameter_commitment != [0u8; HASH_LEN],
         ResolutionError::ZeroHash

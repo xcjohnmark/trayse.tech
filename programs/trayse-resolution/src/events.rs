@@ -116,6 +116,29 @@ pub struct OutcomePosted {
     pub dispute_deadline: i64,
 }
 
+/// Emitted with `OutcomePosted` by `resolve_with_pyth`: the update the
+/// outcome was derived from. The record's evidence hash commits to
+/// `sha256(PYTH_EVIDENCE_TAG || price message)` of the same update.
+#[event]
+pub struct PriceSettled {
+    pub resolution: Pubkey,
+    /// The `PriceUpdateV2` account submitted.
+    pub price_update: Pubkey,
+    pub feed_id: [u8; FEED_ID_LEN],
+    pub price: i64,
+    pub conf: u64,
+    pub exponent: i32,
+    pub publish_time: i64,
+    pub prev_publish_time: i64,
+    /// The record's strike, in its own exponent.
+    pub strike_price: i64,
+    pub strike_expo: i32,
+    pub outcome: u8,
+    /// The reason of the resolver's void this update overturned; 0 if the
+    /// record was still Registered.
+    pub overturned_void_reason: u16,
+}
+
 #[event]
 pub struct Disputed {
     pub resolution: Pubkey,

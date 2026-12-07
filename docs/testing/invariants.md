@@ -32,16 +32,16 @@ the `#[ignore]` line; never weaken an assertion to make a test pass.
 
 | | Count |
 |---|---|
-| Invariant tests passing today | 50 (33 from Phase 1.6, 15 turned green by Phase 2.1, 2 INV-14 approval tests green early; +5 harness checks, +1 unit test, +23 Phase 2.1 core tests in `resolution_core.rs`) |
-| Invariant tests ignored, waiting for a phase | 67 |
-| Ignored tests run with `--ignored` today | 67 fail, 0 pass (52 reach a `NotImplemented` stub: Markets 6042 or Resolution 6048; 15 are `unimplemented!` placeholders for off-chain, interface or review tests) |
+| Invariant tests passing today | 52 (33 from Phase 1.6, 15 turned green by Phase 2.1, 2 INV-14 approval tests green early, 2 INV-12 Pyth tests turned green by Phase 2.2; +5 harness checks, +1 unit test, +23 Phase 2.1 core tests in `resolution_core.rs`, +10 Phase 2.2 tests in `resolve_with_pyth.rs`) |
+| Invariant tests ignored, waiting for a phase | 65 |
+| Ignored tests run with `--ignored` today | 65 fail, 0 pass (50 reach a `NotImplemented` stub: Markets 6042 or Resolution 6049; 15 are `unimplemented!` placeholders for off-chain, interface or review tests) |
 
 Ignored tests by phase:
 
 | Phase | Tests | What they need |
 |---|---|---|
 | 2.1 | 0 (15 green) | Done in Phase 2.1 |
-| 2.2 | 2 | `resolve_with_pyth` |
+| 2.2 | 0 (2 green) | Done in Phase 2.2 |
 | 2.3 | 26 | Markets core: create, fund, buy, sell, settle, redeem, withdraw, fees, cancel |
 | 3.1 | 8 | Disputes, void settlement, `claim_refund` (one of them is also blocked, see INV-16) |
 | 3.2 | 2 | Template deprecation (`set_template_status`). The two registrar-approval tests went green in 2.1 (gap 9) |
@@ -264,8 +264,9 @@ by the market phase, which only a Final record can advance.
 | Negative: missing evidence hash | `negative_missing_evidence_hash_rejected` (`ZeroHash`) | now (2.1) |
 | Negative: void with a reason the template does not allow | `negative_void_reason_not_allowed_rejected` (`VoidReasonNotAllowed`; 0, count + 1, reserved codes) | now (2.1) |
 | Negative: submission on a Cancelled or Final record | `negative_submission_on_cancelled_or_final_record_rejected` (`InvalidState`) | now (2.1) |
-| (Pyth) valid update accepted once; second update and later `post_outcome` rejected | `pyth_valid_update_accepted_once` | 2.2 |
-| (Pyth) wrong feed, partial verification, before expiry, not first, wrong owner | `pyth_invalid_updates_rejected` | 2.2 |
+| (Pyth) valid update accepted once; second update and later `post_outcome` rejected | `pyth_valid_update_accepted_once` | now (2.2) |
+| (Pyth) wrong feed, partial verification, before expiry, not first, wrong owner | `pyth_invalid_updates_rejected` | now (2.2) |
+| (Pyth) [Proposed] a valid update overturns a resolver's void inside its dispute window; a Pyth outcome is never replaced | `valid_update_overturns_a_resolver_void` (`resolve_with_pyth.rs`) | now (2.2) |
 
 ### INV-13. Public and private markets obey their own access policies (`inv_13_access_policies.rs`)
 

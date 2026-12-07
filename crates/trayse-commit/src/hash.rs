@@ -92,6 +92,25 @@ pub fn dispute_evidence_hash(json: &[u8]) -> Result<Digest, Error> {
     content_hash(json)
 }
 
+/// Domain tag of the evidence hash the Resolution program stores when it
+/// settles a record from a Pyth update (`resolve_with_pyth`, Phase 2.2).
+pub const PYTH_PRICE_EVIDENCE_TAG: &[u8] = b"trayse.evidence.pyth_price_message.v1";
+
+/// Length of a Borsh `PriceFeedMessage` (Pyth): feed id, price, conf,
+/// exponent, publish time, previous publish time, EMA price, EMA conf.
+pub const PYTH_PRICE_MESSAGE_LEN: usize = 84;
+
+/// Evidence hash of a Pyth-settled record:
+/// `SHA-256(PYTH_PRICE_EVIDENCE_TAG ‖ price_message)`, where `price_message`
+/// is the 84-byte Borsh `PriceFeedMessage` of the update (bytes 41..125 of a
+/// fully verified `PriceUpdateV2` account).
+pub fn pyth_price_evidence_hash(price_message: &[u8; PYTH_PRICE_MESSAGE_LEN]) -> Digest {
+    let mut h = Sha256::new();
+    h.update(PYTH_PRICE_EVIDENCE_TAG);
+    h.update(price_message);
+    h.finalize().into()
+}
+
 /// The domain-separated, salted commitment to content that is **already in
 /// its final form**: RFC 8785 canonical bytes ([`jcs::canonicalize`], exact
 /// number mode) for JSON domains, or the exact UTF-8 text for text domains.

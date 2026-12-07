@@ -86,6 +86,16 @@ pub fn dispute_evidence_hash(json: &[u8]) -> Result<Vec<u8>, JsError> {
         .map_err(js_err)
 }
 
+/// Evidence hash of a Pyth-settled resolution record, from the 84-byte
+/// price message of the update.
+#[wasm_bindgen(js_name = pythPriceEvidenceHash)]
+pub fn pyth_price_evidence_hash(price_message: &[u8]) -> Result<Vec<u8>, JsError> {
+    let m: &[u8; trayse_commit::PYTH_PRICE_MESSAGE_LEN] = price_message
+        .try_into()
+        .map_err(|_| JsError::new("price message must be 84 bytes"))?;
+    Ok(trayse_commit::pyth_price_evidence_hash(m).to_vec())
+}
+
 /// Salted commitment to market parameters (JSON).
 #[wasm_bindgen(js_name = marketParamsCommitment)]
 pub fn market_params_commitment(json: &[u8], salt_bytes: &[u8]) -> Result<Vec<u8>, JsError> {

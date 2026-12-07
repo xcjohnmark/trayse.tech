@@ -82,9 +82,10 @@ pub mod jcs;
 
 pub use hash::{
     commitment_of_canonical, commitment_preimage_of_canonical, content_hash, dispute_evidence_hash,
-    evidence_bundle_hash, market_params_commitment, question_text_commitment, rule_text_commitment,
-    sha256, source_declaration_hash, template_spec_hash, Digest, Domain, Salt, DIGEST_LEN,
-    SALT_LEN,
+    evidence_bundle_hash, market_params_commitment, pyth_price_evidence_hash,
+    question_text_commitment, rule_text_commitment, sha256, source_declaration_hash,
+    template_spec_hash, Digest, Domain, Salt, DIGEST_LEN, PYTH_PRICE_EVIDENCE_TAG,
+    PYTH_PRICE_MESSAGE_LEN, SALT_LEN,
 };
 pub use jcs::{canonicalize, NumberMode, Value};
 

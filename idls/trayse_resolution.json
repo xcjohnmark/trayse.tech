@@ -1221,10 +1221,8 @@
         {
           "name": "price_update",
           "docs": [
-            "Pyth Solana Receiver program, full verification level, matching feed",
-            "id and publish time at or after expiry, by deserialising it with the",
-            "Pyth receiver SDK (or an equivalent audited layout). Unused until then:",
-            "the handler is a stub."
+            "Pyth receiver program), the discriminator, the verification level",
+            "(Full only), the feed id and the publish times (`pyth.rs`)."
           ]
         },
         {
@@ -1790,6 +1788,19 @@
       ]
     },
     {
+      "name": "PriceSettled",
+      "discriminator": [
+        107,
+        236,
+        46,
+        250,
+        65,
+        156,
+        74,
+        203
+      ]
+    },
+    {
       "name": "ProtocolInitialized",
       "discriminator": [
         173,
@@ -2150,6 +2161,11 @@
     },
     {
       "code": 6048,
+      "name": "PriceUpdateOutsideWindow",
+      "msg": "Price update was published after the price window following the expiry"
+    },
+    {
+      "code": 6049,
       "name": "NotImplemented",
       "msg": "Instruction not implemented yet"
     }
@@ -2735,6 +2751,82 @@
           },
           {
             "name": "Below"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceSettled",
+      "docs": [
+        "Emitted with `OutcomePosted` by `resolve_with_pyth`: the update the",
+        "outcome was derived from. The record's evidence hash commits to",
+        "`sha256(PYTH_EVIDENCE_TAG || price message)` of the same update."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "resolution",
+            "type": "pubkey"
+          },
+          {
+            "name": "price_update",
+            "docs": [
+              "The `PriceUpdateV2` account submitted."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "price",
+            "type": "i64"
+          },
+          {
+            "name": "conf",
+            "type": "u64"
+          },
+          {
+            "name": "exponent",
+            "type": "i32"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "prev_publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "strike_price",
+            "docs": [
+              "The record's strike, in its own exponent."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "strike_expo",
+            "type": "i32"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "overturned_void_reason",
+            "docs": [
+              "The reason of the resolver's void this update overturned; 0 if the",
+              "record was still Registered."
+            ],
+            "type": "u16"
           }
         ]
       }

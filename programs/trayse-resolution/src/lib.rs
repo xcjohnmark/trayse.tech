@@ -6,9 +6,10 @@
 //!
 //! Phase 2.1 implements the core: configuration, resolver set, template
 //! registration, integrators, registration, cancellation, `post_outcome`,
-//! `finalize` and the deadline half of `expire`. `set_template_status`
-//! (3.2), `resolve_with_pyth` (2.2), the dispute instructions and the
-//! ruling-timeout half of `expire` (3.1) still return `NotImplemented`.
+//! `finalize` and the deadline half of `expire`; Phase 2.2 adds
+//! `resolve_with_pyth`. `set_template_status` (3.2), the dispute
+//! instructions and the ruling-timeout half of `expire` (3.1) still return
+//! `NotImplemented`.
 //! Handler logic lives next to each instruction's accounts in
 //! `instructions/`.
 //!
@@ -22,6 +23,7 @@ pub mod constants;
 pub mod errors;
 pub mod events;
 pub mod instructions;
+pub mod pyth;
 pub mod state;
 
 pub use constants::*;
@@ -102,8 +104,8 @@ pub mod trayse_resolution {
 
     /// Derive the outcome of an on-chain-verified price template from a
     /// Pyth price update. Anyone.
-    pub fn resolve_with_pyth(_ctx: Context<ResolveWithPyth>) -> Result<()> {
-        err!(ResolutionError::NotImplemented)
+    pub fn resolve_with_pyth(ctx: Context<ResolveWithPyth>) -> Result<()> {
+        instructions::outcomes::resolve_with_pyth_handler(ctx)
     }
 
     /// File a bonded dispute within the window. Anyone.

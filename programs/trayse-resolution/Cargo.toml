@@ -25,6 +25,9 @@ anchor-lang = { version = "1.2.2", features = ["event-cpi"] }
 # Classic SPL Token only (bond mint is USDC, D28). `token_2022` is enabled
 # only because anchor-spl's idl-build module needs `token_interface`.
 anchor-spl = { version = "1.2.2", default-features = false, features = ["solana-v3", "token", "token_2022"] }
+# SHA-256 of the Pyth evidence (Phase 2.2): the `sol_sha256` syscall on SBF,
+# the `sha2` crate on the host. Already in the lock file through Anchor.
+solana-sha256-hasher = { version = "3.1.0", features = ["sha2"] }
 
 [dev-dependencies]
 # Cargo.lock pins LiteSVM's Rust-1.89-compatible dependency graph.

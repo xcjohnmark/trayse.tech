@@ -5,6 +5,7 @@ use anchor_lang::prelude::*;
 use crate::constants::*;
 use crate::errors::ResolutionError;
 use crate::events::*;
+use crate::pyth::{self, ParseError, PYTH_EVIDENCE_TAG, PYTH_PRICE_WINDOW_SECS};
 use crate::state::*;
 
 /// An outcome index or a void with a reason code.
@@ -60,10 +61,15 @@ pub struct PostOutcome<'info> {
 /// Order: state, template reference, resolver mode, time window, result,
 /// evidence. A rejected submission changes nothing.
 ///
-/// **[Proposed]** boundaries (docs/protocol/accounts.md, Phase 2.1):
-/// - A resolver cannot post on an `OnChainVerified` template; its outcome is
-///   derived by `resolve_with_pyth` (§13.2 tier 0), and without one the
-///   record expires to a void after the deadline.
+/// **[Proposed]** boundaries (docs/protocol/accounts.md, Phases 2.1, 2.2):
+/// - On an `OnChainVerified` template a resolver can never post an outcome;
+///   the outcome is derived by `resolve_with_pyth` (§13.2 tier 0). It may
+///   post only a **void** with a template reason, and only after the price
+///   window (`earliest_resolution + PYTH_PRICE_WINDOW_SECS`) has closed:
+///   the `crypto.price_at_time.*@1` specifications have the resolver post
+///   `NO_PRICE_IN_WINDOW` when no provably first update exists (Phase
+///   2.2.3). Such a void is disputable with a valid update as evidence.
+///   If nothing is posted, the record still expires to a void.
 /// - Posting is allowed up to and including `resolve_deadline`; `expire`
 ///   only after it, so the two never overlap and leave no gap.
 /// - The dispute window is the template's (`register_template` copies the
@@ -86,14 +92,23 @@ pub fn post_outcome_handler(ctx: Context<PostOutcome>, args: PostOutcomeArgs) ->
             && args.template_version == resolution.template_version,
         ResolutionError::TemplateMismatch
     );
+    let on_chain_verified = template.resolver_mode == ResolverMode::OnChainVerified;
     require!(
-        template.resolver_mode != ResolverMode::OnChainVerified,
+        !on_chain_verified || matches!(args.result, PostedResult::Void { .. }),
         ResolutionError::OnChainVerifiedTemplate
     );
     require!(
         now >= resolution.earliest_resolution,
         ResolutionError::TooEarlyToResolve
     );
+    if on_chain_verified {
+        // The void path opens only once no update can still settle.
+        let window_end = resolution
+            .earliest_resolution
+            .checked_add(PYTH_PRICE_WINDOW_SECS)
+            .ok_or_else(|| error!(ResolutionError::MathOverflow))?;
+        require!(now > window_end, ResolutionError::TooEarlyToResolve);
+    }
     require!(
         now <= resolution.resolve_deadline,
         ResolutionError::ResolveDeadlinePassed
@@ -168,10 +183,147 @@ pub struct ResolveWithPyth<'info> {
     )]
     pub template: Account<'info, Template>,
 
-    /// CHECK: Pyth `PriceUpdateV2` account. TODO(phase 2.2): require owner =
-    /// Pyth Solana Receiver program, full verification level, matching feed
-    /// id and publish time at or after expiry, by deserialising it with the
-    /// Pyth receiver SDK (or an equivalent audited layout). Unused until then:
-    /// the handler is a stub.
+    /// CHECK: Pyth `PriceUpdateV2` account. The handler checks the owner (a
+    /// Pyth receiver program), the discriminator, the verification level
+    /// (Full only), the feed id and the publish times (`pyth.rs`).
     pub price_update: UncheckedAccount<'info>,
+}
+
+/// `resolve_with_pyth` handler (spec §12.4, §14.2; Phase 2.2).
+///
+/// Accepts only the first fully verified update of the record's feed at or
+/// after the expiry (`earliest_resolution`), within the price window:
+/// `prev_publish_time < expiry <= publish_time <= expiry + window`. Pyth's
+/// historical endpoint returns exactly this update (observed in
+/// docs/research/pyth-timestamp-proof.md). The outcome is derived by exact
+/// comparison of `price × 10^exponent` with the stored strike; no key
+/// chooses it. A rejected submission changes nothing.
+///
+/// **[Proposed]** (Phase 2.2) A valid update also **overturns a resolver's
+/// void** while that void's dispute window is open: the templates name
+/// such an update as the evidence against a `NO_PRICE_IN_WINDOW` void, and
+/// applying it here keeps a tier-0 outcome independent of any key. The new
+/// outcome starts a new dispute window. A Pyth-derived outcome is never
+/// replaced this way (single submission, INV-12).
+pub fn resolve_with_pyth_handler(ctx: Context<ResolveWithPyth>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let resolution_key = ctx.accounts.resolution.key();
+    let price_update_key = ctx.accounts.price_update.key();
+    let template = &ctx.accounts.template;
+    let resolution = &mut ctx.accounts.resolution;
+
+    // Single submission (INV-12), except that a posted void (only a
+    // resolver posts voids) can be overturned inside its dispute window.
+    let overturns_void =
+        resolution.state == ResolutionState::OutcomePosted && resolution.posted_void;
+    require!(
+        resolution.state == ResolutionState::Registered || overturns_void,
+        ResolutionError::InvalidState
+    );
+    require!(
+        now >= resolution.earliest_resolution,
+        ResolutionError::TooEarlyToResolve
+    );
+    if overturns_void {
+        require!(
+            now <= resolution.dispute_deadline,
+            ResolutionError::DisputeWindowClosed
+        );
+    } else {
+        require!(
+            now <= resolution.resolve_deadline,
+            ResolutionError::ResolveDeadlinePassed
+        );
+    }
+    let overturned_void_reason = if overturns_void {
+        resolution.posted_void_reason
+    } else {
+        VOID_REASON_NONE
+    };
+
+    let update = {
+        let info = ctx.accounts.price_update.to_account_info();
+        let data = info.try_borrow_data()?;
+        pyth::parse_full_update(info.owner, &data).map_err(|e| match e {
+            ParseError::WrongOwner | ParseError::NotPriceUpdate | ParseError::NotFullyVerified => {
+                error!(ResolutionError::InvalidPriceUpdate)
+            }
+        })?
+    };
+    require!(
+        update.feed_id == resolution.price.feed_id,
+        ResolutionError::PriceFeedMismatch
+    );
+    let expiry = resolution.earliest_resolution;
+    require!(
+        update.publish_time >= expiry,
+        ResolutionError::PriceUpdateTooEarly
+    );
+    let window_end = expiry
+        .checked_add(PYTH_PRICE_WINDOW_SECS)
+        .ok_or_else(|| error!(ResolutionError::MathOverflow))?;
+    require!(
+        update.publish_time <= window_end,
+        ResolutionError::PriceUpdateOutsideWindow
+    );
+    // The first update at or after the expiry, not a later one.
+    require!(
+        update.prev_publish_time < expiry,
+        ResolutionError::InvalidPriceUpdate
+    );
+
+    let ord = pyth::cmp_scaled(
+        update.price,
+        update.exponent,
+        resolution.price.strike_price,
+        resolution.price.strike_expo,
+    );
+    let yes = match template.price_rule {
+        PriceRule::AtOrAbove => ord.is_ge(),
+        PriceRule::Below => ord.is_lt(),
+        // `register_template` pairs OnChainVerified with a price rule.
+        PriceRule::None => return err!(ResolutionError::NotOnChainVerified),
+    };
+    let outcome: u8 = if yes { 0 } else { 1 };
+
+    let evidence_hash =
+        solana_sha256_hasher::hashv(&[PYTH_EVIDENCE_TAG, &update.message]).to_bytes();
+    let dispute_deadline = now
+        .checked_add(template.dispute_window)
+        .ok_or_else(|| error!(ResolutionError::MathOverflow))?;
+
+    resolution.state = ResolutionState::OutcomePosted;
+    resolution.posted_outcome = outcome;
+    resolution.posted_void = false;
+    resolution.posted_void_reason = VOID_REASON_NONE;
+    resolution.evidence_hash = evidence_hash;
+    resolution.posted_by = Pubkey::default();
+    resolution.posted_at = now;
+    resolution.dispute_deadline = dispute_deadline;
+
+    emit_cpi!(PriceSettled {
+        resolution: resolution_key,
+        price_update: price_update_key,
+        feed_id: update.feed_id,
+        price: update.price,
+        conf: update.conf,
+        exponent: update.exponent,
+        publish_time: update.publish_time,
+        prev_publish_time: update.prev_publish_time,
+        strike_price: resolution.price.strike_price,
+        strike_expo: resolution.price.strike_expo,
+        outcome,
+        overturned_void_reason,
+    });
+    emit_cpi!(OutcomePosted {
+        resolution: resolution_key,
+        posted_by: Pubkey::default(),
+        outcome,
+        void: false,
+        void_reason: VOID_REASON_NONE,
+        evidence_hash,
+        posted_at: now,
+        dispute_deadline,
+    });
+    Ok(())
 }
