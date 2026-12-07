@@ -5,8 +5,14 @@ written as tests in `crates/trayse-invariants/tests/inv_NN_*.rs`, one file per
 invariant. This document maps each §27 case to its test and to the phase
 expected to turn it green, and lists what the current interface cannot settle.
 
-State on 7 Dec 2026: both programs are interface-only (every handler returns
-`NotImplemented`).
+State on 7 Dec 2026, after Phase 2.1: the Resolution program's core handlers
+are implemented (`initialize`, `set_config`, resolver set,
+`register_template`, `register_integrator`, `register_resolution`,
+`cancel_resolution`, `post_outcome`, `finalize`, the deadline branch of
+`expire`); its other handlers and every Markets handler still return
+`NotImplemented`. Phase 2.1 behaviour beyond the invariants (validation,
+boundaries, events, compute units) is tested in
+`crates/trayse-invariants/tests/resolution_core.rs` (23 tests).
 
 ## Running
 
@@ -26,19 +32,19 @@ the `#[ignore]` line; never weaken an assertion to make a test pass.
 
 | | Count |
 |---|---|
-| Invariant tests passing today | 33 (+5 harness checks, +1 unit test) |
-| Invariant tests ignored, waiting for a phase | 84 |
-| Ignored tests run with `--ignored` today | 84 fail, 0 pass (69 reach a `NotImplemented` stub; 15 are `unimplemented!` placeholders for off-chain, interface or review tests) |
+| Invariant tests passing today | 50 (33 from Phase 1.6, 15 turned green by Phase 2.1, 2 INV-14 approval tests green early; +5 harness checks, +1 unit test, +23 Phase 2.1 core tests in `resolution_core.rs`) |
+| Invariant tests ignored, waiting for a phase | 67 |
+| Ignored tests run with `--ignored` today | 67 fail, 0 pass (52 reach a `NotImplemented` stub: Markets 6042 or Resolution 6048; 15 are `unimplemented!` placeholders for off-chain, interface or review tests) |
 
 Ignored tests by phase:
 
 | Phase | Tests | What they need |
 |---|---|---|
-| 2.1 | 15 | Resolution core: `initialize`, resolver set, templates, `register_resolution` (permissionless), `post_outcome`, `finalize`, `expire` |
+| 2.1 | 0 (15 green) | Done in Phase 2.1 |
 | 2.2 | 2 | `resolve_with_pyth` |
 | 2.3 | 26 | Markets core: create, fund, buy, sell, settle, redeem, withdraw, fees, cancel |
 | 3.1 | 8 | Disputes, void settlement, `claim_refund` (one of them is also blocked, see INV-16) |
-| 3.2 | 4 | Registrar approvals, template deprecation |
+| 3.2 | 2 | Template deprecation (`set_template_status`). The two registrar-approval tests went green in 2.1 (gap 9) |
 | 3.4 | 1 | Resolver worker (off-chain) |
 | 4.3 | 14 | Channels, approvals, the `buy` access check |
 | 4.4 | 12 | Private markets off-chain (backend tests) |
@@ -99,6 +105,15 @@ exact expected error (32 rows on the seeded world). `run_rejections` sends
 them all and checks that no vault, bond vault, treasury, fee destination or
 the key's own account changed.
 
+**Test changes in Phase 2.1.** No assertion was weakened. The 15 tests
+tagged 2.1 lost their `#[ignore]` unchanged. The two INV-14 registrar
+approval tests tagged 3.2 passed with the 2.1 co-signature check and were
+un-ignored (gap 9). `harness_smoke.rs`
+`initialize_reaches_the_handler_only_for_the_upgrade_authority` expected the
+Resolution `initialize` stub's `NotImplemented`; it now expects success and
+checks the stored governance, and runs the outsider attempt first (once the
+configuration exists, a second `initialize` fails earlier, in `init`).
+
 ## Coverage by invariant
 
 Legend: **now** = passes today; a phase number = ignored until that phase.
@@ -126,7 +141,7 @@ Legend: **now** = passes today; a phase number = ignored until that phase.
 | Accept: every instruction leaves the binding fields byte-identical (public path) | `accept_public_path_instructions_leave_binding_fields_identical` | 2.3 |
 | Accept: the same for channels, approvals, private market, disputes, template status, cancellation, bonds | `accept_private_dispute_and_governance_instructions_leave_binding_fields_identical` | 4.3 |
 | Accept: the two tests together name every instruction in both IDLs | `accept_tests_cover_every_instruction_of_both_programs` | now |
-| Negative: second `register_resolution`, same integrator and reference | `negative_second_register_resolution_rejected` | 2.1 |
+| Negative: second `register_resolution`, same integrator and reference | `negative_second_register_resolution_rejected` | now (2.1) |
 | | `negative_second_register_resolution_rejected_seeded` (System Program `AccountAlreadyInUse`, custom 0, from `init`) | now |
 | Negative: no instruction accepts new values for these fields | `negative_no_instruction_accepts_new_binding_values` (IDL scan) | now |
 | Adversarial: second market pointing at the first market's registration | `adversarial_second_market_pointing_at_first_registration_rejected` | 2.3 |
@@ -136,9 +151,9 @@ Legend: **now** = passes today; a phase number = ignored until that phase.
 
 | §27 case | Test | Phase |
 |---|---|---|
-| Accept: creator in resolver set rejected on own market; same key succeeds on another | `accept_creator_in_resolver_set_rejected_on_own_market_succeeds_on_another` | 2.1 |
+| Accept: creator in resolver set rejected on own market; same key succeeds on another | `accept_creator_in_resolver_set_rejected_on_own_market_succeeds_on_another` | now (2.1) |
 | | `accept_creator_in_resolver_set_rejected_on_own_market_seeded` (`CreatorCannotResolve`, constraint) | now |
-| Negative: non-resolver creator rejected by the resolver-set check | `negative_non_resolver_creator_rejected` | 2.1 |
+| Negative: non-resolver creator rejected by the resolver-set check | `negative_non_resolver_creator_rejected` | now (2.1) |
 | | `negative_non_resolver_creator_rejected_seeded` (`AccountNotInitialized` on `resolver`) | now |
 | Adversarial: declared creator is the `create_market` signer | `adversarial_declared_creator_is_the_create_market_signer` | 2.3 |
 | | `adversarial_create_market_has_no_declared_creator_argument` (IDL) | now |
@@ -211,9 +226,9 @@ by the market phase, which only a Final record can advance.
 | Accept: resolver key, every other instruction rejected | `accept_resolver_key_rejected_by_every_other_instruction_seeded` | now |
 | | `accept_resolver_key_cannot_initialize_either_program` | now |
 | Accept: real accounts; permissionless instructions have no privileged effect | `accept_resolver_key_rejected_by_every_other_instruction_real` | 2.3 |
-| Adversarial: out-of-range outcome index | `adversarial_out_of_range_outcome_index_rejected` (`InvalidOutcomeIndex`) | 2.1 |
-| Adversarial: before the earliest resolution time | `adversarial_post_before_earliest_resolution_rejected` (`TooEarlyToResolve`) | 2.1 |
-| Adversarial: removed resolver | `adversarial_removed_resolver_rejected` | 2.1 |
+| Adversarial: out-of-range outcome index | `adversarial_out_of_range_outcome_index_rejected` (`InvalidOutcomeIndex`) | now (2.1) |
+| Adversarial: before the earliest resolution time | `adversarial_post_before_earliest_resolution_rejected` (`TooEarlyToResolve`) | now (2.1) |
+| Adversarial: removed resolver | `adversarial_removed_resolver_rejected` | now (2.1) |
 | | `adversarial_removed_resolver_rejected_seeded` (`ResolverNotActive`) | now |
 | (never a resolver) | `adversarial_never_a_resolver_rejected_seeded` (`AccountNotInitialized`) | now |
 
@@ -221,9 +236,9 @@ by the market phase, which only a Final record can advance.
 
 | §27 case | Test | Phase |
 |---|---|---|
-| Accept: correct version succeeds | `accept_correct_template_version_succeeds` | 2.1 |
-| Accept: any other version of the same template rejected (arguments) | `accept_other_version_of_same_template_rejected` | 2.1 |
-| Accept: any other template rejected (arguments) | `accept_other_template_rejected` | 2.1 |
+| Accept: correct version succeeds | `accept_correct_template_version_succeeds` | now (2.1) |
+| Accept: any other version of the same template rejected (arguments) | `accept_other_version_of_same_template_rejected` | now (2.1) |
+| Accept: any other template rejected (arguments) | `accept_other_template_rejected` | now (2.1) |
 | Accept: other version / other template rejected (template account) | `accept_other_template_account_rejected_seeded` (`TemplateMismatch`, constraint) | now |
 | | `accept_pyth_with_other_template_account_rejected_seeded` | now |
 | Off-chain: worker loads its module by the registration's version | `offchain_resolver_worker_loads_module_by_registration_version` (placeholder) | 3.4 |
@@ -244,11 +259,11 @@ by the market phase, which only a Final record can advance.
 
 | §27 case | Test | Phase |
 |---|---|---|
-| Accept: second submission rejected | `accept_second_submission_rejected` (`InvalidState`) | 2.1 |
-| Accept: two submissions racing in the same slot, exactly one succeeds | `accept_same_slot_race_exactly_one_succeeds` | 2.1 |
-| Negative: missing evidence hash | `negative_missing_evidence_hash_rejected` (`ZeroHash`) | 2.1 |
-| Negative: void with a reason the template does not allow | `negative_void_reason_not_allowed_rejected` (`VoidReasonNotAllowed`; 0, count + 1, reserved codes) | 2.1 |
-| Negative: submission on a Cancelled or Final record | `negative_submission_on_cancelled_or_final_record_rejected` (`InvalidState`) | 2.1 |
+| Accept: second submission rejected | `accept_second_submission_rejected` (`InvalidState`) | now (2.1) |
+| Accept: two submissions racing in the same slot, exactly one succeeds | `accept_same_slot_race_exactly_one_succeeds` | now (2.1) |
+| Negative: missing evidence hash | `negative_missing_evidence_hash_rejected` (`ZeroHash`) | now (2.1) |
+| Negative: void with a reason the template does not allow | `negative_void_reason_not_allowed_rejected` (`VoidReasonNotAllowed`; 0, count + 1, reserved codes) | now (2.1) |
+| Negative: submission on a Cancelled or Final record | `negative_submission_on_cancelled_or_final_record_rejected` (`InvalidState`) | now (2.1) |
 | (Pyth) valid update accepted once; second update and later `post_outcome` rejected | `pyth_valid_update_accepted_once` | 2.2 |
 | (Pyth) wrong feed, partial verification, before expiry, not first, wrong owner | `pyth_invalid_updates_rejected` | 2.2 |
 
@@ -273,8 +288,8 @@ by the market phase, which only a Final record can advance.
 | Statement: `buy` impossible before funding | `statement_buy_before_funding_rejected` | 2.3 |
 | | `statement_buy_before_funding_rejected_seeded` (`AccountNotInitialized` on `vault`: an unfunded market has no vault) | now |
 | Statement: funding impossible before the registration exists | `statement_funding_before_registration_rejected` (`AccountNotInitialized`) | now |
-| Negative: expired approval | `negative_expired_approval_rejected` (see gap 9) | 3.2 |
-| Negative: mismatched approval | `negative_mismatched_approval_rejected` (see gap 9) | 3.2 |
+| Negative: expired approval | `negative_expired_approval_rejected` (see gap 9) | now (2.1; tagged 3.2 until then) |
+| Negative: mismatched approval | `negative_mismatched_approval_rejected` (see gap 9) | now (2.1; tagged 3.2 until then) |
 | (wrong registrar key) | `negative_wrong_registrar_signer_rejected_seeded` (`InvalidRegistrar`) | now |
 | Negative: registration on a deprecated template | `negative_registration_on_deprecated_template_rejected` (`TemplateNotActive`) | 3.2 |
 
@@ -291,7 +306,7 @@ by the market phase, which only a Final record can advance.
 
 | §27 case | Test | Phase |
 |---|---|---|
-| Accept: services stopped, after the deadline anyone expires the record | `accept_anyone_expires_record_after_resolve_deadline` | 2.1 |
+| Accept: services stopped, after the deadline anyone expires the record | `accept_anyone_expires_record_after_resolve_deadline` | now (2.1) |
 | Accept: and holders claim refunds | `accept_holders_claim_refunds_with_services_stopped` | 3.1 |
 | Accept: dispute with no ruling, voided after the maximum ruling period, holders claim | `accept_dispute_without_ruling_voids_after_max_ruling_period` | 3.1 |
 | Statement: every holder's entitlement returned (void rounding dust) | `void_dust_reaches_someone` | 3.1, **blocked** (gap 10) |
@@ -309,13 +324,17 @@ None of these is decided here. Tests that depend on an assumption say so in
 their doc comment; if the decision goes the other way, the test changes with
 it.
 
-1. **`post_outcome` on an on-chain-verified template.** Not stated whether a
-   resolver may post on a `crypto.*` record. Resolution tests avoid the
-   question: they use `football.match_result.ft@1` records (and the test-only
-   multi-outcome template), seeded as `register_resolution` writes them,
-   because real registration on approval templates is Phase 3.2.
+1. **`post_outcome` on an on-chain-verified template.** Not stated by the
+   spec. *Phase 2.1, [Proposed]:* rejected with `OnChainVerifiedTemplate`
+   (`resolution_core.rs`, `post_outcome_rejected_on_on_chain_verified_template`;
+   accounts.md Phase 2.1 choice 4 and open point 7). Invariant tests use
+   `football.match_result.ft@1` records (and the test-only multi-outcome
+   template), seeded exactly as `register_resolution` writes them;
+   `register_resolution_writes_the_fixture_record` checks that a real
+   registration produces the same bytes.
 2. **Error code for mismatched `PostOutcomeArgs` template id or version.**
-   Assumed `TemplateMismatch` (the code the account constraint uses).
+   `TemplateMismatch` (the code the account constraint uses); implemented so
+   in Phase 2.1.
 3. **Pyth "not the first update" error.** Assumed `InvalidPriceUpdate`
    (`prev_publish_time >= expiry`); no dedicated code exists. Whether a Pyth
    result is disputable is accounts.md open point 2.
@@ -323,24 +342,29 @@ it.
    `TradeBelowMinimum`; the handler contract does not say.
 5. **Sell fee.** The model charges `ceil(gross × fee_bps / 10,000)` on sales,
    the buy rate (accounts.md open point 8).
-6. **Timing equalities.** Whether `expire` is allowed exactly at the resolve
-   deadline, and whether the maximum ruling period runs from the dispute or
-   from the window's end, are not stated. Tests use one second either side of
-   every plausible boundary.
+6. **Timing equalities.** Not stated by the spec. *Phase 2.1, [Proposed]:*
+   `post_outcome` is accepted up to and including the resolve deadline and
+   `expire` only strictly after it; `finalize` only strictly after the
+   dispute deadline; `cancel_resolution` only strictly before the cut-off
+   (`resolution_core.rs` tests each boundary second). Whether the maximum
+   ruling period runs from the dispute or from the window's end is still
+   open (Phase 3.1); the INV-16 test uses one second either side of every
+   plausible boundary.
 7. **Largest allowed funding.** No maximum funding is configured;
    `boundary_largest_allowed_funding` uses the maths maximum
    (`funding_for_liquidity(MAX_LIQUIDITY, 2)`).
 8. **Plan split for INV-16.** Phase 2.1.6 lists "the expiry half of INV-16",
    but holders claim through `claim_refund` (Phase 3.1). The record half is
-   mapped to 2.1, the holder half to 3.1.
+   mapped to 2.1 (green), the holder half to 3.1.
 9. **Registrar approval design.** `phaseplan.md` 3.2.1 describes an Ed25519
    approval message with an expiry, verified by instruction introspection;
    the interface (`docs/protocol/accounts.md`) uses a registrar
    co-signature. The INV-14 approval tests are written for the co-signature
    (an expired approval is an expired blockhash; a mismatched one fails
    signature verification; without the registrar the program must answer
-   `RegistrarApprovalRequired`). If 3.2 adopts Ed25519 approvals, these two
-   tests must be rewritten for that format.
+   `RegistrarApprovalRequired`). Phase 2.1 implements the co-signature
+   check, so both tests pass and are no longer ignored. If 3.2 adopts
+   Ed25519 approvals, these two tests must be rewritten for that format.
 10. **Void dust and unclaimed funds (INV-16).** accounts.md open point 1:
     refunds round down, so `refund_pool − Σ refunds` stays in the vault, and
     `creator_leftover` is floored at 0; unclaimed winnings and refunds have no

@@ -4,6 +4,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::errors::ResolutionError;
+use crate::events::*;
 use crate::state::*;
 
 /// Arguments of `register_template`. Text fields are ASCII, zero-padded.
@@ -91,4 +92,151 @@ pub struct SetTemplateStatus<'info> {
         bump = template.bump,
     )]
     pub template: Account<'info, Template>,
+}
+
+// ---------------------------------------------------------------------------
+// Handlers (Phase 2.1)
+// ---------------------------------------------------------------------------
+
+/// A zero-padded ASCII text field: at least one printable, non-space ASCII
+/// byte, then only zero bytes.
+fn is_padded_ascii(field: &[u8]) -> bool {
+    let len = field.iter().position(|b| *b == 0).unwrap_or(field.len());
+    len > 0 && field[..len].iter().all(u8::is_ascii_graphic) && field[len..].iter().all(|b| *b == 0)
+}
+
+/// Validates `register_template` arguments and returns the feed count.
+///
+/// **[Proposed]** consistency rules (spec §11.3, §12.4, §12.10, §13.2):
+/// - `OnChainVerified` if and only if a price rule is set. Such a template
+///   has exactly two outcomes (Yes, No) and at least one allowlisted feed.
+/// - A template without a price rule has an empty allowlist.
+/// - `Permissionless` registration only for `OnChainVerified` templates:
+///   §11.3 allows it only where the program can check the parameters
+///   itself, and the only parameters it can check are the clear price
+///   parameters against the allowlist.
+/// - Allowlisted feeds are non-zero and distinct.
+fn validate_template(args: &RegisterTemplateArgs) -> Result<u8> {
+    require!(
+        is_padded_ascii(&args.template_id),
+        ResolutionError::InvalidTemplateId
+    );
+    require!(
+        args.template_version >= 1,
+        ResolutionError::InvalidTemplateVersion
+    );
+    for field in [
+        &args.category[..],
+        &args.market_type[..],
+        &args.spec_uri[..],
+    ] {
+        require!(
+            is_padded_ascii(field),
+            ResolutionError::InvalidTemplateField
+        );
+    }
+    require!(args.spec_hash != [0u8; HASH_LEN], ResolutionError::ZeroHash);
+    require!(
+        (MIN_OUTCOMES..=MAX_OUTCOMES).contains(&args.min_outcomes)
+            && (args.min_outcomes..=MAX_OUTCOMES).contains(&args.max_outcomes),
+        ResolutionError::InvalidOutcomeBounds
+    );
+    require!(
+        args.dispute_window >= 0,
+        ResolutionError::InvalidTemplateField
+    );
+
+    require!(
+        args.feed_allowlist.len() <= MAX_TEMPLATE_FEEDS,
+        ResolutionError::TooManyFeeds
+    );
+    for (i, feed) in args.feed_allowlist.iter().enumerate() {
+        require!(*feed != [0u8; FEED_ID_LEN], ResolutionError::ZeroHash);
+        require!(
+            !args.feed_allowlist[..i].contains(feed),
+            ResolutionError::InvalidTemplateField
+        );
+    }
+
+    let on_chain = args.resolver_mode == ResolverMode::OnChainVerified;
+    let has_price_rule = args.price_rule != PriceRule::None;
+    require!(
+        on_chain == has_price_rule,
+        ResolutionError::InvalidTemplateField
+    );
+    if has_price_rule {
+        require!(
+            args.min_outcomes == 2 && args.max_outcomes == 2,
+            ResolutionError::InvalidOutcomeBounds
+        );
+        require!(
+            !args.feed_allowlist.is_empty(),
+            ResolutionError::InvalidTemplateField
+        );
+    } else {
+        require!(
+            args.feed_allowlist.is_empty(),
+            ResolutionError::InvalidTemplateField
+        );
+    }
+    if args.registration_mode == RegistrationMode::Permissionless {
+        require!(on_chain, ResolutionError::InvalidTemplateField);
+    }
+    // At most MAX_TEMPLATE_FEEDS (8), checked above.
+    u8::try_from(args.feed_allowlist.len()).map_err(|_| error!(ResolutionError::TooManyFeeds))
+}
+
+pub fn register_template_handler(
+    ctx: Context<RegisterTemplate>,
+    args: RegisterTemplateArgs,
+) -> Result<()> {
+    let feed_count = validate_template(&args)?;
+    let now = Clock::get()?.unix_timestamp;
+    // 0 means the configuration default, copied now: a version is
+    // immutable, so a later `set_config` does not change it.
+    let dispute_window = if args.dispute_window == 0 {
+        ctx.accounts.config.default_dispute_window
+    } else {
+        args.dispute_window
+    };
+    let mut feed_allowlist = [[0u8; FEED_ID_LEN]; MAX_TEMPLATE_FEEDS];
+    for (slot, feed) in feed_allowlist.iter_mut().zip(args.feed_allowlist.iter()) {
+        *slot = *feed;
+    }
+    let template_key = ctx.accounts.template.key();
+    ctx.accounts.template.set_inner(Template {
+        layout_version: LAYOUT_VERSION,
+        bump: ctx.bumps.template,
+        template_id: args.template_id,
+        template_version: args.template_version,
+        category: args.category,
+        market_type: args.market_type,
+        min_outcomes: args.min_outcomes,
+        max_outcomes: args.max_outcomes,
+        spec_hash: args.spec_hash,
+        spec_uri: args.spec_uri,
+        resolver_mode: args.resolver_mode,
+        registration_mode: args.registration_mode,
+        tier: args.tier,
+        status: TemplateStatus::Active,
+        dispute_window,
+        void_reason_count: args.void_reason_count,
+        price_rule: args.price_rule,
+        feed_count,
+        feed_allowlist,
+        registered_at: now,
+        // 0 until the first status change.
+        status_changed_at: 0,
+    });
+    emit_cpi!(TemplateRegistered {
+        template: template_key,
+        template_id: args.template_id,
+        template_version: args.template_version,
+        spec_hash: args.spec_hash,
+        resolver_mode: args.resolver_mode,
+        registration_mode: args.registration_mode,
+        tier: args.tier,
+        registered_at: now,
+    });
+    Ok(())
 }

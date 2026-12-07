@@ -78,7 +78,6 @@ fn accept_resolver_key_rejected_by_every_other_instruction_real() {
 
 /// Adversarial: a resolver posts an out-of-range outcome index.
 #[test]
-#[ignore = "phase 2.1"]
 fn adversarial_out_of_range_outcome_index_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = e.football_record(Pubkey::new_unique());
@@ -107,7 +106,6 @@ fn adversarial_out_of_range_outcome_index_rejected() {
 
 /// Adversarial: a resolver posts before the earliest resolution time.
 #[test]
-#[ignore = "phase 2.1"]
 fn adversarial_post_before_earliest_resolution_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = e.football_record(Pubkey::new_unique());
@@ -136,7 +134,6 @@ fn adversarial_post_before_earliest_resolution_rejected() {
 
 /// Adversarial: a removed resolver posts.
 #[test]
-#[ignore = "phase 2.1"]
 fn adversarial_removed_resolver_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let resolver = e.resolver.insecure_clone();

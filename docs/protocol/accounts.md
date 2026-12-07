@@ -9,9 +9,13 @@ the spec leaves a detail open (sizes, maximum lengths, field types, the
 registrar approval mechanism, bond settlement), the choice below is
 **[Proposed]** by engineering and is not an agreed decision.
 
-Status: interface only. Every handler returns `NotImplemented` (error 6047).
-Account constraints (signers, seeds, `has_one`, owners, `init`) are already
-enforced by Anchor before the handler runs.
+Status (Phase 2.1, 7 Dec 2026): the core handlers are implemented (see
+"Phase 2.1 implementation" below). `set_template_status` (3.2),
+`resolve_with_pyth` (2.2), `dispute`, `open_review`, `rule_dispute`,
+`settle_bond` and the ruling-timeout branch of `expire` (3.1) still return
+`NotImplemented` (error 6048; it was 6047 until Phase 2.1 appended
+`OnChainVerifiedTemplate` as 6047). Account constraints (signers, seeds,
+`has_one`, owners, `init`) are enforced by Anchor before the handler runs.
 
 ## Layout rules [Proposed]
 
@@ -260,9 +264,9 @@ so log truncation cannot drop them.
 
 State, time and value checks (template active, timing order, outcome index,
 void reason, evidence hash non-zero, dispute window, deadlines) are handler
-logic and arrive with each handler in Stage 2–3. The identity checks that
-§21.6 calls out (resolver set membership, creator ≠ resolver) are already
-account constraints.
+logic; Phase 2.1 added them for the implemented handlers (below). The
+identity checks that §21.6 calls out (resolver set membership, creator ≠
+resolver) are account constraints.
 
 ### Registrar approval: co-signature [Proposed]
 
@@ -302,6 +306,88 @@ expiry). The `pyth-solana-receiver-sdk` dependency was not added in Phase 1.4:
 its latest release (2.0.0) declares `anchor-lang ^1.0.2`, which is
 semver-compatible with 1.2.2, but it was not build-tested against the pinned
 toolchain here. Phase 2.2 decides between the SDK and a hand-written layout.
+
+## Phase 2.1 implementation
+
+Handlers live next to their account structs in
+`programs/trayse-resolution/src/instructions/*.rs` (`*_handler`); `lib.rs`
+dispatches. Every state change emits its event with `emit_cpi!`. Arithmetic
+is checked (`checked_add` for the dispute deadline); no handler unwraps.
+No handler moves tokens.
+
+| Instruction | Status | Handler checks (in order), beyond the account constraints |
+|---|---|---|
+| `initialize` | Implemented | Config params valid (Proposed choice 1); writes config, bumps, bond mint, treasury |
+| `set_config` | Implemented | Config params valid; treasury ≠ bond vault (`InvalidTreasury`) |
+| `add_resolver` | Implemented | Key ≠ default (`InvalidConfig`) |
+| `remove_resolver` | Implemented | Resolver Active (`ResolverNotActive`); sets Removed and `removed_at` |
+| `register_template` | Implemented | Template validation (Proposed choice 2); window 0 → config default, copied |
+| `set_template_status` | **Not yet (3.2)** | Template deprecation is task 3.2.3; no 2.1 test needs it |
+| `register_integrator` | Implemented | R23: if `integrator_registration_open` is false, governance must co-sign (`IntegratorRegistrationClosed`) |
+| `register_resolution` | Implemented | Template Active (`TemplateNotActive`); approval template ⇒ registrar co-signed (`RegistrarApprovalRequired`); outcome count within the template's bounds (`InvalidOutcomeCount`); `now < cut-off ≤ earliest < deadline` (`InvalidTiming`); commitment ≠ 0 (`ZeroHash`); declared creator ≠ default (`InvalidDeclaredCreator`); price template ⇒ feed on the allowlist (`FeedNotAllowlisted`), otherwise price params all zero (`UnexpectedPriceParams`) |
+| `cancel_resolution` | Implemented (needed by 2.3.5 `cancel_market`) | State Registered (`InvalidState`); `now < trading_cutoff` (`TradingCutoffPassed`) |
+| `post_outcome` | Implemented | State Registered (`InvalidState`); args template id and version = record's (`TemplateMismatch`); template not OnChainVerified (`OnChainVerifiedTemplate`); `now ≥ earliest_resolution` (`TooEarlyToResolve`); `now ≤ resolve_deadline` (`ResolveDeadlinePassed`); outcome index < outcome count (`InvalidOutcomeIndex`) or void reason in `1..=void_reason_count` (`VoidReasonNotAllowed`); evidence hash ≠ 0 (`ZeroHash`). Sets `dispute_deadline = now + template.dispute_window` |
+| `resolve_with_pyth` | **Not yet (2.2)** | |
+| `dispute`, `open_review`, `rule_dispute`, `settle_bond` | **Not yet (3.1)** | |
+| `finalize` | Implemented | State OutcomePosted (`InvalidState`); `now > dispute_deadline` (`DisputeWindowOpen`); copies the posted result to the final fields |
+| `expire` | Registered branch implemented | Registered: `now > resolve_deadline` (`ResolveDeadlineNotPassed`) → Final, void, `VOID_REASON_EXPIRED`. Disputed: `NotImplemented` until 3.1. Any other state: `InvalidState` |
+
+Compute units (LiteSVM 0.15, measured in
+`crates/trayse-invariants/tests/resolution_core.rs`, including the event
+self-CPI): `register_resolution` 21,596 (permissionless crypto) and 21,786
+(registrar co-signed football); `post_outcome` 12,699 (outcome) and 12,700
+(void).
+
+### Proposed choices made in Phase 2.1
+
+None of these is settled by the spec; each is the stricter option.
+
+1. **Configuration values.** Governance, registrar and arbiter must not be
+   the default (all-zero) key; default dispute window, maximum ruling period
+   and dispute bond must be positive. No upper bounds (every use is checked
+   arithmetic). The treasury may not be the bond vault: `set_config` checks
+   it; at `initialize` Anchor already refuses it, because the treasury is
+   read before the vault exists (`AccountNotInitialized`, tested). Without an
+   upper bound, a governance unit slip (milliseconds for seconds) in a
+   template's dispute window is permanent for that version; a maximum is a
+   candidate for O4.
+2. **Template consistency.** `OnChainVerified` if and only if a price rule
+   is set; such a template has exactly two outcomes and a non-empty
+   allowlist; a template without a price rule has an empty allowlist;
+   `Permissionless` only for `OnChainVerified` templates (§11.3: no
+   approval only where the program can check the parameters itself, and the
+   only parameters it can check are the clear price parameters). Text fields
+   (id, category, market type, spec URI) are non-empty printable ASCII
+   without spaces, zero-padded; spec hash non-zero; feeds non-zero and
+   distinct; dispute window ≥ 0. `tier` is not checked against the modes
+   (R34 not approved).
+3. **Registration timing.** In addition to §21.2's `cut-off ≤ earliest <
+   deadline`, the cut-off must be in the future (`now < cut-off`): a record
+   registered at or after its own cut-off could never trade or be cancelled.
+   The `InvalidTiming` message already said so in Phase 1.4.
+4. **A resolver cannot `post_outcome` on an `OnChainVerified` template**
+   (new error `OnChainVerifiedTemplate`, 6047). Tier-0 outcomes are derived
+   by the program (`resolve_with_pyth`); if none arrives, the record expires
+   to a void after the deadline, so funds are not stuck. See open point 7.
+5. **Deadline boundaries.** `post_outcome` is accepted up to and including
+   `resolve_deadline`; `expire` only strictly after it, so the two never
+   overlap and never leave a gap. `finalize` only strictly after
+   `dispute_deadline` (the deadline second still belongs to the window).
+   `cancel_resolution` only strictly before `trading_cutoff`, matching the
+   Markets cut-off (INV-5).
+6. **Dispute window.** `post_outcome` uses the template's window.
+   `register_template` replaces 0 by the configuration default at
+   registration, so a stored window is never 0 and a later `set_config` does
+   not change an existing version's window.
+7. **`remove_resolver` on a removed resolver** fails with
+   `ResolverNotActive` (no silent second removal). **A removed resolver key
+   is retired for good:** `add_resolver` uses `init` on the key's PDA, so
+   re-adding it fails ("already in use"); a returning resolver needs a new
+   key. Reactivation would need a separate governance instruction.
+8. **A permissionless template may still be co-signed by the registrar**;
+   the event records `approved_by_registrar = true`.
+9. **A suspended integrator can still cancel** its own Registered records
+   (it cannot register new ones; that constraint dates from Phase 1.4).
 
 ## Interface review (exit gate, Phase 1.4)
 
@@ -344,8 +430,13 @@ Open points found in review, not settled by the spec:
    the app refuses to list a market that fails either check.
 2. **Dispute window for on-chain-verified results.** The §12.4 template has
    no `disputes` section. The interface lets `resolve_with_pyth` post into
-   OutcomePosted with the template's window (a window of 0 makes it final at
-   the next `finalize`). Whether such results are disputable is undecided.
+   OutcomePosted with the template's window. Whether such results are
+   disputable is undecided. *Phase 2.1 correction:* a stored template window
+   is never 0 (`register_template` copies the configuration default), so
+   "a window of 0 makes it final at the next `finalize`" no longer applies;
+   making Pyth results undisputable would need a separate rule. (The
+   repository's `crypto.price_at_time.*@1` specifications carry a 24-hour
+   `disputes` window.)
 3. **Ruling stored per case, not per dispute.** §21.1 lists ruling and
    reasons hash on Dispute; one ruling covers the whole case (§13.5), so they
    are stored once on Resolution.
@@ -357,10 +448,37 @@ Open points found in review, not settled by the spec:
 6. **IDL directory.** Resolved: the IDL is committed under `idls/`, where
    Anchor's `declare_program!` (Phase 1.5.3) looks for it.
 
+Open points found in Phase 2.1:
+
+7. **Void path of a tier-0 template.** The `crypto.price_at_time.*@1`
+   specifications escalate on `no_valid_update_in_window` and
+   `feed_deprecated` and mention a `NO_PRICE_IN_WINDOW` void, but Proposed
+   choice 4 (Phase 2.1) stops a resolver posting on these records, so today
+   the only void is `expire` (`VOID_REASON_EXPIRED`) after the deadline
+   (expiry + 24 h). Phase 2.2.3 ("fallback if no valid update exists") must
+   decide whether that is enough or whether a resolver may post a **void
+   only** (with a template reason) on a tier-0 record.
+8. **Strike and exponent are not checked on-chain.** `register_resolution`
+   checks the feed against the allowlist but not that the strike is positive
+   or expressed in the feed's exponent (the program does not know the
+   exponent before a price update). The protocol API checks this (§12.10);
+   `resolve_with_pyth` (2.2) must compare in exact arithmetic whatever the
+   stored exponent is.
+9. **Registrar co-signature tests green early.** INV-14's expired- and
+   mismatched-approval tests were tagged 3.2 but pass with the 2.1
+   co-signature check and are now un-ignored. If 3.2 switches to Ed25519
+   approval messages (U7), they are rewritten
+   (`docs/testing/invariants.md` gap 9).
+10. **Integrator suspension** (point 5) is still without an instruction;
+    `register_resolution` already refuses a suspended integrator.
+
 IDL check: `idls/trayse_resolution.json` is byte-identical to
 `target/idl/trayse_resolution.json` from `anchor build`, and a scratch crate
 with `declare_program!(trayse_resolution)` on it compiles against
-`anchor-lang` 1.2.2.
+`anchor-lang` 1.2.2. *Phase 2.1:* the only IDL change is the new error
+`OnChainVerifiedTemplate` (6047), which moves `NotImplemented` to 6048.
+The IDL was copied from the build, the Markets program rebuilt against it,
+and both `idls/*.json` match `target/idl/` (`cmp`).
 
 ---
 

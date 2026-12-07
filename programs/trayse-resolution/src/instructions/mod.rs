@@ -1,5 +1,6 @@
-//! Instruction account structs and argument types. Handlers live in
-//! `lib.rs`; in Phase 1.4 each one returns `NotImplemented`.
+//! Instruction account structs, argument types and handlers. `lib.rs`
+//! dispatches to the `*_handler` functions here; instructions of later
+//! phases still return `NotImplemented` there.
 
 pub mod admin;
 pub mod disputes;

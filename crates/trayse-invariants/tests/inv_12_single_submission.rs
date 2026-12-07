@@ -34,7 +34,6 @@ fn football(e: &mut Env) -> RecordRef {
 
 /// Accept: a second submission is rejected, and changes nothing.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_second_submission_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = football(&mut e);
@@ -76,7 +75,6 @@ fn accept_second_submission_rejected() {
 
 /// Accept: two submissions racing in the same slot: exactly one succeeds.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_same_slot_race_exactly_one_succeeds() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = football(&mut e);
@@ -120,7 +118,6 @@ fn accept_same_slot_race_exactly_one_succeeds() {
 
 /// Negative: missing (all-zero) evidence hash.
 #[test]
-#[ignore = "phase 2.1"]
 fn negative_missing_evidence_hash_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = football(&mut e);
@@ -141,7 +138,6 @@ fn negative_missing_evidence_hash_rejected() {
 /// past the template's count, and a protocol-reserved code). The template's
 /// last reason is accepted.
 #[test]
-#[ignore = "phase 2.1"]
 fn negative_void_reason_not_allowed_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = football(&mut e);
@@ -179,7 +175,6 @@ fn negative_void_reason_not_allowed_rejected() {
 
 /// Negative: submission on a Cancelled record and on a Final record.
 #[test]
-#[ignore = "phase 2.1"]
 fn negative_submission_on_cancelled_or_final_record_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let resolver = e.resolver.insecure_clone();

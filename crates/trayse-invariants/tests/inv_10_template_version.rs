@@ -24,7 +24,6 @@ use trayse_resolution::{self as res, ResolutionError as R};
 
 /// Accept: the correct identifier and version succeed.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_correct_template_version_succeeds() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = e.football_record(Pubkey::new_unique());
@@ -49,7 +48,6 @@ fn accept_correct_template_version_succeeds() {
 /// Accept (negative half): any other version of the same template is
 /// rejected, by arguments.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_other_version_of_same_template_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = e.football_record(Pubkey::new_unique());
@@ -69,7 +67,6 @@ fn accept_other_version_of_same_template_rejected() {
 
 /// Accept (negative half): any other template is rejected, by arguments.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_other_template_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = e.football_record(Pubkey::new_unique());

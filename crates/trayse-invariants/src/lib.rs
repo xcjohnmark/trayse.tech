@@ -29,10 +29,11 @@
 //!   with one key, each with the exact error it must return.
 //! * [`idl`]: scans of the committed IDLs for interface-level properties.
 //!
-//! **Status (Phase 1.6).** Both programs are interface-only: every handler
-//! returns `NotImplemented`. Tests that need a handler are `#[ignore]`d with
-//! the phase that implements it; tests that an account constraint alone
-//! already decides run now.
+//! **Status (Phase 2.1).** The Resolution program's core handlers are
+//! implemented; its remaining handlers and every Markets handler return
+//! `NotImplemented`. Tests that need one of those are `#[ignore]`d with the
+//! phase that implements it; tests that an account constraint or an
+//! implemented handler decides run now.
 
 pub mod fixtures;
 pub mod flows;

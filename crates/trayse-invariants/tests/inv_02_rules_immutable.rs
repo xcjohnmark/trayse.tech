@@ -366,7 +366,6 @@ fn accept_tests_cover_every_instruction_of_both_programs() {
 /// market reference is rejected (the record's address is taken: the
 /// System Program refuses to create it again inside Anchor's `init`).
 #[test]
-#[ignore = "phase 2.1"]
 fn negative_second_register_resolution_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;

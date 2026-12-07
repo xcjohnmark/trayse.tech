@@ -38,7 +38,6 @@ use trayse_resolution::{self as res, ResolutionError as R};
 /// **Spec gap:** whether `expire` is allowed exactly at the deadline is not
 /// stated; the test uses one second before and one second after.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_anyone_expires_record_after_resolve_deadline() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;

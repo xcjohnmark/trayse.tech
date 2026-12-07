@@ -116,7 +116,12 @@ pub enum ResolutionError {
     #[msg("Arithmetic overflow")]
     MathOverflow,
 
-    /// Phase 1.4 handler stub. Removed when the handler is implemented.
+    // Added in Phase 2.1 (appended so earlier codes keep their numbers).
+    #[msg("On-chain-verified outcomes are derived by the program, not posted by a resolver")]
+    OnChainVerifiedTemplate,
+
+    /// Handler stub for instructions of later phases (2.2, 3.1, 3.2).
+    /// Removed when the last handler is implemented.
     #[msg("Instruction not implemented yet")]
     NotImplemented,
 }

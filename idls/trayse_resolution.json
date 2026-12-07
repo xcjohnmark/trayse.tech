@@ -2145,6 +2145,11 @@
     },
     {
       "code": 6047,
+      "name": "OnChainVerifiedTemplate",
+      "msg": "On-chain-verified outcomes are derived by the program, not posted by a resolver"
+    },
+    {
+      "code": 6048,
       "name": "NotImplemented",
       "msg": "Instruction not implemented yet"
     }

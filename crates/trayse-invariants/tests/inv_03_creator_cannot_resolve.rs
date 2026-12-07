@@ -23,7 +23,6 @@ use trayse_resolution::{self as res, ResolutionError as R};
 /// their own market is rejected; the same key succeeds on another
 /// creator's market.
 #[test]
-#[ignore = "phase 2.1"]
 fn accept_creator_in_resolver_set_rejected_on_own_market_succeeds_on_another() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let creator = e.h.funded();
@@ -90,7 +89,6 @@ fn accept_creator_in_resolver_set_rejected_on_own_market_seeded() {
 /// Negative: a non-resolver creator is rejected by the resolver-set check
 /// (their Resolver PDA does not exist).
 #[test]
-#[ignore = "phase 2.1"]
 fn negative_non_resolver_creator_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let creator = e.h.funded();

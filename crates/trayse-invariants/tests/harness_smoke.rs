@@ -23,20 +23,15 @@ fn programs_load_with_upgrade_authority_fixture() {
 }
 
 /// With the upgrade authority signing, every `initialize` account
-/// constraint passes and the stub handler runs: `NotImplemented`. This is
-/// what proves the ProgramData fixture is right.
+/// constraint passes and the handler runs: the Resolution program (Phase
+/// 2.1) creates its configuration; the Markets stub returns
+/// `NotImplemented`. This is what proves the ProgramData fixture is right.
+///
+/// The outsider goes first: once the configuration exists, a second
+/// `initialize` fails earlier, in Anchor's `init` (account already in use).
 #[test]
 fn initialize_reaches_the_handler_only_for_the_upgrade_authority() {
     let mut h = harness!();
-    h.init_protocol().expect_res(
-        ResolutionError::NotImplemented,
-        "resolution initialize by upgrade authority",
-    );
-    h.init_app().expect_mkt(
-        MarketsError::NotImplemented,
-        "markets initialize by upgrade authority",
-    );
-
     let outsider = h.funded();
     let params = trayse_invariants::fixtures::protocol_params(&h);
     let ix = res_ix(
@@ -56,6 +51,16 @@ fn initialize_reaches_the_handler_only_for_the_upgrade_authority() {
     h.send(&[ix], &[&outsider]).expect_mkt(
         MarketsError::NotUpgradeAuthority,
         "markets initialize by outsider",
+    );
+    assert!(!h.exists(&pda::res_config()), "outsider created nothing");
+
+    h.init_protocol()
+        .expect_ok("resolution initialize by upgrade authority");
+    let config: trayse_resolution::ProtocolConfig = h.get(&pda::res_config());
+    assert_eq!(config.governance, h.governance.pubkey());
+    h.init_app().expect_mkt(
+        MarketsError::NotImplemented,
+        "markets initialize by upgrade authority",
     );
 }
 

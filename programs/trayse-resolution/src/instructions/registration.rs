@@ -4,6 +4,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::errors::ResolutionError;
+use crate::events::*;
 use crate::state::*;
 
 /// `register_integrator`: create an integrator identity.
@@ -140,4 +141,186 @@ pub struct CancelResolution<'info> {
         has_one = integrator @ ResolutionError::NotIntegratorAuthority,
     )]
     pub resolution: Account<'info, Resolution>,
+}
+
+// ---------------------------------------------------------------------------
+// Handlers (Phase 2.1)
+// ---------------------------------------------------------------------------
+
+/// R23 is a decision gate: while `config.integrator_registration_open` is
+/// false, governance must co-sign (the account constraint already checks
+/// the key whenever it is supplied). While open, a governance signature is
+/// accepted but not needed.
+pub fn register_integrator_handler(ctx: Context<RegisterIntegrator>) -> Result<()> {
+    if !ctx.accounts.config.integrator_registration_open {
+        require!(
+            ctx.accounts.governance.is_some(),
+            ResolutionError::IntegratorRegistrationClosed
+        );
+    }
+    let now = Clock::get()?.unix_timestamp;
+    let authority = ctx.accounts.authority.key();
+    let integrator_key = ctx.accounts.integrator.key();
+    ctx.accounts.integrator.set_inner(Integrator {
+        layout_version: LAYOUT_VERSION,
+        bump: ctx.bumps.integrator,
+        authority,
+        status: IntegratorStatus::Active,
+        registered_at: now,
+    });
+    emit_cpi!(IntegratorRegistered {
+        integrator: integrator_key,
+        authority,
+        registered_at: now,
+    });
+    Ok(())
+}
+
+/// Checks of `register_resolution` against the template and the clock
+/// (spec §11.3, §12.10, §21.2). The template account is the one derived
+/// from `args.template_id` and `args.template_version` (seeds constraint),
+/// so the record's template reference cannot disagree with the account.
+fn validate_registration(
+    template: &Template,
+    args: &RegisterResolutionArgs,
+    registrar_signed: bool,
+    now: i64,
+) -> Result<()> {
+    require!(
+        template.status == TemplateStatus::Active,
+        ResolutionError::TemplateNotActive
+    );
+    if template.registration_mode == RegistrationMode::Approval {
+        // [Proposed] approval = registrar co-signature (Phase 1.4). The
+        // account constraint has already checked the key.
+        require!(registrar_signed, ResolutionError::RegistrarApprovalRequired);
+    }
+    require!(
+        (template.min_outcomes..=template.max_outcomes).contains(&args.outcome_count),
+        ResolutionError::InvalidOutcomeCount
+    );
+    // §21.2: cut-off <= earliest resolution < deadline. **[Proposed]** The
+    // cut-off must also be in the future: a market registered at or after
+    // its own cut-off could never trade or be cancelled.
+    require!(
+        now < args.trading_cutoff
+            && args.trading_cutoff <= args.earliest_resolution
+            && args.earliest_resolution < args.resolve_deadline,
+        ResolutionError::InvalidTiming
+    );
+    require!(
+        args.parameter_commitment != [0u8; HASH_LEN],
+        ResolutionError::ZeroHash
+    );
+    require_keys_neq!(
+        args.declared_creator,
+        Pubkey::default(),
+        ResolutionError::InvalidDeclaredCreator
+    );
+    if template.price_rule == PriceRule::None {
+        require!(
+            args.price == PriceParams::default(),
+            ResolutionError::UnexpectedPriceParams
+        );
+    } else {
+        // §12.10: the feed must be on the template's on-chain allowlist.
+        // `register_template` guarantees `feed_count <= MAX_TEMPLATE_FEEDS`;
+        // `min` keeps the slice in bounds regardless.
+        let count = usize::from(template.feed_count).min(MAX_TEMPLATE_FEEDS);
+        require!(
+            template.feed_allowlist[..count].contains(&args.price.feed_id),
+            ResolutionError::FeedNotAllowlisted
+        );
+    }
+    Ok(())
+}
+
+pub fn register_resolution_handler(
+    ctx: Context<RegisterResolution>,
+    args: RegisterResolutionArgs,
+) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let registrar_signed = ctx.accounts.registrar.is_some();
+    validate_registration(&ctx.accounts.template, &args, registrar_signed, now)?;
+
+    let resolution_key = ctx.accounts.resolution.key();
+    let integrator = ctx.accounts.integrator.key();
+    let template = ctx.accounts.template.key();
+    ctx.accounts.resolution.set_inner(Resolution {
+        layout_version: LAYOUT_VERSION,
+        bump: ctx.bumps.resolution,
+        integrator,
+        market_ref: args.market_ref,
+        template,
+        template_id: args.template_id,
+        template_version: args.template_version,
+        parameter_commitment: args.parameter_commitment,
+        declared_creator: args.declared_creator,
+        outcome_count: args.outcome_count,
+        trading_cutoff: args.trading_cutoff,
+        earliest_resolution: args.earliest_resolution,
+        resolve_deadline: args.resolve_deadline,
+        restricted: args.restricted,
+        price: args.price,
+        registered_at: now,
+        state: ResolutionState::Registered,
+        posted_outcome: 0,
+        posted_void: false,
+        posted_void_reason: VOID_REASON_NONE,
+        evidence_hash: [0u8; HASH_LEN],
+        posted_by: Pubkey::default(),
+        posted_at: 0,
+        dispute_deadline: 0,
+        disputed_at: 0,
+        dispute_count: 0,
+        arbiter_review: false,
+        ruling: RulingKind::None,
+        ruling_reasons_hash: [0u8; HASH_LEN],
+        outcome: 0,
+        void: false,
+        void_reason: VOID_REASON_NONE,
+        final_at: 0,
+    });
+    emit_cpi!(ResolutionRegistered {
+        resolution: resolution_key,
+        integrator,
+        market_ref: args.market_ref,
+        template,
+        template_id: args.template_id,
+        template_version: args.template_version,
+        parameter_commitment: args.parameter_commitment,
+        declared_creator: args.declared_creator,
+        outcome_count: args.outcome_count,
+        trading_cutoff: args.trading_cutoff,
+        earliest_resolution: args.earliest_resolution,
+        resolve_deadline: args.resolve_deadline,
+        restricted: args.restricted,
+        approved_by_registrar: registrar_signed,
+    });
+    Ok(())
+}
+
+/// State Registered and strictly before the trading cut-off (trading is
+/// closed from the cut-off on, INV-5) → Cancelled. A suspended integrator
+/// may still cancel its own registrations.
+pub fn cancel_resolution_handler(ctx: Context<CancelResolution>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let resolution_key = ctx.accounts.resolution.key();
+    let integrator = ctx.accounts.integrator.key();
+    let resolution = &mut ctx.accounts.resolution;
+    require!(
+        resolution.state == ResolutionState::Registered,
+        ResolutionError::InvalidState
+    );
+    require!(
+        now < resolution.trading_cutoff,
+        ResolutionError::TradingCutoffPassed
+    );
+    resolution.state = ResolutionState::Cancelled;
+    emit_cpi!(ResolutionCancelled {
+        resolution: resolution_key,
+        integrator,
+        cancelled_at: now,
+    });
+    Ok(())
 }

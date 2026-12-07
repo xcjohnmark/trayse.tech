@@ -235,8 +235,12 @@ fn negative_wrong_registrar_signer_rejected_seeded() {
 /// co-signature approvals, an approval is the registrar's signature on one
 /// transaction; once its blockhash has expired the runtime refuses it, and
 /// the same registration without the registrar is refused by the program.
+///
+/// Green since Phase 2.1, which implements the co-signature requirement in
+/// `register_resolution` (originally tagged 3.2; if 3.2 replaces
+/// co-signatures with Ed25519 approval messages, this test is rewritten,
+/// `docs/testing/invariants.md` gap 9).
 #[test]
-#[ignore = "phase 3.2"]
 fn negative_expired_approval_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let (integ, rec) = approval_record(&mut e);
@@ -262,8 +266,9 @@ fn negative_expired_approval_rejected() {
 /// registrar's signature covers the payload it approved; the same
 /// signature on a changed payload fails signature verification, and the
 /// changed payload alone is refused by the program.
+///
+/// Green since Phase 2.1 (see `negative_expired_approval_rejected`).
 #[test]
-#[ignore = "phase 3.2"]
 fn negative_mismatched_approval_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let (integ, rec) = approval_record(&mut e);
