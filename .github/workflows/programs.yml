@@ -61,7 +61,7 @@ jobs:
       - name: Build programs
         run: anchor build --ignore-keys
 
-      - name: Format and lint (after build: tests embed the built .so files)
+      - name: "Format and lint (after build: tests embed the built .so files)"
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets -- -D warnings

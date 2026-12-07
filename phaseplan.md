@@ -181,13 +181,13 @@ Trayse is both infrastructure that companies integrate and an application people
   - correct and incorrect uses
 
   Optimised SVG and PNG exports go in `brand/logo/`. *Check:* exports render crisply at every listed size. *(6 Dec 2026: exports and `brand/tools/build_logo.py` done; clear space, minimum sizes, versions and misuse are on the Logo board and in `guidelines.md` §3. Construction grid and a crispness check at every size remain.)*
-- [~] D.3.4 Colour system:
+- [x] D.3.4 Colour system:
   - **Neutrals.** A 12-step neutral scale, slightly green-tinted, from white to ink `#0A0D0C`.
   - **Brand colour.** Trayse Green `#25C98F`, in Kalshi's family by the founder's choice (D33), with an 11-step scale. Green text uses green-700 `#0A7D57`.
   - **Semantic colours.** Success, warning, danger, info.
   - **Outcome colours.** Yes and No, plus an eight-colour palette for multi-outcome markets. They must stay distinguishable under protanopia, deuteranopia and tritanopia, and are always paired with a label or symbol, never colour alone.
 
-  *Check:* a script produces a contrast table for every text-on-background pair in both themes, with every pair passing (4.5:1 for text, 3:1 for large text and interface parts); the `dataviz` palette validator passes; the founder approves (gate **B3**). *(6 Dec 2026: the outcome palette was replaced and the `dataviz` validator passes in both themes, on adjacent pairs and on all pairs among the first three outcomes. Tritanopia is reported but not gated by the validator: its worst neighbouring pair is 6.1 light and 5.9 dark, below the target of 8, so outcome labels stay mandatory. The contrast script passes. Awaiting B3.)*
+  *Check:* a script produces a contrast table for every text-on-background pair in both themes, with every pair passing (4.5:1 for text, 3:1 for large text and interface parts); the `dataviz` palette validator passes; the founder approves (gate **B3**). *(6 Dec 2026: the outcome palette was replaced and the `dataviz` validator passes in both themes, on adjacent pairs and on all pairs among the first three outcomes. Tritanopia is reported but not gated by the validator: its worst neighbouring pair is 6.1 light and 5.9 dark, below the target of 8, so outcome labels stay mandatory. The contrast script passes. Approved by the founder at B3 on 7 Dec 2026, recorded as D34.)*
 - [~] D.3.5 Typography: four roles (display, interface text, monospace for numbers, hashes and labels, and a pixel face for brand accents; chosen 6 Dec 2026: Outfit, Geist, Geist Mono, Geist Pixel, files in `brand/fonts/`). Every family must have an open licence (OFL or similar). The work also covers:
   - a fluid type scale
   - weights and tracking
@@ -499,7 +499,7 @@ One market type all the way through: a **public crypto-price market**, created b
 
 #### Phase 2.6: Design readiness for the first path
 *Spec: §19. The design work itself is in Stage D. This phase is the checkpoint that it is ready for 2.7. Parallel with 2.1–2.5.*
-- [ ] 2.6.1 Brand gates B1–B3 passed (direction, logo, colours). *Check:* recorded in §31 of the specification.
+- [x] 2.6.1 Brand gates B1–B3 passed (direction, logo, colours). *Check:* recorded in §31 of the specification. *(B1 and B2 in D33, 6 Dec 2026; B3 in D34, 7 Dec 2026.)*
 - [ ] 2.6.2 D.4 complete: the tokens, the base components and every Trayse component used on the first path are in the `/design` gallery.
 - [ ] 2.6.3 D.6.1 (batch 1 screens) signed off at gate B5.
 - [ ] 2.6.4 D.9.2 microcopy is written for every batch 1 state.
@@ -747,7 +747,7 @@ These remain part of the product. Each depends on launch or on a decision not ye
 
 ## 5. Decision gates
 
-Only D1–D33 are approved. Where the build needs an item that is not approved, it follows the specification's recommendation, keeps it changeable (configuration, a flag, or a new template version), and asks the founder before the listed phase exits.
+Only D1–D34 are approved. Where the build needs an item that is not approved, it follows the specification's recommendation, keeps it changeable (configuration, a flag, or a new template version), and asks the founder before the listed phase exits.
 
 | Gate | Item | Default the build follows | Affects phases |
 |---|---|---|---|
@@ -779,6 +779,7 @@ Newest first. One entry per finished phase (or significant event): the date, the
 
 | Date | Phase | Commit | Evidence |
 |---|---|---|---|
+| 2026-12-07 | D.3.4 done (gate B3); 2.6.1 | (uncommitted) | The founder approved the colour system at B3, including the validated outcome palette. Recorded as D34 in §31.1 of the specification. B1–B3 are now all recorded in §31 (D33, D34). |
 | 2026-12-06 | Stage 1 interfaces and core libraries: 1.1, 1.2, 1.3, 1.4, 1.5 (G1–G5, G7; G8 pending) | (uncommitted) | **1.1** `trayse-commit`: RFC 8785 canonical JSON, SHA-256 content hashes, domain-tagged salted commitments; WASM, native Rust and an independent JS reference agree on 1,010,586 checks. **1.2** `trayse-lmsr`: Q64.64 LMSR with directed rounding; 0 wrong-side results over 521,664 reference points, 29,581 reference trades with 0 violations, WASM and SBF identical to native; worst case 40,569 CU (8-outcome buy), U3 answered in §30.1. **1.3** five templates and the source declaration under `templates/`, schema checks 45/45, hashes in `templates/hashes.json` checked in CI (`.github/workflows/templates.yml`), renderer identical in WASM and native on 206 checks. **1.4** Resolution program interface: 17 instructions (16 of §21.2 plus `settle_bond`), 48 errors, 16 events, IDL in `idls/`. **1.5** Markets program interface: 22 instructions (21 of §21.4 plus `register_integrator`), calls the Resolution program via `declare_program!`, IDL in `idls/`. G5 reviews fixed 2 important findings (number precision causing commitment collisions in 1.1; the price band blocking sells in 1.2) and 15 minor ones across the five phases; one (void rounding dust, INV-16) is left for Stage 2. Workspace gate in WSL: `anchor build` exit 0, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -D warnings` and `cargo test --workspace` all pass. Spec gaps recorded in `templates/REVIEW.md` and `docs/protocol/accounts.md`. |
 | 2026-12-06 | D.3.4 outcome palette validated | (uncommitted) | The old eight-colour outcome palette failed the `dataviz` validator (blue and violet indistinguishable, amber too light, grey too dull). It was replaced with green, blue, magenta, amber, violet, cyan, lime and indigo, with dark-theme steps. The validator passes in both themes: neighbouring slots at least 13.4 colour-blind and 22.8 normal-vision light, and 11.6 and 20.4 dark (target 8, floor 15). The first three slots also pass on all pairs. Tokens, guidelines §4 and the canvas Colour board updated. |
 | 2026-12-06 | Brand identity v1: D.3.1, D.3.2, D.3.8 done; D.2, D.3.3–D.3.5, D.3.7, D.3.9, D.3.10 in progress | (uncommitted) | Three directions (Ink, Seal, Tally) and two logo rounds were presented and then replaced by the founder's own direction: clean, like Base, Kalshi and Polymarket, in Kalshi-style green (D33). The earlier strategy, directions and logo work was removed. Built: Trayse Green `#25C98F` palette and tokens (`brand/tokens/trayse.css`); the TRAYSE wordmark in Outfit Black, outlined with kerning, with block versions, icons and favicons (`brand/logo/`, `brand/tools/build_logo.py`); Outfit, Geist, Geist Mono and Geist Pixel in `brand/fonts/`. Satoshi excluded (its licence forbids repository redistribution), New Black excluded (paid). `brand/tools/check_contrast.py` passes every pair, with the two logo uses exempt at 2.14:1. Seven boards on the private design canvas, including two sample screens. Guidelines in `docs/design/brand/guidelines.md`. Remaining: the `dataviz` colour-blind check of the outcome palette, construction grid, favicon check in browsers and a wallet, founder approval at B3 and B4. |
