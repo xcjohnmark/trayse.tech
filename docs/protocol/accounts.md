@@ -899,6 +899,77 @@ the spec's instruction table needs but does not list.
 11. The integrator's address is derived at `initialize` and stored; later
     instructions check `address == config.integrator` instead of re-deriving.
 
+## Phase 2.3 implementation: Markets program core
+
+Implemented: `initialize`, `set_config`, `set_pause`, `register_integrator`,
+`grant_creator`, `revoke_creator`, `create_market`, `fund_market`, `buy`,
+`sell`, `settle_market`, `redeem`, `claim_refund`, `withdraw_liquidity`,
+`claim_fees` and `cancel_market`, each following the handler contract in its
+account struct's doc comment. Shared logic is in
+`programs/trayse-markets/src/logic.rs`. Still `NotImplemented` (Phase 4.3):
+`create_channel`, `approve_member`, `remove_member`, `leave_channel`,
+`approve_trader`, `revoke_trader`. The `buy` access check already reads
+approvals and memberships, so those instructions only have to write them.
+
+Every state change emits its event with `emit_cpi!`. Vault payments are
+`transfer_checked` signed by the `Market` PDA; `cancel_market` has no mint
+account, so it uses classic SPL Token `transfer` (the vault's mint is the
+collateral mint by construction).
+
+Compute units (LiteSVM 0.15, `crates/trayse-invariants/tests/markets_core.rs`):
+
+| Instruction | 2 outcomes | 8 outcomes |
+|---|---|---|
+| `buy` (first, creates the position) | 48,651 | 68,150 |
+| `buy` | 47,043 | 66,615 |
+| `sell` | 37,046 | 58,809 |
+
+### Proposed choices made in this phase
+
+1. **LMSR error mapping.** `TradeTooSmall` (the net amount buys no whole
+   share) becomes `TradeBelowMinimum`; `Overflow` becomes `MathOverflow`;
+   every internal consistency failure (`SolvencyCheckFailed`,
+   `ChargeCheckFailed`, `ReserveMismatch`, `InvalidLiquidity`,
+   `InvalidPriceBounds`) becomes `SolvencyCheckFailed`. The test model in
+   `crates/trayse-invariants/src/sim.rs` uses the same mapping.
+2. **Maximum funding.** `fund_market` rejects an amount above
+   `funding_for_liquidity(MAX_LIQUIDITY, n)` with the new error
+   `FundingAboveMaximum` (6042; `NotImplemented` is now 6043). Above it the
+   LMSR clamps `b` and the excess would never reach the reserve or the
+   creator. The specification sets no maximum (§16.3).
+3. **`revoke_creator` on a revoked creator** fails with `CreatorNotActive`
+   instead of succeeding silently.
+4. **Unfunded markets** settle from their record like any other: a void
+   record gives SettledVoided with an empty pool; an outcome gives
+   SettledResolved with nothing to pay. Neither has a vault, so
+   `withdraw_liquidity` and `claim_fees` have nothing to move.
+5. **`cancel_market`** returns the vault balance minus `accrued_fees`
+   (rounding dust included) and sets `creator_leftover = 0`; the fees stay for
+   `claim_fees`. It does not set `settled_at`.
+6. **`redeem` and `claim_refund`** close the whole position (`claimed`) and
+   add `received − Σ cost basis` to `realised_result`; share and cost-basis
+   figures stay as a record.
+7. **Fee split.** Creator part `floor(fees × share / 10_000)`, application
+   part the remainder, so the two always add up to `accrued_fees`.
+
+### Open points
+
+1. **Rounding dust.** `creator_leftover` is `reserve − q[w]` (resolved) or
+   `pool − total cost basis` (void), as the handler contracts say. The
+   surplus that rounding leaves in the vault outside the reserve (the LMSR
+   `Quote::dust`, a few base units per trade) is not paid to anyone. The
+   `trayse-lmsr` documentation calls it "the creator's at the end". A
+   sweep after every claim, or folding it into the leftover, needs a
+   decision.
+2. **INV-11 wording.** §27 says "the amount credited to reserve is at least
+   the exact cost". The stored reserve is `ceil(C_up(q))` after every trade,
+   so the reserve *increase* of one trade can be a few base units below
+   `C(q') − C(q)` when the previous reserve was already rounded up. What
+   holds, and what the tests now check, is that the trader's net charge
+   (all of which enters the vault) is at least the exact cost, and the
+   reserve after every trade is at least `C(q')`. **[Proposed]** reading;
+   it needs founder confirmation.
+
 ## Interface review (exit gate, Phase 1.5)
 
 | §21.4 instruction | Present | Notes |

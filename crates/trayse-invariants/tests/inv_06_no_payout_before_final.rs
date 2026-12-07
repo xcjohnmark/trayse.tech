@@ -96,7 +96,6 @@ fn accept_withdraw_and_claim_fees_fail_before_final_seeded() {
 
 /// `redeem` fails in states Registered, OutcomePosted and Disputed.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_redeem_fails_before_final() {
     let mut e = Env::seeded(harness!());
     let (mr, holder, hta) = seeded_with_holder(&mut e);
@@ -112,7 +111,6 @@ fn accept_redeem_fails_before_final() {
 
 /// `claim_refund` fails in states Registered, OutcomePosted and Disputed.
 #[test]
-#[ignore = "phase 3.1"]
 fn accept_claim_refund_fails_before_final() {
     let mut e = Env::seeded(harness!());
     let (mr, holder, hta) = seeded_with_holder(&mut e);
@@ -179,7 +177,6 @@ fn accept_all_four_fail_before_final_real() {
 /// After Final: `redeem` pays, then `withdraw_liquidity` and both
 /// `claim_fees` shares pay.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_redeem_withdraw_and_claim_fees_succeed_after_final() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;
@@ -223,7 +220,6 @@ fn accept_redeem_withdraw_and_claim_fees_succeed_after_final() {
 
 /// `withdraw_liquidity` succeeds on a cancelled market (no Final record).
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_withdraw_succeeds_on_cancelled_market() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;
@@ -241,7 +237,6 @@ fn accept_withdraw_succeeds_on_cancelled_market() {
 
 /// `claim_refund` succeeds after the record is Final as void.
 #[test]
-#[ignore = "phase 3.1"]
 fn accept_claim_refund_succeeds_after_final_void() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;
@@ -380,7 +375,6 @@ fn adversarial_final_record_of_other_market_rejected_seeded() {
 /// The look-alike case on real accounts (a market made by `create_market`
 /// with a real position).
 #[test]
-#[ignore = "phase 2.3"]
 fn adversarial_look_alike_final_record_rejected_real() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;

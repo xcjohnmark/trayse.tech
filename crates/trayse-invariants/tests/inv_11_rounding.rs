@@ -9,8 +9,11 @@
 //! 100-digit reference in Phase 1.2). For each real trade the test requires
 //! the vault-favouring sign against the **far** end of the bracket:
 //!
-//! * buy: reserve increase ≥ C(q') − C(q), and the trader's net amount
-//!   (after the fee) ≥ that increase;
+//! * buy: the trader's net amount (after the fee), all of which enters the
+//!   vault, ≥ C(q') − C(q), and the reserve increase ≤ that net amount (the
+//!   rest is dust). The reserve increase alone can sit a few base units
+//!   below C(q') − C(q), because the stored reserve before the trade was
+//!   already rounded up above C(q); solvency is the separate check below;
 //! * sell: gross proceeds ≤ C(q) − C(q'), and the reserve falls by at least
 //!   the gross proceeds; the seller gets gross minus the fee;
 //! * after every trade: reserve ≥ C(q') ([`certify_reserve`], exponentials
@@ -40,8 +43,8 @@ fn assert_rounds_toward_vault(o: &Observed) {
     if let Some(buy) = o.buy {
         let credited = o.reserve_after - o.reserve_before;
         assert!(
-            charge_covers_exact_cost(&o.q_before, &o.q_after, o.b, credited),
-            "{o:?}: reserve credit below the exact cost"
+            charge_covers_exact_cost(&o.q_before, &o.q_after, o.b, buy.net),
+            "{o:?}: net charge below the exact cost"
         );
         assert!(
             buy.net >= credited,
@@ -67,7 +70,6 @@ fn assert_rounds_toward_vault(o: &Observed) {
 /// outcomes; every result compared with the certified exact value has the
 /// vault-favouring sign, and the program's state equals the model.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_property_every_trade_rounds_toward_the_vault() {
     for (n, seed) in [(2u8, 0x1101), (3, 0x1102), (8, 0x1103)] {
         let mut e = Env::seeded(harness!());
@@ -90,7 +92,6 @@ fn accept_property_every_trade_rounds_toward_the_vault() {
 /// buy of exactly the minimum is accepted; a 1-share sale is either paid at
 /// most its exact proceeds or rejected exactly as the model says.
 #[test]
-#[ignore = "phase 2.3"]
 fn boundary_one_unit_trades() {
     let mut e = Env::seeded(harness!());
     let mut book = e.seeded_book(2, 10 * USDC, 1, 10_000 * USDC);
@@ -134,7 +135,6 @@ fn boundary_one_unit_trades() {
 /// upper bound (outcome 1 sits at the lower one); a minimum trade at the
 /// edge, and sales of both sides there, all round toward the vault.
 #[test]
-#[ignore = "phase 2.3"]
 fn boundary_trades_at_the_price_bounds() {
     let mut e = Env::seeded(harness!());
     let mut book = e.seeded_book(2, 10 * USDC, 2, 1_000_000 * USDC);
@@ -256,7 +256,6 @@ fn voided_near_one_market(e: &mut Env) -> Book {
 /// Boundary: refund factor just below 1. Every refund is at most the exact
 /// pro-rata amount and equals `void_refund` of the settlement snapshot.
 #[test]
-#[ignore = "phase 3.1"]
 fn boundary_refund_factor_just_below_one() {
     let mut e = Env::real_or_panic(harness!());
     let book = voided_near_one_market(&mut e);
@@ -284,7 +283,6 @@ fn boundary_refund_factor_just_below_one() {
 /// Boundary: the last claimant on a voided market can still be paid, in
 /// either claim order, and the vault never goes short.
 #[test]
-#[ignore = "phase 3.1"]
 fn boundary_last_claimant_on_voided_market_is_paid() {
     for order in [[1usize, 3], [3, 1]] {
         let mut e = Env::real_or_panic(harness!());

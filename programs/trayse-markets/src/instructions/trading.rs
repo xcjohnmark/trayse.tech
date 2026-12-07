@@ -5,6 +5,8 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 
 use crate::constants::*;
 use crate::errors::MarketsError;
+use crate::events::*;
+use crate::logic::*;
 use crate::state::*;
 
 /// Arguments of `buy`.
@@ -177,4 +179,201 @@ pub struct Sell<'info> {
     pub vault: Account<'info, TokenAccount>,
 
     pub token_program: Program<'info, Token>,
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+/// Access check of `buy` (spec §21.5), first route that holds.
+fn may_buy(ctx: &Context<Buy>) -> bool {
+    let market = &ctx.accounts.market;
+    let trader = ctx.accounts.trader.key();
+    market.visibility == Visibility::Public
+        || trader == market.creator
+        || ctx
+            .accounts
+            .market_access
+            .as_ref()
+            .is_some_and(|a| a.status == AccessStatus::Approved)
+        || (market.channel != Pubkey::default()
+            && ctx
+                .accounts
+                .channel_member
+                .as_ref()
+                .is_some_and(|m| m.status == MemberStatus::Approved))
+}
+
+pub fn buy_handler(ctx: Context<Buy>, args: BuyArgs) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    // 1. Cut-off.
+    require!(
+        now < ctx.accounts.market.trading_cutoff,
+        MarketsError::TradingCutoffPassed
+    );
+    // 2. Access.
+    require!(may_buy(&ctx), MarketsError::AccessDenied);
+    // 3. Minimum size.
+    require!(
+        args.amount >= ctx.accounts.config.min_trade,
+        MarketsError::TradeBelowMinimum
+    );
+    // 4. Fee and quote.
+    let market = &ctx.accounts.market;
+    let n = market.outcome_count as usize;
+    let outcome = args.outcome as usize;
+    let fee = fee(args.amount, market.fee_rate_bps)?;
+    let net = args
+        .amount
+        .checked_sub(fee)
+        .ok_or(MarketsError::MathOverflow)?;
+    let quote = trayse_lmsr::quote_buy(
+        &market.q[..n],
+        market.b,
+        market.reserve,
+        outcome,
+        net,
+        &bounds(market),
+    )
+    .map_err(lmsr_error)?;
+    require!(
+        quote.shares >= args.min_shares,
+        MarketsError::SlippageExceeded
+    );
+
+    // 5. Transfer, then state.
+    pay_into_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.trader_token_account,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.vault,
+        &ctx.accounts.trader,
+        args.amount,
+    )?;
+
+    let market_key = ctx.accounts.market.key();
+    let market = &mut ctx.accounts.market;
+    market.q[outcome] = market.q[outcome]
+        .checked_add(quote.shares)
+        .ok_or(MarketsError::MathOverflow)?;
+    market.reserve = quote.new_reserve;
+    market.accrued_fees = market
+        .accrued_fees
+        .checked_add(fee)
+        .ok_or(MarketsError::MathOverflow)?;
+    market.total_cost_basis = market
+        .total_cost_basis
+        .checked_add(args.amount)
+        .ok_or(MarketsError::MathOverflow)?;
+    assert_solvent(market)?;
+    let (q, reserve) = (market.q, market.reserve);
+
+    let trader = ctx.accounts.trader.key();
+    let position = &mut ctx.accounts.position;
+    if position.layout_version == 0 {
+        position.layout_version = LAYOUT_VERSION;
+        position.bump = ctx.bumps.position;
+        position.market = market_key;
+        position.owner = trader;
+        position.created_at = now;
+    }
+    position.shares[outcome] = position.shares[outcome]
+        .checked_add(quote.shares)
+        .ok_or(MarketsError::MathOverflow)?;
+    position.cost_basis[outcome] = position.cost_basis[outcome]
+        .checked_add(args.amount)
+        .ok_or(MarketsError::MathOverflow)?;
+    position.updated_at = now;
+
+    emit_cpi!(Bought {
+        market: market_key,
+        position: position.key(),
+        trader,
+        outcome: args.outcome,
+        amount: args.amount,
+        fee,
+        shares: quote.shares,
+        q,
+        reserve,
+        traded_at: now,
+    });
+    Ok(())
+}
+
+pub fn sell_handler(ctx: Context<Sell>, args: SellArgs) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now < ctx.accounts.market.trading_cutoff,
+        MarketsError::TradingCutoffPassed
+    );
+    let outcome = args.outcome as usize;
+    let held = ctx.accounts.position.shares[outcome];
+    require!(args.shares <= held, MarketsError::InsufficientShares);
+
+    let market = &ctx.accounts.market;
+    let n = market.outcome_count as usize;
+    let quote = trayse_lmsr::quote_sell(
+        &market.q[..n],
+        market.b,
+        market.reserve,
+        outcome,
+        args.shares,
+    )
+    .map_err(lmsr_error)?;
+    let gross = quote.amount;
+    let fee = fee(gross, market.fee_rate_bps)?;
+    let proceeds = gross.checked_sub(fee).ok_or(MarketsError::MathOverflow)?;
+    require!(
+        proceeds >= args.min_proceeds,
+        MarketsError::SlippageExceeded
+    );
+    let (new_basis, removed) =
+        trayse_lmsr::basis_after_sale(ctx.accounts.position.cost_basis[outcome], held, args.shares)
+            .ok_or(MarketsError::MathOverflow)?;
+
+    let market = &mut ctx.accounts.market;
+    market.q[outcome] = market.q[outcome]
+        .checked_sub(args.shares)
+        .ok_or(MarketsError::MathOverflow)?;
+    market.reserve = quote.new_reserve;
+    market.accrued_fees = market
+        .accrued_fees
+        .checked_add(fee)
+        .ok_or(MarketsError::MathOverflow)?;
+    market.total_cost_basis = market
+        .total_cost_basis
+        .checked_sub(removed)
+        .ok_or(MarketsError::MathOverflow)?;
+    assert_solvent(market)?;
+    let (q, reserve) = (market.q, market.reserve);
+
+    let position = &mut ctx.accounts.position;
+    position.shares[outcome] = held - args.shares;
+    position.cost_basis[outcome] = new_basis;
+    position.realised_result = realised(position.realised_result, proceeds, removed)?;
+    position.updated_at = now;
+
+    pay_from_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.vault,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.trader_token_account,
+        &ctx.accounts.market,
+        proceeds,
+    )?;
+
+    emit_cpi!(Sold {
+        market: ctx.accounts.market.key(),
+        position: ctx.accounts.position.key(),
+        trader: ctx.accounts.trader.key(),
+        outcome: args.outcome,
+        shares: args.shares,
+        proceeds,
+        fee,
+        basis_removed: removed,
+        q,
+        reserve,
+        traded_at: now,
+    });
+    Ok(())
 }

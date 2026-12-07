@@ -17,7 +17,6 @@ use trayse_markets::MarketsError as M;
 /// Accept: a trade one second before the cut-off succeeds; at the
 /// cut-off, and after it, `buy` and `sell` fail and change nothing.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_trade_one_second_before_cutoff_succeeds_at_cutoff_fails() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;

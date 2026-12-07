@@ -6,6 +6,8 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 
 use crate::constants::*;
 use crate::errors::MarketsError;
+use crate::events::*;
+use crate::logic::*;
 use crate::state::*;
 use crate::trayse_resolution::{self as resolution, program::TrayseResolution};
 
@@ -419,4 +421,190 @@ impl<'info> CancelMarket<'info> {
             signer_seeds,
         ))
     }
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+pub fn create_market_handler(ctx: Context<CreateMarket>, args: CreateMarketArgs) -> Result<()> {
+    require!(
+        (MIN_OUTCOMES..=MAX_OUTCOMES).contains(&args.outcome_count),
+        MarketsError::InvalidOutcomeCount
+    );
+    require!(
+        args.question_commitment != [0; HASH_LEN] && args.parameter_commitment != [0; HASH_LEN],
+        MarketsError::ZeroCommitment
+    );
+    ctx.accounts.register_resolution_cpi(&args)?;
+
+    let now = Clock::get()?.unix_timestamp;
+    let channel = ctx
+        .accounts
+        .channel
+        .as_ref()
+        .map(|c| c.key())
+        .unwrap_or_default();
+    let creator_key = ctx.accounts.creator.key();
+    let market_number = ctx.accounts.creator_account.market_count;
+    let resolution_key = ctx.accounts.resolution.key();
+    let config = &ctx.accounts.config;
+    let (fee_rate_bps, creator_fee_share_bps, price_min_ppm, price_max_ppm) = (
+        config.fee_rate_bps,
+        config.creator_fee_share_bps,
+        config.price_min_ppm,
+        config.price_max_ppm,
+    );
+
+    let market = &mut ctx.accounts.market;
+    market.layout_version = LAYOUT_VERSION;
+    market.bump = ctx.bumps.market;
+    market.vault_bump = 0;
+    market.creator = creator_key;
+    market.market_number = market_number;
+    market.visibility = args.visibility;
+    market.channel = channel;
+    market.resolution = resolution_key;
+    market.question_commitment = args.question_commitment;
+    market.rule_commitment = args.rule_commitment;
+    market.outcome_count = args.outcome_count;
+    market.trading_cutoff = args.trading_cutoff;
+    market.fee_rate_bps = fee_rate_bps;
+    market.creator_fee_share_bps = creator_fee_share_bps;
+    market.price_min_ppm = price_min_ppm;
+    market.price_max_ppm = price_max_ppm;
+    market.phase = MarketPhase::Unfunded;
+    market.b = 0;
+    market.q = [0; OUTCOME_SLOTS];
+    market.reserve = 0;
+    market.accrued_fees = 0;
+    market.total_cost_basis = 0;
+    market.funding = 0;
+    market.winning_outcome = NO_OUTCOME;
+    market.void_reason = 0;
+    market.refund_pool = 0;
+    market.void_total_cost_basis = 0;
+    market.refund_factor_ppm = 0;
+    market.creator_leftover = 0;
+    market.creator_withdrawn = false;
+    market.creator_fees_claimed = false;
+    market.app_fees_claimed = false;
+    market.created_at = now;
+    market.funded_at = 0;
+    market.settled_at = 0;
+
+    let creator_account = &mut ctx.accounts.creator_account;
+    creator_account.market_count = market_number
+        .checked_add(1)
+        .ok_or(MarketsError::MathOverflow)?;
+
+    let market = &ctx.accounts.market;
+    emit_cpi!(MarketCreated {
+        market: market.key(),
+        creator: market.creator,
+        market_number,
+        visibility: market.visibility,
+        channel: market.channel,
+        resolution: market.resolution,
+        question_commitment: market.question_commitment,
+        rule_commitment: market.rule_commitment,
+        outcome_count: market.outcome_count,
+        trading_cutoff: market.trading_cutoff,
+        fee_rate_bps: market.fee_rate_bps,
+        creator_fee_share_bps: market.creator_fee_share_bps,
+        price_min_ppm: market.price_min_ppm,
+        price_max_ppm: market.price_max_ppm,
+        created_at: now,
+    });
+    Ok(())
+}
+
+pub fn fund_market_handler(ctx: Context<FundMarket>, amount: u64) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        amount >= ctx.accounts.config.min_funding,
+        MarketsError::FundingBelowMinimum
+    );
+    require!(
+        now < ctx.accounts.market.trading_cutoff,
+        MarketsError::TradingCutoffPassed
+    );
+    let n = ctx.accounts.market.outcome_count as usize;
+    // Above this the LMSR clamps `b`, and the excess would never enter the
+    // reserve or the creator's leftover: reject it instead.
+    let max =
+        trayse_lmsr::funding_for_liquidity(trayse_lmsr::MAX_LIQUIDITY, n).map_err(lmsr_error)?;
+    require!(amount <= max, MarketsError::FundingAboveMaximum);
+    let b = trayse_lmsr::liquidity_for_funding(amount, n).map_err(lmsr_error)?;
+    let reserve = trayse_lmsr::reserve(&ctx.accounts.market.q[..n], b).map_err(lmsr_error)?;
+    require!(reserve <= amount, MarketsError::SolvencyCheckFailed);
+
+    pay_into_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.creator_token_account,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.vault,
+        &ctx.accounts.creator,
+        amount,
+    )?;
+
+    let market = &mut ctx.accounts.market;
+    market.vault_bump = ctx.bumps.vault;
+    market.b = b;
+    market.reserve = reserve;
+    market.funding = amount;
+    market.phase = MarketPhase::Open;
+    market.funded_at = now;
+    emit_cpi!(MarketFunded {
+        market: market.key(),
+        vault: ctx.accounts.vault.key(),
+        funding: amount,
+        b,
+        reserve,
+        funded_at: now,
+    });
+    Ok(())
+}
+
+pub fn cancel_market_handler(ctx: Context<CancelMarket>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    ctx.accounts.cancel_resolution_cpi()?;
+
+    let mut returned = 0;
+    if ctx.accounts.market.phase == MarketPhase::Open {
+        let (Some(vault), Some(to)) = (
+            ctx.accounts.vault.as_ref(),
+            ctx.accounts.creator_token_account.as_ref(),
+        ) else {
+            return err!(MarketsError::VaultRequired);
+        };
+        require_keys_eq!(
+            vault.mint,
+            ctx.accounts.config.collateral_mint,
+            MarketsError::InvalidCollateralMint
+        );
+        // Fees from trades sold back to zero stay for `claim_fees`.
+        returned = vault
+            .amount
+            .checked_sub(ctx.accounts.market.accrued_fees)
+            .ok_or(MarketsError::SolvencyCheckFailed)?;
+        pay_from_vault_unchecked_mint(
+            &ctx.accounts.token_program,
+            vault,
+            to,
+            &ctx.accounts.market,
+            returned,
+        )?;
+    }
+
+    let market = &mut ctx.accounts.market;
+    market.phase = MarketPhase::Cancelled;
+    market.creator_leftover = 0;
+    emit_cpi!(MarketCancelled {
+        market: market.key(),
+        resolution: market.resolution,
+        returned,
+        cancelled_at: now,
+    });
+    Ok(())
 }

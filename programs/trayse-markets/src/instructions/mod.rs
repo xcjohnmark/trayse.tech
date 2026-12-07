@@ -1,10 +1,11 @@
-//! Instruction account structs and argument types. Handlers live in
-//! `lib.rs`; in Phase 1.5 each one returns `NotImplemented`.
+//! Instruction account structs, argument types and handlers (`*_handler`,
+//! dispatched from `lib.rs`). Channel and private-market approval handlers
+//! are not written yet (Phase 4.3); their `lib.rs` entries return
+//! `NotImplemented`.
 //!
 //! The `*_cpi` methods on `RegisterIntegrator`, `CreateMarket` and
 //! `CancelMarket` are the Resolution program calls, wired through
-//! `declare_program!(trayse_resolution)`. They compile against the committed
-//! IDL now; handlers call them from Stage 2.
+//! `declare_program!(trayse_resolution)`.
 
 pub mod admin;
 pub mod channels;

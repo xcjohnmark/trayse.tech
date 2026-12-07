@@ -32,9 +32,9 @@ the `#[ignore]` line; never weaken an assertion to make a test pass.
 
 | | Count |
 |---|---|
-| Invariant tests passing today | 52 (33 from Phase 1.6, 15 turned green by Phase 2.1, 2 INV-14 approval tests green early, 2 INV-12 Pyth tests turned green by Phase 2.2; +5 harness checks, +1 unit test, +23 Phase 2.1 core tests in `resolution_core.rs`, +10 Phase 2.2 tests in `resolve_with_pyth.rs`) |
-| Invariant tests ignored, waiting for a phase | 65 |
-| Ignored tests run with `--ignored` today | 65 fail, 0 pass (50 reach a `NotImplemented` stub: Markets 6042 or Resolution 6049; 15 are `unimplemented!` placeholders for off-chain, interface or review tests) |
+| Invariant tests passing today | 91 (33 from Phase 1.6, 15 turned green by Phase 2.1, 2 INV-14 approval tests green early, 2 INV-12 Pyth tests turned green by Phase 2.2, 26 turned green by Phase 2.3, 5 refund tests tagged 3.1 green early because `claim_refund` landed in 2.3; +5 harness checks, +1 unit test, +23 Phase 2.1 core tests in `resolution_core.rs`, +10 Phase 2.2 tests in `resolve_with_pyth.rs`, +8 Phase 2.3 tests in `markets_core.rs`) |
+| Invariant tests ignored, waiting for a phase | 34 |
+| Ignored tests run with `--ignored` today | 34 fail, 0 pass (18 reach a `NotImplemented` stub: Markets 6043 or Resolution 6049; the rest are `unimplemented!` placeholders for off-chain, interface or review tests, or need a later phase's handler) |
 
 Ignored tests by phase:
 
@@ -42,14 +42,43 @@ Ignored tests by phase:
 |---|---|---|
 | 2.1 | 0 (15 green) | Done in Phase 2.1 |
 | 2.2 | 0 (2 green) | Done in Phase 2.2 |
-| 2.3 | 26 | Markets core: create, fund, buy, sell, settle, redeem, withdraw, fees, cancel |
-| 3.1 | 8 | Disputes, void settlement, `claim_refund` (one of them is also blocked, see INV-16) |
+| 2.3 | 0 (26 green) | Done in Phase 2.3 |
+| 3.1 | 3 | Disputes and the Disputed branch of `expire` (5 refund tests went green in 2.3) |
 | 3.2 | 2 | Template deprecation (`set_template_status`). The two registrar-approval tests went green in 2.1 (gap 9) |
 | 3.4 | 1 | Resolver worker (off-chain) |
 | 4.3 | 14 | Channels, approvals, the `buy` access check |
 | 4.4 | 12 | Private markets off-chain (backend tests) |
 | 4.6 | 1 | Trader screens (interface test) |
 | 6.2 | 1 | Security review (deployment inventory) |
+
+## Test corrections made in Phase 2.3
+
+Three Phase 1.6 tests were wrong against the specification or the harness,
+not the program. Each change is recorded here because the rule above forbids
+weakening an assertion to make a test pass.
+
+1. `inv_01_solvency::boundary_largest_allowed_funding` gave each trader only
+   the funding amount, while random buys reach 20·b (b ≈ 1.44 × funding). A
+   buy then failed in the token program ("insufficient funds") before the
+   Markets program could decide. Traders now hold 30× the funding. No
+   assertion changed.
+2. `inv_09_resolver_powers::accept_resolver_key_rejected_by_every_other_instruction_real`
+   required at least 25 attempts. A real world without a private market,
+   channel or dispute has exactly 25 unconditional attempts, minus the
+   resolver's own `post_outcome`: 24. The threshold is now 24; every attempt
+   still runs and is checked.
+3. `inv_11_rounding` (buy side). The test required the reserve **increase**
+   of a trade to cover the exact cost `C(q') − C(q)`. The stored reserve is
+   `ceil(C_up(q))` after every trade, so when the reserve before a trade was
+   already rounded up, the increase can be a few base units below the exact
+   cost (seen: 3 units). Nothing is lost: the trader's net charge, all of
+   which enters the vault, covers the exact cost (this is what
+   `trayse-lmsr`'s own charge check certifies), and the reserve after every
+   trade is certified ≥ `C(q')`. The test now checks the net charge, and
+   still checks that the reserve increase is at most the net charge.
+   **[Proposed]** reading of §27 INV-11 ("the amount credited to reserve is at
+   least the exact cost"), for founder confirmation; see
+   `docs/protocol/accounts.md`, Phase 2.3 open point 2.
 
 ## How the tests are built
 

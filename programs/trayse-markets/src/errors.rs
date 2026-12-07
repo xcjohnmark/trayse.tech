@@ -106,6 +106,10 @@ pub enum MarketsError {
     #[msg("Arithmetic overflow")]
     MathOverflow,
 
+    // Phase 2.3 additions.
+    #[msg("Funding is above the largest supported liquidity")]
+    FundingAboveMaximum,
+
     /// Phase 1.5 handler stub. Removed when the handler is implemented.
     #[msg("Instruction not implemented yet")]
     NotImplemented,

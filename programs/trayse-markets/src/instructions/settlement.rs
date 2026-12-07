@@ -6,6 +6,8 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 
 use crate::constants::*;
 use crate::errors::MarketsError;
+use crate::events::*;
+use crate::logic::*;
 use crate::state::*;
 use crate::trayse_resolution::accounts::Resolution as ResolutionRecord;
 use crate::trayse_resolution::types::ResolutionState;
@@ -264,4 +266,166 @@ pub struct ClaimFees<'info> {
     pub vault: Account<'info, TokenAccount>,
 
     pub token_program: Program<'info, Token>,
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+pub fn settle_market_handler(ctx: Context<SettleMarket>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let key = ctx.accounts.market.key();
+    let event = settle(&mut ctx.accounts.market, key, &ctx.accounts.resolution, now)?;
+    emit_cpi!(event);
+    Ok(())
+}
+
+pub fn redeem_handler(ctx: Context<Redeem>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    if ctx.accounts.market.phase == MarketPhase::Open {
+        let key = ctx.accounts.market.key();
+        let event = settle(&mut ctx.accounts.market, key, &ctx.accounts.resolution, now)?;
+        emit_cpi!(event);
+    }
+    require!(
+        ctx.accounts.market.phase == MarketPhase::SettledResolved,
+        MarketsError::InvalidPhase
+    );
+    let w = ctx.accounts.market.winning_outcome as usize;
+    let position = &mut ctx.accounts.position;
+    let shares = position.shares[w];
+    let basis = total_basis(position)?;
+    position.claimed = true;
+    position.realised_result = realised(position.realised_result, shares, basis)?;
+    position.updated_at = now;
+
+    pay_from_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.vault,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.owner_token_account,
+        &ctx.accounts.market,
+        shares,
+    )?;
+    emit_cpi!(Redeemed {
+        market: ctx.accounts.market.key(),
+        position: ctx.accounts.position.key(),
+        owner: ctx.accounts.owner.key(),
+        shares,
+        amount: shares,
+        redeemed_at: now,
+    });
+    Ok(())
+}
+
+pub fn claim_refund_handler(ctx: Context<ClaimRefund>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    if ctx.accounts.market.phase == MarketPhase::Open {
+        let key = ctx.accounts.market.key();
+        let event = settle(&mut ctx.accounts.market, key, &ctx.accounts.resolution, now)?;
+        emit_cpi!(event);
+    }
+    require!(
+        ctx.accounts.market.phase == MarketPhase::SettledVoided,
+        MarketsError::InvalidPhase
+    );
+    let (pool, total) = (
+        ctx.accounts.market.refund_pool,
+        ctx.accounts.market.void_total_cost_basis,
+    );
+    let position = &mut ctx.accounts.position;
+    let basis = total_basis(position)?;
+    let amount = trayse_lmsr::void_refund(basis, pool, total).ok_or(MarketsError::MathOverflow)?;
+    position.claimed = true;
+    position.realised_result = realised(position.realised_result, amount, basis)?;
+    position.updated_at = now;
+
+    pay_from_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.vault,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.owner_token_account,
+        &ctx.accounts.market,
+        amount,
+    )?;
+    emit_cpi!(RefundClaimed {
+        market: ctx.accounts.market.key(),
+        position: ctx.accounts.position.key(),
+        owner: ctx.accounts.owner.key(),
+        cost_basis: basis,
+        amount,
+        claimed_at: now,
+    });
+    Ok(())
+}
+
+pub fn withdraw_liquidity_handler(ctx: Context<WithdrawLiquidity>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let amount = ctx.accounts.market.creator_leftover;
+    ctx.accounts.market.creator_withdrawn = true;
+    pay_from_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.vault,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.creator_token_account,
+        &ctx.accounts.market,
+        amount,
+    )?;
+    emit_cpi!(LiquidityWithdrawn {
+        market: ctx.accounts.market.key(),
+        creator: ctx.accounts.creator.key(),
+        amount,
+        withdrawn_at: now,
+    });
+    Ok(())
+}
+
+pub fn claim_fees_handler(ctx: Context<ClaimFees>, share: FeeShare) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let market = &mut ctx.accounts.market;
+    let fees = market.accrued_fees;
+    // Floor of the creator's share; the application takes the remainder.
+    let creator_part = (fees as u128)
+        .checked_mul(market.creator_fee_share_bps as u128)
+        .map(|v| v / BPS_DENOMINATOR as u128)
+        .and_then(|v| u64::try_from(v).ok())
+        .ok_or(MarketsError::MathOverflow)?;
+    let app_part = fees
+        .checked_sub(creator_part)
+        .ok_or(MarketsError::MathOverflow)?;
+    let amount = match share {
+        FeeShare::Creator => {
+            market.creator_fees_claimed = true;
+            creator_part
+        }
+        FeeShare::App => {
+            market.app_fees_claimed = true;
+            app_part
+        }
+    };
+    pay_from_vault(
+        &ctx.accounts.token_program,
+        &ctx.accounts.vault,
+        &ctx.accounts.collateral_mint,
+        &ctx.accounts.destination,
+        &ctx.accounts.market,
+        amount,
+    )?;
+    emit_cpi!(FeesClaimed {
+        market: ctx.accounts.market.key(),
+        share,
+        destination: ctx.accounts.destination.key(),
+        amount,
+        claimed_at: now,
+    });
+    Ok(())
+}
+
+/// Σ of a position's cost basis over every outcome.
+fn total_basis(position: &Position) -> Result<u64> {
+    position
+        .cost_basis
+        .iter()
+        .try_fold(0u64, |acc, b| acc.checked_add(*b))
+        .ok_or_else(|| error!(MarketsError::MathOverflow))
 }

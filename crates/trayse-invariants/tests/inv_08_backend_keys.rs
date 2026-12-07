@@ -61,7 +61,6 @@ fn accept_backend_keys_cannot_initialize_either_program() {
 /// `fund_market`), for both keys. The creator-admin's own instructions
 /// leave every vault balance unchanged too.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_backend_keys_move_no_vault_funds_real() {
     let mut e = Env::real_or_panic(harness!());
     let w = MatrixWorld::real(&mut e).expect("real matrix world");

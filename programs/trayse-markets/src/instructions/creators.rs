@@ -5,6 +5,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::errors::MarketsError;
+use crate::events::*;
 use crate::state::*;
 
 /// `grant_creator`: the creator-admin makes `wallet` an active creator.
@@ -64,4 +65,47 @@ pub struct RevokeCreator<'info> {
         bump = creator.bump,
     )]
     pub creator: Account<'info, Creator>,
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+pub fn grant_creator_handler(ctx: Context<GrantCreator>, wallet: Pubkey) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let creator = &mut ctx.accounts.creator;
+    if creator.layout_version == 0 {
+        creator.layout_version = LAYOUT_VERSION;
+        creator.bump = ctx.bumps.creator;
+        creator.wallet = wallet;
+        creator.bond_amount = 0;
+        creator.market_count = 0;
+        creator.channel_count = 0;
+    }
+    creator.status = CreatorStatus::Active;
+    creator.granted_at = now;
+    creator.revoked_at = 0;
+    emit_cpi!(CreatorGranted {
+        creator: creator.key(),
+        wallet,
+        granted_at: now,
+    });
+    Ok(())
+}
+
+pub fn revoke_creator_handler(ctx: Context<RevokeCreator>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let creator = &mut ctx.accounts.creator;
+    require!(
+        creator.status == CreatorStatus::Active,
+        MarketsError::CreatorNotActive
+    );
+    creator.status = CreatorStatus::Revoked;
+    creator.revoked_at = now;
+    emit_cpi!(CreatorRevoked {
+        creator: creator.key(),
+        wallet: creator.wallet,
+        revoked_at: now,
+    });
+    Ok(())
 }

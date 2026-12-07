@@ -3245,6 +3245,11 @@
     },
     {
       "code": 6042,
+      "name": "FundingAboveMaximum",
+      "msg": "Funding is above the largest supported liquidity"
+    },
+    {
+      "code": 6043,
       "name": "NotImplemented",
       "msg": "Instruction not implemented yet"
     }

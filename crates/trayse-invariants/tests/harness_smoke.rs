@@ -58,10 +58,8 @@ fn initialize_reaches_the_handler_only_for_the_upgrade_authority() {
         .expect_ok("resolution initialize by upgrade authority");
     let config: trayse_resolution::ProtocolConfig = h.get(&pda::res_config());
     assert_eq!(config.governance, h.governance.pubkey());
-    h.init_app().expect_mkt(
-        MarketsError::NotImplemented,
-        "markets initialize by upgrade authority",
-    );
+    h.init_app()
+        .expect_ok("markets initialize by upgrade authority");
 }
 
 #[test]
@@ -89,10 +87,11 @@ fn seeded_environment_decodes_and_reaches_handlers() {
     let record = e.h.record(&mr.record);
     assert_eq!(record.declared_creator, e.creator.pubkey());
 
-    // A seeded open market passes every `buy` constraint: the stub runs.
+    // A seeded open market passes every `buy` constraint and trades.
     let (trader, ta) = e.trader(1_000 * USDC);
     e.h.buy(&trader, &ta, &mr, 0, 10 * USDC, 0)
-        .expect_mkt(MarketsError::NotImplemented, "buy on a seeded market");
+        .expect_ok("buy on a seeded market");
+    assert_eq!(e.h.balance(&mr.vault), 110 * USDC);
     // An unknown resolver PDA fails deserialisation.
     let stranger = e.h.funded();
     e.h.post_outcome(&stranger, &mr.record, &t.address(), mr.outcome(0))

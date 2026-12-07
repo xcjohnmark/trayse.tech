@@ -56,13 +56,14 @@ fn accept_resolver_key_cannot_initialize_either_program() {
 /// record that is not Final is rejected, and a public `buy` charges the
 /// resolver like any wallet.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_resolver_key_rejected_by_every_other_instruction_real() {
     let mut e = Env::real_or_panic(harness!());
     let w = MatrixWorld::real(&mut e).expect("real matrix world");
     let resolver = e.resolver.insecure_clone();
     let tried = run_rejections(&mut e, &w, &resolver, RESOLVER_OWN);
-    assert!(tried.len() >= 25, "matrix too small: {tried:?}");
+    // The real world has no private market, channel or dispute, so the
+    // matrix has its 25 unconditional attempts minus `res.post_outcome`.
+    assert!(tried.len() >= 24, "matrix too small: {tried:?}");
 
     e.h.settle_market(&resolver, &w.open)
         .expect_mkt(M::ResolutionNotFinal, "resolver settles before Final");

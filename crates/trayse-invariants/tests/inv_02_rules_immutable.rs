@@ -116,7 +116,6 @@ fn attempt(_r: TxResult) {}
 /// registration instructions aimed at it, leave the binding fields
 /// byte-identical.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_public_path_instructions_leave_binding_fields_identical() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;
@@ -493,7 +492,6 @@ fn create_pointing_at(
 /// the first market's registration: rejected, because the registration's
 /// address derives from the new market.
 #[test]
-#[ignore = "phase 2.3"]
 fn adversarial_second_market_pointing_at_first_registration_rejected() {
     let mut e = Env::real_or_panic(harness!());
     let first = e.open_market_or_panic(&MarketSpec::crypto_public(e.h.now() + WEEK), 100 * USDC);

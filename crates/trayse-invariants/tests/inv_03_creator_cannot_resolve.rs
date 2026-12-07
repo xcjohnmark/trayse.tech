@@ -129,7 +129,6 @@ fn negative_non_resolver_creator_rejected_seeded() {
 /// Adversarial: the declared creator is the `create_market` signer; the
 /// creator has no way to name another key.
 #[test]
-#[ignore = "phase 2.3"]
 fn adversarial_declared_creator_is_the_create_market_signer() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;
@@ -158,7 +157,6 @@ fn adversarial_create_market_has_no_declared_creator_argument() {
 /// Adversarial: a signer cannot create a market under another creator's
 /// Creator account (whose record would then name the other creator).
 #[test]
-#[ignore = "phase 2.3"]
 fn adversarial_signer_cannot_use_another_creators_account() {
     let mut e = Env::real_or_panic(harness!());
     let intruder = e.h.funded();

@@ -17,7 +17,6 @@ use trayse_markets::{self as mkt, MarketsError as M};
 /// Accept (public half): a wallet with no approvals buys in a public
 /// market.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_wallet_without_approvals_buys_in_public_market() {
     let mut e = Env::real_or_panic(harness!());
     let mr = e.open_market_or_panic(&MarketSpec::crypto_public(e.h.now() + WEEK), 100 * USDC);

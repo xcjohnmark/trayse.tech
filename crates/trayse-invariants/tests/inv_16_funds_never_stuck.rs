@@ -64,7 +64,6 @@ fn accept_anyone_expires_record_after_resolve_deadline() {
 /// settles the market, and every holder claims a refund of their full
 /// cost basis (the pool covers it here).
 #[test]
-#[ignore = "phase 3.1"]
 fn accept_holders_claim_refunds_with_services_stopped() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;

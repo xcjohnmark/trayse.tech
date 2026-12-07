@@ -5,9 +5,12 @@
 //! settlement, redemption and refunds. See product-detail.md sections 10, 16
 //! and 21.3-21.6.
 //!
-//! Phase 1.5: the interface only. Accounts, instruction signatures with
-//! their account constraints, errors, events and seeds are defined; every
-//! handler returns `NotImplemented`. Logic arrives in Stage 2 and later.
+//! Phase 2.3: configuration, creators, market creation and funding, buying,
+//! selling, settlement, redemption, refunds, liquidity withdrawal, fees and
+//! cancellation are implemented. Channels and private-market approvals
+//! (`create_channel`, `approve_member`, `remove_member`, `leave_channel`,
+//! `approve_trader`, `revoke_trader`) still return `NotImplemented`; they
+//! arrive in Phase 4.3.
 //!
 //! Funds: each market's USDC sits in a vault whose authority is the
 //! `Market` PDA, so only this program's logic can move it. No admin,
@@ -24,6 +27,7 @@ pub mod constants;
 pub mod errors;
 pub mod events;
 pub mod instructions;
+pub mod logic;
 pub mod state;
 
 pub use constants::*;
@@ -44,36 +48,36 @@ pub mod trayse_markets {
 
     /// Create the application configuration. Signer: the program's upgrade
     /// authority.
-    pub fn initialize(_ctx: Context<Initialize>, _params: ConfigParams) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn initialize(ctx: Context<Initialize>, _params: ConfigParams) -> Result<()> {
+        instructions::admin::initialize_handler(ctx, _params)
     }
 
     /// Replace the mutable configuration. Signer: admin.
-    pub fn set_config(_ctx: Context<SetConfig>, _params: ConfigParams) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn set_config(ctx: Context<SetConfig>, _params: ConfigParams) -> Result<()> {
+        instructions::admin::set_config_handler(ctx, _params)
     }
 
     /// Set the pause flag for new activity (creation, funding, buying).
     /// Signer: admin.
-    pub fn set_pause(_ctx: Context<SetPause>, _paused: bool) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn set_pause(ctx: Context<SetPause>, _paused: bool) -> Result<()> {
+        instructions::admin::set_pause_handler(ctx, _paused)
     }
 
     /// Register this application as an integrator in the Resolution program,
     /// by CPI signed with the integrator-authority PDA. Signer: admin.
     /// **[Proposed]** addition to spec §21.4.
-    pub fn register_integrator(_ctx: Context<RegisterIntegrator>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn register_integrator(ctx: Context<RegisterIntegrator>) -> Result<()> {
+        instructions::admin::register_integrator_handler(ctx)
     }
 
     /// Make a wallet an active creator. Signer: creator-admin.
-    pub fn grant_creator(_ctx: Context<GrantCreator>, _wallet: Pubkey) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn grant_creator(ctx: Context<GrantCreator>, _wallet: Pubkey) -> Result<()> {
+        instructions::creators::grant_creator_handler(ctx, _wallet)
     }
 
     /// Revoke a creator. Signer: creator-admin.
-    pub fn revoke_creator(_ctx: Context<RevokeCreator>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn revoke_creator(ctx: Context<RevokeCreator>) -> Result<()> {
+        instructions::creators::revoke_creator_handler(ctx)
     }
 
     /// Open a channel. Signer: an active creator.
@@ -98,13 +102,13 @@ pub mod trayse_markets {
 
     /// Create a market and its Resolution record (CPI `register_resolution`).
     /// Signer: an active creator.
-    pub fn create_market(_ctx: Context<CreateMarket>, _args: CreateMarketArgs) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn create_market(ctx: Context<CreateMarket>, _args: CreateMarketArgs) -> Result<()> {
+        instructions::markets::create_market_handler(ctx, _args)
     }
 
     /// Fund the vault and open trading. Signer: the market creator.
-    pub fn fund_market(_ctx: Context<FundMarket>, _amount: u64) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn fund_market(ctx: Context<FundMarket>, _amount: u64) -> Result<()> {
+        instructions::markets::fund_market_handler(ctx, _amount)
     }
 
     /// Approve a wallet for a private market. Signer: the market creator
@@ -120,46 +124,46 @@ pub mod trayse_markets {
 
     /// Cancel a market with no shares outstanding (CPI `cancel_resolution`)
     /// and return its funding. Signer: the market creator.
-    pub fn cancel_market(_ctx: Context<CancelMarket>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn cancel_market(ctx: Context<CancelMarket>) -> Result<()> {
+        instructions::markets::cancel_market_handler(ctx)
     }
 
     /// Spend a USDC amount on one outcome. Signer: the trader.
-    pub fn buy(_ctx: Context<Buy>, _args: BuyArgs) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn buy(ctx: Context<Buy>, _args: BuyArgs) -> Result<()> {
+        instructions::trading::buy_handler(ctx, _args)
     }
 
     /// Sell shares of one outcome. Signer: the position holder. No pause or
     /// access check (P9).
-    pub fn sell(_ctx: Context<Sell>, _args: SellArgs) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn sell(ctx: Context<Sell>, _args: SellArgs) -> Result<()> {
+        instructions::trading::sell_handler(ctx, _args)
     }
 
     /// Settle from a Final Resolution record. Anyone.
-    pub fn settle_market(_ctx: Context<SettleMarket>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn settle_market(ctx: Context<SettleMarket>) -> Result<()> {
+        instructions::settlement::settle_market_handler(ctx)
     }
 
     /// Redeem winning shares, settling first if needed. Signer: the position
     /// holder. No pause or access check (P9).
-    pub fn redeem(_ctx: Context<Redeem>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn redeem(ctx: Context<Redeem>) -> Result<()> {
+        instructions::settlement::redeem_handler(ctx)
     }
 
     /// Claim a void refund, settling first if needed. Signer: the position
     /// holder. No pause or access check (P9).
-    pub fn claim_refund(_ctx: Context<ClaimRefund>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn claim_refund(ctx: Context<ClaimRefund>) -> Result<()> {
+        instructions::settlement::claim_refund_handler(ctx)
     }
 
     /// Withdraw the creator's leftover. Signer: the market creator.
-    pub fn withdraw_liquidity(_ctx: Context<WithdrawLiquidity>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn withdraw_liquidity(ctx: Context<WithdrawLiquidity>) -> Result<()> {
+        instructions::settlement::withdraw_liquidity_handler(ctx)
     }
 
     /// Pay the creator's or the application's fee share of a resolved
     /// market. Signer: the market creator, or the admin for the app share.
-    pub fn claim_fees(_ctx: Context<ClaimFees>, _share: FeeShare) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn claim_fees(ctx: Context<ClaimFees>, _share: FeeShare) -> Result<()> {
+        instructions::settlement::claim_fees_handler(ctx, _share)
     }
 }

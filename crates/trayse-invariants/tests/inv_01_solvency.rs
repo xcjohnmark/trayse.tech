@@ -69,7 +69,6 @@ fn random_run(e: &mut Env, book: &mut Book, seed: u64, trades: usize) {
 /// never violate either condition. Boundary: two outcomes and the maximum
 /// outcome count (8), plus three.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_random_sequences_never_violate_solvency() {
     for (n, seed) in [
         (2u8, 0x1001),
@@ -89,7 +88,6 @@ fn accept_random_sequences_never_violate_solvency() {
 /// their shares; the creator withdraws `reserve − q[w]`; both fee shares
 /// are claimed; nothing is left owed.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_settling_on_any_outcome_pays_every_winner() {
     for w in 0..3u8 {
         let mut e = Env::real_or_panic(harness!());
@@ -170,7 +168,6 @@ fn settle_and_pay_everyone(e: &mut Env, book: &Book, w: u8) {
 /// Negative: many minimum-size trades alternating buy and sell do not
 /// reduce the reserve below the cost function.
 #[test]
-#[ignore = "phase 2.3"]
 fn negative_min_size_alternating_trades_keep_reserve_above_cost() {
     let mut e = Env::seeded(harness!());
     let mut book = e.seeded_book(2, 10 * USDC, 2, 100_000 * USDC);
@@ -212,7 +209,6 @@ fn negative_min_size_alternating_trades_keep_reserve_above_cost() {
 /// Negative: a trade that would push a price past the bound is rejected
 /// (and changes nothing: checked by [`Env::trade`]).
 #[test]
-#[ignore = "phase 2.3"]
 fn negative_trade_past_price_bound_rejected() {
     let mut e = Env::seeded(harness!());
     let mut book = e.seeded_book(2, 100 * USDC, 1, 1_000_000 * USDC);
@@ -251,7 +247,6 @@ fn fixture_overflow_state_overflows_in_the_maths_crate() {
 
 /// Adversarial: a forced arithmetic overflow is rejected, not wrapped.
 #[test]
-#[ignore = "phase 2.3"]
 fn adversarial_forced_overflow_rejected_not_wrapped() {
     let mut e = Env::seeded(harness!());
     let (q, b, reserve, amount) = overflow_state();
@@ -282,7 +277,6 @@ fn adversarial_forced_overflow_rejected_not_wrapped() {
 /// Boundary: the smallest allowed funding is accepted (one unit less is
 /// rejected) and the market is solvent through trading.
 #[test]
-#[ignore = "phase 2.3"]
 fn boundary_smallest_allowed_funding() {
     let mut e = Env::real_or_panic(harness!());
     let min = fixtures::app_params(&e.h).min_funding;
@@ -306,7 +300,6 @@ fn boundary_smallest_allowed_funding() {
 /// is configured (§16.4 and the configuration set none); the largest the
 /// maths supports is `funding_for_liquidity(MAX_LIQUIDITY, n)`, used here.
 #[test]
-#[ignore = "phase 2.3"]
 fn boundary_largest_allowed_funding() {
     let mut e = Env::real_or_panic(harness!());
     let funding = trayse_lmsr::funding_for_liquidity(trayse_lmsr::MAX_LIQUIDITY, 2).unwrap();
@@ -320,7 +313,10 @@ fn boundary_largest_allowed_funding() {
     let m = e.h.market(&mr);
     assert!(m.b <= trayse_lmsr::MAX_LIQUIDITY);
     assert_eq!(e.h.balance(&mr.vault), funding);
-    let mut book = e.book_for(mr, funding, 2, funding);
+    // Random buys reach 20·b (past the band) and b ≈ 1.44·funding, so each
+    // trader holds 30× the funding: a rejection must come from the program,
+    // never from an empty token account.
+    let mut book = e.book_for(mr, funding, 2, 30 * funding);
     random_run(&mut e, &mut book, 0x3002, 40);
 }
 
@@ -328,7 +324,6 @@ fn boundary_largest_allowed_funding() {
 /// band stops it; the market stays solvent and settling on that outcome
 /// pays every holder.
 #[test]
-#[ignore = "phase 2.3"]
 fn boundary_all_shares_on_one_outcome() {
     let mut e = Env::real_or_panic(harness!());
     let mut book = e.seeded_book(2, 100 * USDC, 3, 1_000_000 * USDC);

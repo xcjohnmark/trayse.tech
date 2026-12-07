@@ -6,6 +6,8 @@ use anchor_spl::token::{Mint, TokenAccount};
 
 use crate::constants::*;
 use crate::errors::MarketsError;
+use crate::events::*;
+use crate::logic::validate_config;
 use crate::program::TrayseMarkets;
 use crate::state::*;
 use crate::trayse_resolution::{self as resolution, program::TrayseResolution};
@@ -222,4 +224,87 @@ impl<'info> RegisterIntegrator<'info> {
             signer_seeds,
         ))
     }
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+pub fn initialize_handler(ctx: Context<Initialize>, params: ConfigParams) -> Result<()> {
+    validate_config(&params)?;
+    let config = &mut ctx.accounts.config;
+    config.layout_version = LAYOUT_VERSION;
+    config.bump = ctx.bumps.config;
+    config.integrator_authority_bump = ctx.bumps.integrator_authority;
+    config.admin = params.admin;
+    config.creator_admin = params.creator_admin;
+    config.collateral_mint = ctx.accounts.collateral_mint.key();
+    config.resolution_program = resolution::ID;
+    config.integrator = ctx.accounts.integrator.key();
+    config.fee_destination = ctx.accounts.fee_destination.key();
+    config.fee_rate_bps = params.fee_rate_bps;
+    config.creator_fee_share_bps = params.creator_fee_share_bps;
+    config.min_funding = params.min_funding;
+    config.min_trade = params.min_trade;
+    config.price_min_ppm = params.price_min_ppm;
+    config.price_max_ppm = params.price_max_ppm;
+    config.paused = false;
+    emit_cpi!(AppInitialized {
+        config: config.key(),
+        admin: config.admin,
+        creator_admin: config.creator_admin,
+        collateral_mint: config.collateral_mint,
+        resolution_program: config.resolution_program,
+        integrator: config.integrator,
+        fee_destination: config.fee_destination,
+        fee_rate_bps: config.fee_rate_bps,
+        creator_fee_share_bps: config.creator_fee_share_bps,
+        min_funding: config.min_funding,
+        min_trade: config.min_trade,
+        price_min_ppm: config.price_min_ppm,
+        price_max_ppm: config.price_max_ppm,
+    });
+    Ok(())
+}
+
+pub fn set_config_handler(ctx: Context<SetConfig>, params: ConfigParams) -> Result<()> {
+    validate_config(&params)?;
+    let config = &mut ctx.accounts.config;
+    config.admin = params.admin;
+    config.creator_admin = params.creator_admin;
+    config.fee_destination = ctx.accounts.fee_destination.key();
+    config.fee_rate_bps = params.fee_rate_bps;
+    config.creator_fee_share_bps = params.creator_fee_share_bps;
+    config.min_funding = params.min_funding;
+    config.min_trade = params.min_trade;
+    config.price_min_ppm = params.price_min_ppm;
+    config.price_max_ppm = params.price_max_ppm;
+    emit_cpi!(AppConfigUpdated {
+        config: config.key(),
+        admin: config.admin,
+        creator_admin: config.creator_admin,
+        fee_destination: config.fee_destination,
+        fee_rate_bps: config.fee_rate_bps,
+        creator_fee_share_bps: config.creator_fee_share_bps,
+        min_funding: config.min_funding,
+        min_trade: config.min_trade,
+        price_min_ppm: config.price_min_ppm,
+        price_max_ppm: config.price_max_ppm,
+    });
+    Ok(())
+}
+
+pub fn set_pause_handler(ctx: Context<SetPause>, paused: bool) -> Result<()> {
+    let config = &mut ctx.accounts.config;
+    config.paused = paused;
+    emit_cpi!(PauseSet {
+        config: config.key(),
+        paused,
+        set_at: Clock::get()?.unix_timestamp,
+    });
+    Ok(())
+}
+
+pub fn register_integrator_handler(ctx: Context<RegisterIntegrator>) -> Result<()> {
+    ctx.accounts.register_integrator_cpi()
 }

@@ -49,7 +49,6 @@ fn assert_registered(e: &Env, mr: &MarketRef) {
 /// Accept: `create_market` creates the Registered record in the same
 /// instruction (one transaction, one instruction).
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_create_market_creates_registered_record_in_same_instruction() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.insecure_clone();
@@ -66,7 +65,6 @@ fn accept_create_market_creates_registered_record_in_same_instruction() {
 /// `fund_market` (including twice), `cancel_market`, `buy` and `sell` on
 /// several markets; after every step, every Open market is checked.
 #[test]
-#[ignore = "phase 2.3"]
 fn accept_random_sequences_never_yield_open_market_without_registered_record() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.insecure_clone();
@@ -143,7 +141,6 @@ fn statement_buy_before_funding_rejected_seeded() {
 }
 
 #[test]
-#[ignore = "phase 2.3"]
 fn statement_buy_before_funding_rejected() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.insecure_clone();

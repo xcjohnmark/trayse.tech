@@ -28,6 +28,9 @@ anchor-lang = { version = "1.2.2", features = ["event-cpi", "init-if-needed"] }
 # Classic SPL Token only (collateral is USDC, D28). `token_2022` is enabled
 # only because anchor-spl's idl-build module needs `token_interface`.
 anchor-spl = { version = "1.2.2", default-features = false, features = ["solana-v3", "token", "token_2022"] }
+# LMSR maths shared with the off-chain quote engine (WASM) and the test
+# model; `no_std`, integer-only, no dependencies.
+trayse-lmsr = { path = "../../crates/trayse-lmsr" }
 # The Resolution program is reached through `declare_program!(trayse_resolution)`,
 # which reads `idls/trayse_resolution.json`. It is deliberately not a Cargo
 # dependency.
