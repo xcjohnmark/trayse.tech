@@ -1,0 +1,22 @@
+[package]
+name = "trayse-client"
+version = "0.1.0"
+description = "Rust client for the Trayse programs, generated from the committed IDLs with declare_program! (for off-chain services: resolver, indexer, operations)"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+# Built from `idls/*.json` (found by declare_program! in the nearest ancestor
+# `idls/` directory), not from the program crates, so a service depends only
+# on the published interface.
+[dependencies]
+anchor-lang = "1.2.2"
+
+[dev-dependencies]
+trayse-invariants = { path = "../trayse-invariants" }
+solana-signer = "3"
+solana-keypair = "3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))', 'cfg(feature, values("idl-build"))'] }

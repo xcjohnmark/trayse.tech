@@ -144,6 +144,19 @@ Deploying a Solana program locks SOL as rent for its stored bytecode.
 - **How I keep it low:**
   - All development and testing happen on devnet, where SOL is free from the faucet.
   - Mainnet is deployed once, with size optimisations and `--max-len` set to the actual size. I'll give you the exact figure from the built binaries before asking for any SOL.
+- **Measured figure (7 December 2026, phase 2.5.4).** The two programs as built at commit `5d8f420` (Anchor 1.2.2, release profile):
+
+  | Program | Bytecode size | ProgramData account (size + 45-byte header) | Rent-exempt minimum on mainnet |
+  |---|---|---|---|
+  | `trayse_resolution` | 507,328 bytes | 507,373 bytes | 2.57810508 SOL |
+  | `trayse_markets` | 696,840 bytes | 696,885 bytes | 3.54082604 SOL |
+  | Two program accounts | 36 bytes each | | 0.00166624 SOL |
+  | **Total locked** | | | **about 6.12 SOL** |
+
+  - **Source.** Rent was read with `solana rent -u mainnet-beta`; it is about 5.1 SOL per MB, below the 7 SOL estimate above. The sizes match `solana program show` after the local deploy with `scripts/local-network.sh`.
+  - **During the deploy.** The deploy also needs transaction fees. The upload buffer's lamports become the ProgramData rent, so a first deploy needs about 6.2 SOL in total.
+  - **Each later upgrade.** An upgrade needs a buffer of the new size for a short time, about another 6.1 SOL, which is refunded when the upgrade completes.
+  - **Devnet.** Devnet rent is lower today: 1.31 SOL for `trayse_resolution` and 1.79 SOL for `trayse_markets`, about 3.1 SOL in total. A first devnet deploy needs about 4 SOL, and about 7 SOL to leave room for one upgrade buffer. Devnet SOL is free from the faucet.
 - **Other mainnet costs:**
   - A few dollars of USDC for test trades and market liquidity.
   - Transaction fees, which are fractions of a cent each.
