@@ -1,2 +1,0 @@
-Source: https://github.com/solana-foundation/solana-dev-skill
-Commit: a21c280e4e4175a496169fd8c63660da1ccf724d (2026-12-03)

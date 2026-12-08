@@ -15,7 +15,7 @@
 //     validates against the source declaration schema.
 //  5. Negative cases: deliberately broken documents must be rejected.
 
-import { readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -59,14 +59,24 @@ function yamlBlockAfter(markdown, heading) {
   const close = markdown.indexOf("\n```", open + 8);
   return markdown.slice(open + 8, close + 1);
 }
-const spec = readFileSync(join(repoRoot, "product-detail.md"), "utf8").replace(/\r\n/g, "\n");
+// The specification is kept out of the public repository. When it is present,
+// the examples are re-extracted from it and compared with the committed copies;
+// otherwise the committed copies are validated as they are.
+const specPath = join(repoRoot, "product-detail.md");
+const spec = existsSync(specPath) ? readFileSync(specPath, "utf8").replace(/\r\n/g, "\n") : null;
 const examples = [
   ["### 12.3 Structure of a template specification", "football.match_result.ft.example.json"],
   ["### 12.4 Second illustrative example: crypto price", "crypto.price_at_time.gte.example.json"],
 ];
 for (const [heading, file] of examples) {
-  const doc = yaml.load(yamlBlockAfter(spec, heading), { schema: yaml.CORE_SCHEMA });
   const path = join(templatesDir, "examples", file);
+  if (spec === null) {
+    const doc = readJson(path);
+    if (validateSpec(doc)) ok(`committed example validates: examples/${file}`);
+    else fail(`committed example: examples/${file}`, validateSpec.errors);
+    continue;
+  }
+  const doc = yaml.load(yamlBlockAfter(spec, heading), { schema: yaml.CORE_SCHEMA });
   const text = JSON.stringify(doc, null, 2) + "\n";
   if (writeExamples) writeFileSync(path, text);
   if (validateSpec(doc)) ok(`§12 example validates: ${heading}`);

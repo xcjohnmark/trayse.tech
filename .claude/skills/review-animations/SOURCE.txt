@@ -1,3 +1,0 @@
-Source: https://github.com/emilkowalski/skills/tree/main/skills/review-animations
-Commit: f2a50de (2026-12-02)
-Installed: 2026-12-06, copied as-is

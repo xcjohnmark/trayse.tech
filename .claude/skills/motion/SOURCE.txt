@@ -1,3 +1,0 @@
-Source: https://github.com/motiondivision/ai-kit/tree/main/plugins/motion/skills/motion
-Commit: 293de53 (2026-11-28)
-Installed: 2026-12-06, copied as-is

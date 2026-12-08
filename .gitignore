@@ -40,3 +40,16 @@ videos/*/capture-*/
 videos/*/.hyperframes/
 videos/*/renders/
 videos/*/*.mp4
+videos/*/assets/audio/*.wav
+videos/*.mp4
+
+# Private working files: kept locally, never published
+phaseplan.md
+product-detail.md
+description.md
+CLAUDE.md
+.claude/
+.mcp.json
+videos/
+docs/design/inspiration.md
+docs/setup/services-setup.md

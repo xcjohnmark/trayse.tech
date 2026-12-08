@@ -1,3 +1,0 @@
-Source: https://github.com/anthropics/skills/tree/main/skills/frontend-design
-Commit: c82f95b (2026-12-04)
-Installed: 2026-12-06, copied as-is

@@ -65,7 +65,7 @@ Both programs are deployed at their fixed addresses, and full market lifecycles 
 | Path | Market | What happened | Key transactions |
 |---|---|---|---|
 | Create → trade → trustless settlement → redeem | [`FdmmzLF3…R6sr`](https://app.trayse.tech/markets/FdmmzLF3eVvR6Rw4t4CKeh7Ji15RXZoMumWYjuHwR6sr) | Two traders bought and sold. The Hermes BTC/USD update published exactly at expiry was posted through Pyth's receiver; `resolve_with_pyth` derived **Yes** (47,701.44 ≥ 47,580); finalised after the dispute window; both traders redeemed; the creator withdrew the remainder. | [create](https://explorer.solana.com/tx/37Ym2PhNqqoxZrVKwBRQ3VbvBBZXiVbHxaZREkZog5zPPzSd9L92tCdrEAwAk8RwShAH2wFWiTzd1L3uERcAHLT1?cluster=devnet) · [resolve_with_pyth](https://explorer.solana.com/tx/5nAaPC4AdX6aSeAfqJXa61eo82fxhywwfVmvmt4fUt7CGVRUpH9Enj7t26Kk1xef4dhhRFSkYQF5sEFn5LzVE9N2?cluster=devnet) · [finalize](https://explorer.solana.com/tx/4kLiDZxt2PBbbVmRDoSer4sYAaissjHvQnxmKCgVX9A1ZLyDQLebdPuth81ZcT8i7uYQmfFL25U32NacAwTNKnBQ?cluster=devnet) · [redeem](https://explorer.solana.com/tx/Nv8nzTYBndkxpdbzTstBi2wqWRBmmmnMvDREXfjFXSXaFJM1DeVVXMYFHkTB47CjkDt37G3KYW31xB7XKUDu3Zz?cluster=devnet) |
-| The same path through the **web app**, with two in-browser test wallets | [`BmF4TNKu…TDE`](https://app.trayse.tech/markets/BmF4TNKukE38psAUzKCBfKxmVdtddCJVqPZeCZubbTDE) | Created and funded through the creator flow, traded from two wallets, settled (BTC 47,427.44 < 47,458, so **No**), redeemed. Every balance matched the WebAssembly quote from `trayse-lmsr` to the smallest unit. | Listed in [`phaseplan.md`](phaseplan.md) task 2.8.1 |
+| The same path through the **web app**, with two in-browser test wallets | [`BmF4TNKu…TDE`](https://app.trayse.tech/markets/BmF4TNKukE38psAUzKCBfKxmVdtddCJVqPZeCZubbTDE) | Created and funded through the creator flow, traded from two wallets, settled (BTC 47,427.44 < 47,458, so **No**), redeemed. Every balance matched the WebAssembly quote from `trayse-lmsr` to the smallest unit. | [market account](https://explorer.solana.com/address/BmF4TNKukE38psAUzKCBfKxmVdtddCJVqPZeCZubbTDE?cluster=devnet) (its transaction history) |
 | Dispute, arbiter **confirms** | [`26b5xcYM…vaB6`](https://app.trayse.tech/markets/26b5xcYMRET4yT9Wa6BtVfGui8PzqTQzVraYqWjMvaB6) | Pyth settled No; a disputer posted a 50 USDC bond; the arbiter confirmed; the bond was forfeited to the treasury. | [dispute](https://explorer.solana.com/tx/4os7bQ1WVGZhE1jRVzXVniExgiFrULeMhkgLsJYSK4T61cUS76pCmebahpQUoUZE5Sz7kj9SeNx6UBsvR6SqiZUh?cluster=devnet) · [rule_dispute](https://explorer.solana.com/tx/5MXWSEY1aEQ76hsW9rKPET4VpggLRUaJU15E9Twnrj2ucfhDqFVTMSQM5iryCZiUZKALVBrwz8BWEHwCKDAAVfr9?cluster=devnet) · [settle_bond](https://explorer.solana.com/tx/4zjgtA4EKVB2egQHDYrBYAoANGb12weH3HjQB8jJpyvHX37sd4NGhAK7JE2MUtEa55XYHi6AGFZEWNwSdGuAZLoc?cluster=devnet) |
 | Dispute, arbiter **corrects** | [`4Wwenw…1Vvp`](https://app.trayse.tech/markets/4WwenwPMsmpDTt3PZMkSTgqUJ25RqTBREFEqiMyG1Vvp) | A test of the correction path: Pyth settled Yes, and the test arbiter was scripted to correct it to No. The bond was returned and the No holder redeemed. (The Yes result was right; the correction exists only to exercise the code path.) | [rule_dispute](https://explorer.solana.com/tx/2yP4oQ4gfzVREM7XVYZPULyvzUiWm25k6uUYabVwLnU6vRJsvHuXqfwE64v2zovhkBZ669kVSa5YyMAHiSxB3Yor?cluster=devnet) · [settle_bond](https://explorer.solana.com/tx/4LYu61rEecRB3UnGiMoG3s5tykufpt5KKMhUjieKj97mG4tywcWveQWALgZLxopHJKe3Sc1Ju6rURX5WFrWguCVq?cluster=devnet) |
 
@@ -133,8 +133,6 @@ deployments/     Devnet addresses and recorded transaction signatures
 docs/            Protocol accounts, invariants, Pyth timestamp research, setup, brand
 ```
 
-- Product specification: [`product-detail.md`](product-detail.md)
-- Build plan and progress log, with the evidence for every finished phase: [`phaseplan.md`](phaseplan.md)
 - Development environment: [`docs/setup/dev-environment.md`](docs/setup/dev-environment.md)
 
 ## Run it
@@ -158,4 +156,4 @@ The operations scripts (setup, the full path with a real Pyth update, settlement
 
 ## Open-source components
 
-Built on Anchor, `@solana/kit`, Codama, the Pyth Solana receiver and Hermes, LiteSVM, Surfpool, Next.js and shadcn/ui. Their licences are in their own packages. The agent skills under `.claude/skills/` are copied unchanged from their official repositories, each with its `SOURCE.txt` and `LICENSE`. Brand fonts and their licences are listed in [`docs/design/licences.md`](docs/design/licences.md).
+Built on Anchor, `@solana/kit`, Codama, the Pyth Solana receiver and Hermes, LiteSVM, Surfpool, Next.js and shadcn/ui. Their licences are in their own packages. Brand fonts and their licences are listed in [`docs/design/licences.md`](docs/design/licences.md).

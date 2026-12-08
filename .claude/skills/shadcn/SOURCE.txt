@@ -1,3 +1,0 @@
-Source: https://github.com/shadcn-ui/ui/tree/main/skills/shadcn
-Commit: 28ec0d7 (2026-12-05)
-Installed: 2026-12-06, copied as-is
