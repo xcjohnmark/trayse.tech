@@ -287,6 +287,17 @@ const NO_CHANNEL = '11111111111111111111111111111111';
 
 export const isPrivate = (m: mkt.Market) => m.visibility === mkt.Visibility.Private;
 
+/**
+ * A voided market's refund factor in ppm: the one stored at settlement or,
+ * before it, the one `settle` will store (pool = reserve + fees, capped at
+ * 100% of total cost basis; `trayse_lmsr::refund_factor_ppm`).
+ */
+export function refundFactorPpm(m: mkt.Market): bigint {
+  if (m.phase === mkt.MarketPhase.SettledVoided) return BigInt(m.refundFactorPpm);
+  const pool = m.reserve + m.accruedFees;
+  return m.totalCostBasis <= pool ? 1_000_000n : (pool * 1_000_000n) / m.totalCostBasis;
+}
+
 export type BuyAccess = { allowed: boolean; marketAccess?: Address; channelMember?: Address };
 
 /**

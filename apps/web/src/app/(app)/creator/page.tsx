@@ -23,6 +23,10 @@ import { explorerTx } from '@/lib/config';
 /** The creator's floor share of the market's fees, as `claim_fees` pays it. */
 const creatorFees = (m: mkt.Market) => (m.accruedFees * BigInt(m.creatorFeeShareBps)) / 10_000n;
 
+/** Void, or final and void: fees go into the refund pool, so there is no creator share to claim. */
+const isVoided = (v: MarketView) =>
+  v.market.phase === mkt.MarketPhase.SettledVoided || (v.record?.state === res.ResolutionState.Final && v.record.void);
+
 function statusOf(v: MarketView, now: bigint): string {
   const m = v.market;
   const r = v.record;
@@ -31,7 +35,7 @@ function statusOf(v: MarketView, now: bigint): string {
   if (m.phase !== mkt.MarketPhase.Open) return PHASE_LABEL[m.phase];
   if (now > 0n && now < m.tradingCutoff) return 'Open';
   if (!r || r.state === res.ResolutionState.Registered) return 'Awaiting result';
-  if (r.state === res.ResolutionState.OutcomePosted) return `Posted: ${name(r.postedOutcome)}`;
+  if (r.state === res.ResolutionState.OutcomePosted) return `Posted: ${r.postedVoid ? 'void' : name(r.postedOutcome)}`;
   if (r.state === res.ResolutionState.Disputed) return 'Disputed';
   if (r.state === res.ResolutionState.Final) return r.void ? 'Final: void' : `Final: ${name(r.outcome)}`;
   return 'Expired';
@@ -47,7 +51,7 @@ export default function CreatorPage() {
   if (!wallet) return <EmptyState title="Connect a wallet">The markets you created appear here.</EmptyState>;
 
   const mine = (all ?? []).filter((v) => v.market.creator === wallet);
-  const unclaimed = mine.filter((v) => !v.market.creatorFeesClaimed).reduce((a, v) => a + creatorFees(v.market), 0n);
+  const unclaimed = mine.filter((v) => !v.market.creatorFeesClaimed && !isVoided(v)).reduce((a, v) => a + creatorFees(v.market), 0n);
   const toWithdraw = mine
     .filter((v) => v.market.phase !== mkt.MarketPhase.Open && v.market.phase !== mkt.MarketPhase.Unfunded && !v.market.creatorWithdrawn)
     .reduce((a, v) => a + v.market.creatorLeftover, 0n);
@@ -148,8 +152,14 @@ function CreatorRow({ view, status, collateralMint, onDone }: { view: MarketView
       <TableCell className="num text-right">${formatUsdc(m.funding)}</TableCell>
       <TableCell className="num text-right">{m.phase === mkt.MarketPhase.Open ? `$${formatUsdc(m.reserve)}` : '—'}</TableCell>
       <TableCell className="num text-right">
-        ${formatUsdc(fees)}
-        {m.creatorFeesClaimed && <span className="block text-xs text-muted-foreground">claimed</span>}
+        {isVoided(view) ? (
+          <span className="text-xs text-muted-foreground">refunded to holders</span>
+        ) : (
+          <>
+            ${formatUsdc(fees)}
+            {m.creatorFeesClaimed && <span className="block text-xs text-muted-foreground">claimed</span>}
+          </>
+        )}
       </TableCell>
       <TableCell className="text-right">
         {claimable && tx.state.step !== 'confirmed' ? (

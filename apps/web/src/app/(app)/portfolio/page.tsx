@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/trayse/data';
 import { useWalletAddress } from '@/components/trayse/wallet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PHASE_LABEL, fetchMarket, fetchPositions, formatShares, formatUsdc } from '@/lib/chain';
+import { PHASE_LABEL, fetchMarket, fetchPositions, formatShares, formatUsdc, refundFactorPpm } from '@/lib/chain';
 import { client } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { prices } from '@/lib/wasm';
@@ -55,8 +55,9 @@ export default function PortfolioPage() {
     if (position.claimed) {
       status = 'Claimed';
     } else if (m && voided) {
-      // A voided market refunds cost basis, scaled by the refund factor once settled.
-      const factor = m.phase === mkt.MarketPhase.SettledVoided ? BigInt(m.refundFactorPpm) : 1_000_000n;
+      // A voided market refunds cost basis, scaled by the refund factor (before
+      // settlement, the one settle will set from the live pool).
+      const factor = refundFactorPpm(m);
       value = (basis * factor) / 1_000_000n;
       status = factor < 1_000_000n ? `Voided: refund ${(Number(factor) / 10_000).toFixed(2)}%` : 'Voided: refund';
     } else if (m && (m.phase === mkt.MarketPhase.SettledResolved || final)) {
@@ -67,7 +68,7 @@ export default function PortfolioPage() {
     } else if (m) {
       const p = prices(m.q, m.b, n);
       value = BigInt(Math.floor(held.reduce((a, h) => a + Number(h.sh) * (p[h.o] ?? 0), 0)));
-      if (r?.state === res.ResolutionState.OutcomePosted) status = `Posted: ${name(r.postedOutcome)}`;
+      if (r?.state === res.ResolutionState.OutcomePosted) status = `Posted: ${r.postedVoid ? 'void' : name(r.postedOutcome)}`;
       else if (r?.state === res.ResolutionState.Disputed) status = 'Disputed';
     }
     return {

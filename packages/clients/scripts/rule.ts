@@ -40,12 +40,23 @@ async function main() {
   console.log(`${cluster}: arbiter ${arbiter.address}; record state ${r.data.state}`);
 
   if (r.data.state === res.ResolutionState.Disputed) {
+    // A ruling is final, so a malformed value must stop here rather than
+    // encode as 0. Outcome indexes are 0-based, as stored on the record.
+    const whole = (s: string | undefined, below: number, what: string) => {
+      if (!s || !/^\d+$/.test(s) || Number(s) >= below) throw new Error(`${what} must be a whole number below ${below}, got "${s ?? ''}"`);
+      return Number(s);
+    };
+    if (kind === 'correct') {
+      const index = whole(value, r.data.outcomeCount, 'outcome index (0-based)');
+      if (!r.data.postedVoid && index === r.data.postedOutcome) throw new Error(`outcome ${index} is the posted outcome: use confirm`);
+      console.log(`correcting to outcome index ${index} (posted: ${r.data.postedVoid ? 'void' : r.data.postedOutcome})`);
+    }
     const ruling =
       kind === 'confirm'
         ? res.rulingArg('Confirm')
         : kind === 'correct'
-          ? res.rulingArg('Correct', { index: Number(value) })
-          : res.rulingArg('Void', { reason: Number(value) });
+          ? res.rulingArg('Correct', { index: whole(value, r.data.outcomeCount, 'outcome index') })
+          : res.rulingArg('Void', { reason: whole(value, 256, 'void reason code') });
     const reasons = process.env.REASONS ?? `trayse.rule:${record}:${kind}:${value ?? ''}`;
     const sig = await sendIxs(
       net,

@@ -33,6 +33,7 @@ import {
   formatUsdc,
   hex,
   isPrivate,
+  refundFactorPpm,
   usd,
 } from '@/lib/chain';
 import { client } from '@/lib/client';
@@ -234,7 +235,9 @@ function MarketBody({ address }: { address: Address }) {
             {m.phase !== mkt.MarketPhase.Open
               ? null
               : view.record?.state === res.ResolutionState.Final
-                ? 'The outcome is final. Holders can now redeem; the first redeem settles the market.'
+                ? view.record.void
+                  ? 'The market is void. Holders can claim a refund; the first claim settles the market.'
+                  : 'The outcome is final. Holders can now redeem; the first redeem settles the market.'
                 : view.template
                   ? 'The outcome is decided from the Pyth price at expiry.'
                   : 'The resolver posts the result after the match, with its evidence.'}
@@ -315,16 +318,17 @@ function formatWindow(r: res.Resolution, templateWindow: bigint | null) {
 function MarketStatus({ view, now }: { view: NonNullable<Awaited<ReturnType<typeof fetchMarket>>>; now: bigint }) {
   const r = view.record;
   const m = view.market;
-  if (m.phase === mkt.MarketPhase.SettledVoided || r?.postedVoid) {
+  if (m.phase === mkt.MarketPhase.SettledVoided || (m.phase === mkt.MarketPhase.Open && r?.state === res.ResolutionState.Final && r.void)) {
+    const factor = refundFactorPpm(m);
     return (
       <StatusBanner tone="warning" title="Voided">
-        Every holder can claim a refund of their cost basis{m.refundFactorPpm < 1_000_000 ? `, scaled by ${(m.refundFactorPpm / 10_000).toFixed(2)}%` : ''}.
+        Every holder can claim a refund of their cost basis{factor < 1_000_000n ? `, scaled by ${(Number(factor) / 10_000).toFixed(2)}%` : ''}.
       </StatusBanner>
     );
   }
   if (!r) return null;
   if (r.state === res.ResolutionState.Final || m.phase === mkt.MarketPhase.SettledResolved) {
-    const w = m.phase === mkt.MarketPhase.SettledResolved ? m.winningOutcome : r.postedOutcome;
+    const w = m.phase === mkt.MarketPhase.SettledResolved ? m.winningOutcome : r.outcome;
     return (
       <StatusBanner tone={view.labels.length === 2 && w === 1 ? 'no' : 'yes'} title={`Final: ${view.labels[w]}`}>
         The outcome is final. {view.labels[w]} shares redeem for $1 each.
@@ -336,7 +340,7 @@ function MarketStatus({ view, now }: { view: NonNullable<Awaited<ReturnType<type
   }
   if (r.state === res.ResolutionState.OutcomePosted) {
     return (
-      <StatusBanner tone="info" title={`Posted, not final: ${view.labels[r.postedOutcome]}`}>
+      <StatusBanner tone="info" title={`Posted, not final: ${r.postedVoid ? 'void' : view.labels[r.postedOutcome]}`}>
         The outcome becomes final when the dispute window ends{r.disputeDeadline > now ? ` (${expiryUtc(r.disputeDeadline)})` : ''}. Anyone can then finalise it.
       </StatusBanner>
     );
@@ -373,10 +377,14 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
     return c.exists ? c.data : null;
   });
   // One dispute per wallet per record: the Dispute account is a PDA of both.
-  const { data: mine } = useSWR(wallet ? ['my-dispute', view.market.resolution, wallet, r.disputeCount] : null, async () => {
-    const d = await res.fetchMaybeDispute(client.rpc, await pdas.dispute(view.market.resolution, wallet!));
-    return d.exists;
-  });
+  const { data: mine } = useSWR(
+    wallet ? ['my-dispute', view.market.resolution, wallet, r.disputeCount] : null,
+    async () => {
+      const d = await res.fetchMaybeDispute(client.rpc, await pdas.dispute(view.market.resolution, wallet!));
+      return d.exists;
+    },
+    { keepPreviousData: true },
+  );
   const disputed = r.state === res.ResolutionState.Disputed;
   const windowOpen = now > 0n && now <= r.disputeDeadline;
   const canFile = windowOpen && !mine && tx.state.step !== 'confirmed';
@@ -388,7 +396,7 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
       return 0n;
     }
   });
-  const label = view.labels[r.postedOutcome] ?? `Outcome ${r.postedOutcome + 1}`;
+  const label = r.postedVoid ? 'Void' : (view.labels[r.postedOutcome] ?? `Outcome ${r.postedOutcome + 1}`);
   const bond = cfg ? formatUsdc(cfg.disputeBondAmount) : '…';
   const enough = cfg && balance !== undefined && balance >= cfg.disputeBondAmount;
   const ready = !!wallet && !!enough && statement.trim().length >= 20 && !tx.busy && canFile;
@@ -427,7 +435,9 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
       </h2>
       {disputed ? (
         <p className="text-pretty text-sm text-muted-foreground">
-          {mine && r.disputeCount === 1 ? (
+          {r.disputeCount === 0 ? (
+            <>The arbiter is reviewing &ldquo;{label}&rdquo;.</>
+          ) : mine && r.disputeCount === 1 ? (
             <>You disputed &ldquo;{label}&rdquo;.</>
           ) : (
             <>
@@ -435,7 +445,7 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
               {mine ? ', including yours' : ''}.
             </>
           )}{' '}
-          The arbiter rules by {cfg ? expiryUtc(r.disputedAt + cfg.maxRulingPeriod) : '…'}; the market settles after the ruling.
+          The arbiter rules by {cfg ? expiryUtc(r.disputeDeadline + cfg.maxRulingPeriod) : '…'}; the market settles after the ruling.
         </p>
       ) : null}
       {canFile && (
@@ -513,7 +523,7 @@ function PositionCard({
   const m = view.market;
   const r = view.record;
   const final = r?.state === res.ResolutionState.Final;
-  const voided = m.phase === mkt.MarketPhase.SettledVoided || (final && r?.postedVoid);
+  const voided = m.phase === mkt.MarketPhase.SettledVoided || (final && !!r?.void);
   const canRedeem = final && !voided && !position.claimed;
   const canRefund = voided && !position.claimed;
 

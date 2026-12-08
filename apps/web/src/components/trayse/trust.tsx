@@ -223,7 +223,7 @@ export function ResolutionTimeline({ record }: { record: res.Resolution }) {
   const steps = [
     { label: STATE_LABEL[0], done: true, at: record.registeredAt },
     { label: STATE_LABEL[1], done: s >= 1 && s !== 4, at: record.postedAt },
-    ...(record.disputeCount > 0 || s === 2 ? [{ label: STATE_LABEL[2], done: s >= 2 && s !== 4, at: record.disputedAt }] : []),
+    ...(record.disputedAt > 0n || s === 2 ? [{ label: STATE_LABEL[2], done: s >= 2 && s !== 4, at: record.disputedAt }] : []),
     // The arbiter's ruling, once made: the record goes final with it.
     ...(record.ruling !== RulingKind.None ? [{ label: RULING_LABEL[record.ruling], done: true, at: 0n }] : []),
     { label: s === 4 ? STATE_LABEL[4] : STATE_LABEL[3], done: s === 3 || s === 4, at: 0n },
@@ -316,8 +316,14 @@ export function SettlementProof({ proof, template }: { proof: PriceSettlement; t
 export function VerifyEvidence({ hashes }: { hashes: { label: string; hash: ArrayLike<number> }[] }) {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   async function check(file: File) {
+    let c: Awaited<ReturnType<typeof loadCommit>>;
     try {
-      const c = await loadCommit();
+      c = await loadCommit();
+    } catch {
+      setResult({ ok: false, text: 'The hashing module did not load. Reload the page and try again.' });
+      return;
+    }
+    try {
       const got = toHex(c.evidenceBundleHash(new Uint8Array(await file.arrayBuffer())));
       const match = hashes.find((h) => toHex(h.hash) === got);
       setResult(match ? { ok: true, text: `Matches ${match.label}.` } : { ok: false, text: `No match. This file hashes to ${got}.` });
