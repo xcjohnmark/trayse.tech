@@ -8,7 +8,9 @@
 //
 // The ruling's reasons are hashed on chain: pass them as REASONS="..."
 // (default: a fixed test string naming the ruling). If the record has
-// already been ruled on, only the bond settlement runs.
+// already been ruled on, only the bond settlement runs. Settle each
+// disputer's bond by running it again with their address; pass "-" as the
+// disputer for an arbiter review (open_review) with no bond to settle.
 import { createHash } from 'node:crypto';
 
 import { address } from '@solana/kit';
@@ -24,9 +26,9 @@ const sha256 = (s: string) => new Uint8Array(createHash('sha256').update(s).dige
 async function main() {
   const [recordArg, disputerArg, kind, value] = process.argv.slice(2);
   if (!recordArg || !disputerArg || !['confirm', 'correct', 'void'].includes(kind ?? '') || (kind !== 'confirm' && value === undefined)) {
-    throw new Error('usage: npm run rule -- <market or resolution> <disputer> confirm | correct <outcome index> | void <reason code>');
+    throw new Error('usage: npm run rule -- <market or resolution> <disputer or -> confirm | correct <outcome index> | void <reason code>');
   }
-  const disputer = address(disputerArg);
+  const disputer = disputerArg === '-' ? null : address(disputerArg);
   const rpc = rpcUrl();
   const net = connect(rpc, wsUrl(rpc));
   // A Trayse market address or the resolution record itself.
@@ -77,6 +79,11 @@ async function main() {
     console.log(`rule_dispute ${kind}: ${sig}`);
   }
 
+  if (!disputer) {
+    const after = await res.fetchResolution(net.rpc, record);
+    console.log(`no bond to settle; record state ${after.data.state}, outcome ${after.data.outcome}, void ${after.data.void}`);
+    return;
+  }
   const [disputerTokenAccount] = await findAssociatedTokenPda({ owner: disputer, mint: config.data.bondMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
   const sig = await sendIxs(
     net,

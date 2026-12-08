@@ -117,7 +117,7 @@ Being clear about the edges (nothing here claims more than was verified):
 - **Interim automation.** On devnet, `npm run settle` submits the Pyth update and calls `finalize`. Both are permissionless and never touch market funds.
 - **Devnet settings are for testing:** a 10-minute dispute window (the specification uses 24 hours) and placeholder fees and bonds.
 - **Private markets restrict who can buy; they are not confidential yet.** A private market is unlisted and only wallets the creator approves can buy (enforced on chain), but trades are public and, until the encrypted-content backend exists, so are its parameters.
-- **Not audited.** The code has been reviewed against the official Solana security checklist ([`docs/security/checklist.md`](docs/security/checklist.md)), and each threat in the specification is mapped to its tests or stated as a gap ([`docs/security/threats.md`](docs/security/threats.md)); no external audit or fuzzing yet.
+- **Not audited.** The code has been reviewed against the official Solana security checklist ([`docs/security/checklist.md`](docs/security/checklist.md)), each threat in the specification is mapped to its tests or stated as a gap ([`docs/security/threats.md`](docs/security/threats.md)), and the incident runbooks name the commands that carry them out ([`docs/security/runbooks.md`](docs/security/runbooks.md)); no external audit or fuzzing yet.
 
 ## Repository
 
