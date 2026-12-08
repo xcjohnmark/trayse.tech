@@ -543,6 +543,7 @@ One market type all the way through: a **public crypto-price market**, created b
 
 #### Phase 3.3: Source declarations and the compatibility check
 *Spec: §12.10. **Decision gate R34**; if R34 is not approved, only the feed allowlist from 2.1.3 remains.*
+*(8 Dec 2026: the founder left R34 unapproved and chose to skip this phase for the hackathon build. What remains is already built: the Pyth feed allowlist (2.1.3), and the tier stored on each template and returned in every `ResolutionRegistered` event. The tasks below stay open until R34 is approved; nothing here blocks 3.4 or later phases.)*
 - [ ] 3.3.1 `Source` account and its governance instructions; templates name the source versions they use.
 - [ ] 3.3.2 Compatibility check in the protocol API (every check in the §12.10 table that applies to tiers 0 and 1).
 - [ ] 3.3.3 The tier is stored and returned on every registration.
@@ -758,7 +759,7 @@ Only D1–D34 are approved. Where the build needs an item that is not approved, 
 | R11–R12 | Creator thresholds and bond | Thresholds in configuration; bond off | 4.5 |
 | R13–R16 | Visibility fixed at funding; channel rules; manual approval; follows | As §31.2 | 4.3–4.7 |
 | R17–R20 | Dispute window, who may dispute, one round, liveness | As §31.2 | 3.1 |
-| R21, R34 | Custom-rule markets; question admission and tiers | Tiers 0–1 now; tiers 2–3 in Stage 9 | 1.3, 3.3, 9.3 |
+| R21, R34 | Custom-rule markets; question admission and tiers | Tiers 0–1 now; tiers 2–3 in Stage 9. *8 Dec 2026: R34 left unapproved by the founder; Phase 3.3 skipped (feed allowlist and template tier only)* | 1.3, 3.3, 9.3 |
 | R22–R27 | Registrar approvals, integrator registration, draft states, cancellation, redemption, evidence disclosure | As §31.2 | 2.1, 3.2, 4.4 |
 | O2–O4 | Fee rate, minimums, bonds, windows | Placeholders in on-chain configuration | 2.3, 3.1, 7.1 |
 | O11 | Permanent evidence storage | Arweave via ArDrive Turbo | 3.4 |
@@ -780,7 +781,8 @@ Newest first. One entry per finished phase (or significant event): the date, the
 
 | Date | Phase | Commit | Evidence |
 |---|---|---|---|
-| 2026-12-08 | Devnet redeploy after 3.1 and 3.2 | (this commit) | Resolution upgraded at `8tu1BiEA…` (543,224 bytes, slot 530790164); `solana program dump` matches the local build byte for byte for both programs (Markets unchanged since `1039152`). `full-path.ts` gained `DISPUTE=confirm|correct`. Devnet runs: correct (`devnet-path-4Wwenw….json`: Pyth posted 0, the arbiter corrected it to 1, the 50 USDC bond was returned, the outcome-1 holder redeemed) and confirm (`devnet-path-26b5xc….json`: the bond was forfeited to the treasury, +50 USDC). |
+| 2026-12-08 | 3.3 skipped (R34 not approved) | (this commit) | The founder left R34 unapproved and chose to skip 3.3. The feed allowlist (2.1.3) and the template tier in `ResolutionRegistered` stay as built; 3.3.1–3.3.3 remain open. |
+| 2026-12-08 | Devnet redeploy after 3.1 and 3.2 | `26af37b` | Resolution upgraded at `8tu1BiEA…` (543,224 bytes, slot 530790164); `solana program dump` matches the local build byte for byte for both programs (Markets unchanged since `1039152`). `full-path.ts` gained `DISPUTE=confirm|correct`. Devnet runs: correct (`devnet-path-4Wwenw….json`: Pyth posted 0, the arbiter corrected it to 1, the 50 USDC bond was returned, the outcome-1 holder redeemed) and confirm (`devnet-path-26b5xc….json`: the bond was forfeited to the treasury, +50 USDC). |
 | 2026-12-08 | 3.2.1–3.2.3 registrar approvals (co-signature, U7) and template deprecation | `4f6f586` | `set_template_status` implemented, so no Resolution handler returns `NotImplemented` any more (the variant stays for numbering). 3 new tests (replay for another market, registrar rotation, plus `template_status.rs` ×2) and 2 un-ignored; `cargo test --workspace`, fmt and clippy `-D warnings` clean; IDL unchanged. Programs not yet redeployed to devnet. |
 | 2026-12-08 | 3.1.1–3.1.4 disputes, rulings, bonds, ruling timeout | `2d4f81d` | `dispute`, `open_review`, `rule_dispute`, `settle_bond` and the Disputed branch of `expire` implemented; errors `RulingPeriodElapsed` (6050) and `ReviewAlreadyOpen` (6051) appended; IDL and Codama clients regenerated. 12 new dispute tests plus two un-ignored invariant tests pass; workspace tests, fmt and clippy clean. Programs not yet redeployed to devnet. |
 | 2026-12-08 | 2.7.6 Vercel deployment; 2.8 acceptance on devnet | `c8b5b4b` | https://trayse-app.vercel.app (project `trayse-app`) serves the app on devnet; see the 2.7.6 note. 2.8.1 and 2.8.2 ran on devnet in the browser pane; every balance reconciles exactly (see the task notes). Fixes: direct market URLs (`1e4e36e`), resolution times in UTC (`83386dd`), `useWalletAddress` hydration and the missing-price hint (`1039152`). |
