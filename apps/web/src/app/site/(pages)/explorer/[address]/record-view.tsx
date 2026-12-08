@@ -10,7 +10,7 @@ import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 
 import { AddressDisplay, EmptyState, StatusBanner } from '@/components/trayse/data';
-import { ResolutionTimeline, SettlementProof } from '@/components/trayse/trust';
+import { ResolutionTimeline, SettlementProof, VerifyEvidence } from '@/components/trayse/trust';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FEEDS, PRICE_TEMPLATES, STATE_LABEL, expiryUtc, fetchMarketContent, fetchPriceSettlement, formatUsdc, scaledDecimal, usd } from '@/lib/chain';
@@ -61,6 +61,13 @@ function RecordBody({ address }: { address: Address }) {
   const integratorName = names?.get(r.integrator);
   const isTraysePublic = integratorName === 'Trayse app' && !r.restricted;
   const feed = FEEDS.find((f) => f.id === hex(r.price.feedId));
+  // Hashes an evidence file can be checked against: the resolver's bundle (a
+  // price record's evidence is the Pyth message, checked by the settlement
+  // proof instead) and each disputer's document.
+  const evidenceHashes = [
+    ...(!priceTemplate && !isZero(r.evidenceHash) ? [{ label: "the resolver's evidence", hash: r.evidenceHash }] : []),
+    ...(disputes ?? []).map((d) => ({ label: `the dispute by ${d.dispute.disputer.slice(0, 4)}…${d.dispute.disputer.slice(-4)}`, hash: d.dispute.evidenceHash })),
+  ];
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
@@ -132,7 +139,7 @@ function RecordBody({ address }: { address: Address }) {
             <p className="text-sm text-muted-foreground">No outcome posted yet. It can be posted from {expiryUtc(r.earliestResolution)}.</p>
           ) : (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <Fact label="Posted">{r.postedVoid ? `Void (reason ${r.postedVoidReason})` : (labels?.[r.postedOutcome] ?? `Outcome ${r.postedOutcome}`)}</Fact>
+              <Fact label="Posted">{r.postedVoid ? `Void (reason ${r.postedVoidReason})` : (labels?.[r.postedOutcome] ?? `Outcome ${r.postedOutcome + 1}`)}</Fact>
               <Fact label="Posted at">{expiryUtc(r.postedAt)}</Fact>
               <Fact label="Posted by">
                 {/* `resolve_with_pyth` records no poster: anyone may submit the proof. */}
@@ -162,6 +169,7 @@ function RecordBody({ address }: { address: Address }) {
               <Skeleton className="h-24 rounded-[10px]" />
             )
           )}
+          {evidenceHashes.length > 0 && <VerifyEvidence hashes={evidenceHashes} />}
         </section>
 
         {r.disputeCount > 0 && (

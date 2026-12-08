@@ -306,3 +306,47 @@ export function SettlementProof({ proof, template }: { proof: PriceSettlement; t
     </div>
   );
 }
+
+/**
+ * "Verify evidence" (5.2.2): hash an evidence file in the browser with the
+ * protocol's content hash (RFC 8785 canonical JSON, then SHA-256; the same
+ * for the resolver's bundle, §13.4, and a disputer's document, §13.5) and
+ * say which on-chain hash it matches. Nothing is uploaded.
+ */
+export function VerifyEvidence({ hashes }: { hashes: { label: string; hash: ArrayLike<number> }[] }) {
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  async function check(file: File) {
+    try {
+      const c = await loadCommit();
+      const got = toHex(c.evidenceBundleHash(new Uint8Array(await file.arrayBuffer())));
+      const match = hashes.find((h) => toHex(h.hash) === got);
+      setResult(match ? { ok: true, text: `Matches ${match.label}.` } : { ok: false, text: `No match. This file hashes to ${got}.` });
+    } catch {
+      setResult({ ok: false, text: 'Not a JSON document, so it cannot be an evidence file.' });
+    }
+  }
+  return (
+    <div className="space-y-2 rounded-[10px] border border-dashed p-3">
+      <label htmlFor="evidence-file" className="text-sm font-medium">
+        Verify evidence
+      </label>
+      <p className="text-pretty text-xs text-muted-foreground">Choose an evidence file. It is hashed in your browser and compared with the chain; nothing is uploaded.</p>
+      <input
+        id="evidence-file"
+        type="file"
+        accept=".json,application/json"
+        className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void check(f);
+        }}
+      />
+      {result && (
+        <p role="status" className={cn('flex items-start gap-1.5 break-all text-sm', result.ok ? 'text-yes-text' : 'text-no-text')}>
+          {result.ok ? <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> : <ShieldX className="mt-0.5 size-4 shrink-0" aria-hidden />}
+          {result.text}
+        </p>
+      )}
+    </div>
+  );
+}

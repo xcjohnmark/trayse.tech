@@ -36,7 +36,7 @@ import {
   usd,
 } from '@/lib/chain';
 import { client } from '@/lib/client';
-import { prices } from '@/lib/wasm';
+import { loadCommit, prices } from '@/lib/wasm';
 
 export function MarketView() {
   // Read the address on the client: waiting on the server's params promise
@@ -356,7 +356,7 @@ function MarketStatus({ view, now }: { view: NonNullable<Awaited<ReturnType<type
 /**
  * Dispute a posted outcome inside its window (Flow: dispute; INV: one dispute
  * per wallet per record). The disputer posts the configured bond with the
- * SHA-256 of their statement. The arbiter rules; the bond goes to the treasury
+ * content hash of their statement. The arbiter rules; the bond goes to the treasury
  * if the outcome is confirmed and back to the disputer if it is corrected or
  * voided (`settle_bond`). The evidence store (protocol API) is not hosted yet,
  * so only the hash is published.
@@ -367,6 +367,7 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
   const r = view.record!;
   const [statement, setStatement] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [evidence, setEvidence] = useState<string | null>(null);
   const { data: cfg } = useSWR('resolution-config', async () => {
     const c = await res.fetchMaybeProtocolConfig(client.rpc, await pdas.resolutionConfig());
     return c.exists ? c.data : null;
@@ -396,9 +397,12 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
     if (!cfg) return;
     setConfirming(false);
     const disputer = client.identity;
+    // The disputer's evidence document (§13.5), hashed with the protocol's
+    // content hash; the same bytes are offered for download afterwards.
+    const text = JSON.stringify({ format: 'trayse.dispute-statement.v1', resolution: view.market.resolution, statement: statement.trim() });
+    setEvidence(text);
     await tx.send(async () => {
-      const text = JSON.stringify({ format: 'trayse.dispute-statement.v1', resolution: view.market.resolution, statement: statement.trim() });
-      const evidenceHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+      const evidenceHash = (await loadCommit()).disputeEvidenceHash(new TextEncoder().encode(text));
       const [ata] = await findAssociatedTokenPda({ owner: disputer.address, mint: cfg.bondMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
       return [
         await res.getFileDisputeInstructionAsync({
@@ -465,6 +469,15 @@ function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnTy
         </>
       )}
       <TxStatus state={tx.state} />
+      {tx.state.step === 'confirmed' && evidence && (
+        <a
+          className="block text-sm text-brand-text hover:underline"
+          href={`data:application/json;charset=utf-8,${encodeURIComponent(evidence)}`}
+          download="trayse-dispute-statement.json"
+        >
+          Download your statement file
+        </a>
+      )}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
