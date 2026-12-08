@@ -1,0 +1,37 @@
+# Trayse web app
+
+The Trayse app: market list, market page with the trade panel and "Verify rules", the creator flow for price markets, and the portfolio. It reads the chain directly through `@solana/kit` and the generated clients in `packages/clients`. Wallets connect through Wallet Standard.
+
+## Run it
+
+```bash
+npm install
+npm run dev          # http://localhost:3000, devnet by default
+```
+
+Environment:
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SOLANA_CLUSTER` | browser | `devnet` (default) or `localnet` (Surfpool at 127.0.0.1:8899) |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | browser | Optional RPC override. Never put a keyed URL here: it ships to the browser |
+| `PYTH_API_KEY` | server only | Hermes key for `/api/spot`, the creator form's "now about" price. Locally it is read from the repository's `.env.local` |
+
+For a local network, run `scripts/local-network.sh` and `npm run setup -- all` in `packages/clients` (see its README), then put `NEXT_PUBLIC_SOLANA_CLUSTER=localnet` in `apps/web/.env.development.local`.
+
+## Layout
+
+- `src/app`: routes. `/design` is the design-system gallery, hidden in production.
+- `src/components/ui`: shadcn components (Base UI), themed only with tokens.
+- `src/components/trayse`: Trayse components (prices, trade panel, trust, transactions, wallet).
+- `src/lib`: cluster configuration, chain reads, WASM quotes.
+- `src/wasm`: generated WASM bindings; see its README.
+- Tokens come from `packages/ui/tokens.css`.
+
+## Checks
+
+```bash
+npx tsc --noEmit
+npx eslint .
+npm run build
+```

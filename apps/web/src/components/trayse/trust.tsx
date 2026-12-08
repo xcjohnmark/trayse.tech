@@ -1,0 +1,139 @@
+'use client';
+
+// Trust and evidence (D.4.6): tier badge, "Verify rules" (recomputes the
+// template's spec hash in the browser and compares it with the chain), and
+// the resolution timeline.
+import { fetchMaybeTemplate } from '@trayse/clients/resolution';
+import { ShieldCheck, ShieldX } from 'lucide-react';
+import { useState } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { client } from '@/lib/client';
+import { STATE_LABEL, type PriceTemplate } from '@/lib/chain';
+import { cn } from '@/lib/utils';
+import { loadCommit, toHex } from '@/lib/wasm';
+
+import type { resolution as res } from '@trayse/clients';
+
+const TIERS = [
+  { name: 'Tier 0 · On-chain verified', short: 'On-chain verified', className: 'border-tier-0/40 text-tier-0' },
+  { name: 'Tier 1 · Official source', short: 'Official source', className: 'border-tier-1/40 text-tier-1' },
+  { name: 'Tier 2 · Documentary evidence', short: 'Documentary evidence', className: 'border-tier-2/40 text-tier-2' },
+  { name: 'Tier 3 · Named judge', short: 'Named judge', className: 'border-tier-3/40 text-tier-3' },
+];
+
+export function TierBadge({ tier, compact = false }: { tier: number; compact?: boolean }) {
+  const t = TIERS[tier] ?? TIERS[3];
+  return (
+    <Badge variant="outline" className={cn('gap-1 bg-transparent', t.className)}>
+      <ShieldCheck className="size-3" aria-hidden />
+      {compact ? t.short : t.name}
+    </Badge>
+  );
+}
+
+type Check = { state: 'idle' | 'running' | 'match' | 'mismatch' | 'error'; computed?: string; onChain?: string; note?: string };
+
+export function VerifyRules({ template, templateAddress }: { template: PriceTemplate; templateAddress: string }) {
+  const [check, setCheck] = useState<Check>({ state: 'idle' });
+
+  async function run() {
+    setCheck({ state: 'running' });
+    try {
+      const [w, json, onChain] = await Promise.all([
+        loadCommit(),
+        fetch(`/templates/${template.id}/${template.version}.json`).then((r) => r.arrayBuffer()),
+        fetchMaybeTemplate(client.rpc, templateAddress as never),
+      ]);
+      if (!onChain.exists) throw new Error('The template account was not found on chain.');
+      const computed = toHex(w.templateSpecHash(new Uint8Array(json)));
+      const stored = toHex(onChain.data.specHash);
+      setCheck({ state: computed === stored ? 'match' : 'mismatch', computed, onChain: stored });
+    } catch (e) {
+      setCheck({ state: 'error', note: String((e as Error).message ?? e) });
+    }
+  }
+
+  return (
+    <Dialog onOpenChange={(open) => open && check.state === 'idle' && void run()}>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+        <ShieldCheck className="size-4" aria-hidden />
+        Verify rules
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Verify the rules</DialogTitle>
+          <DialogDescription>
+            Your browser hashes the published template ({template.key}) with the protocol&apos;s own code (RFC 8785
+            canonical JSON, SHA-256) and compares it with the hash stored on chain when the template was registered.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          {check.state === 'running' && <p className="text-muted-foreground">Hashing…</p>}
+          {(check.state === 'match' || check.state === 'mismatch') && (
+            <>
+              <div
+                role="status"
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border p-3 font-medium',
+                  check.state === 'match' ? 'border-yes/40 bg-yes-soft text-yes-text' : 'border-no/40 bg-no-soft text-no-text',
+                )}
+              >
+                {check.state === 'match' ? <ShieldCheck className="size-4" /> : <ShieldX className="size-4" />}
+                {check.state === 'match' ? 'Match: these are the rules on chain.' : 'Mismatch: do not trust this page.'}
+              </div>
+              <dl className="space-y-2">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Computed in your browser</dt>
+                  <dd className="break-all font-mono text-xs">{check.computed}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Stored on chain</dt>
+                  <dd className="break-all font-mono text-xs">{check.onChain}</dd>
+                </div>
+              </dl>
+              <a className="text-brand-text underline-offset-4 hover:underline" href={`/templates/${template.id}/${template.version}.json`} target="_blank" rel="noreferrer">
+                Read the full template
+              </a>
+            </>
+          )}
+          {check.state === 'error' && (
+            <div className="space-y-2">
+              <p className="text-no-text">Could not verify: {check.note}</p>
+              <Button size="sm" variant="outline" onClick={() => void run()}>
+                Try again
+              </Button>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The record's own state names (guidelines §7), in order. */
+export function ResolutionTimeline({ record }: { record: res.Resolution }) {
+  const s = record.state;
+  const steps = [
+    { label: STATE_LABEL[0], done: true, at: record.registeredAt },
+    { label: STATE_LABEL[1], done: s >= 1 && s !== 4, at: record.postedAt },
+    ...(record.disputeCount > 0 || s === 2 ? [{ label: STATE_LABEL[2], done: s >= 2 && s !== 4, at: record.disputedAt }] : []),
+    { label: s === 4 ? STATE_LABEL[4] : STATE_LABEL[3], done: s === 3 || s === 4, at: 0n },
+  ];
+  return (
+    <ol className="space-y-2">
+      {steps.map((st, i) => (
+        <li key={i} className="flex items-center gap-2 text-sm">
+          <span className={cn('size-2.5 rounded-[2px]', st.done ? 'bg-yes' : 'bg-muted-foreground/30')} aria-hidden />
+          <span className={cn('font-mono text-xs', !st.done && 'text-muted-foreground')}>{st.label}</span>
+          {st.done && st.at > 0n && (
+            <span className="ml-auto text-xs text-muted-foreground">{new Date(Number(st.at) * 1000).toLocaleString()}</span>
+          )}
+          <span className="sr-only">{st.done ? 'done' : 'not yet'}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}

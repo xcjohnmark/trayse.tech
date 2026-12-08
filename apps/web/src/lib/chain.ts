@@ -1,0 +1,274 @@
+// Reads straight from the chain (no indexer yet: Phase 4.1), plus the price
+// templates' metadata and plain-language error messages.
+import {
+  type Address,
+  type Base58EncodedBytes,
+  type Rpc,
+  type SolanaRpcApi,
+  getAddressEncoder,
+  getBase58Decoder,
+  getBase64Encoder,
+} from '@solana/kit';
+import { markets as mkt, pdas, resolution as res } from '@trayse/clients';
+
+import { UNIT } from './config';
+
+// ---------------------------------------------------------------------------
+// Price templates (templates/crypto.price_at_time.*@1; feeds from the
+// allowlist in the template JSON, served from /templates for "Verify rules").
+// ---------------------------------------------------------------------------
+
+export type PriceTemplate = {
+  key: string;
+  id: string;
+  version: number;
+  name: string;
+  /** Question pattern from the template. */
+  pattern: string;
+  rule: string;
+};
+
+export const PRICE_TEMPLATES: PriceTemplate[] = [
+  {
+    key: 'crypto.price_at_time.gte@1',
+    id: 'crypto.price_at_time.gte',
+    version: 1,
+    name: 'At or above a price',
+    pattern: 'Will {asset}/USD be at or above {strike} at {expiry_utc}?',
+    rule: 'Yes if the first Pyth price at or after expiry is greater than or equal to the strike.',
+  },
+  {
+    key: 'crypto.price_at_time.lt@1',
+    id: 'crypto.price_at_time.lt',
+    version: 1,
+    name: 'Strictly below a price',
+    pattern: 'Will {asset}/USD be strictly below {strike} at {expiry_utc}?',
+    rule: 'Yes if the first Pyth price at or after expiry is strictly below the strike.',
+  },
+];
+
+export const FEEDS: { id: string; asset: string; symbol: string }[] = [
+  { id: 'e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43', asset: 'BTC', symbol: 'Crypto.BTC/USD' },
+  { id: 'ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace', asset: 'ETH', symbol: 'Crypto.ETH/USD' },
+  { id: 'ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d', asset: 'SOL', symbol: 'Crypto.SOL/USD' },
+];
+
+const hex = (b: ArrayLike<number>) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+export const templateIdBytes = (id: string) => pdas.padded(id, 48);
+
+let templateAddresses: Promise<Map<string, PriceTemplate>> | undefined;
+/** Template account address -> template, for the price templates. */
+export function priceTemplatesByAddress() {
+  templateAddresses ??= Promise.all(
+    PRICE_TEMPLATES.map(async (t) => [await pdas.template(templateIdBytes(t.id), t.version), t] as const),
+  ).then((e) => new Map(e));
+  return templateAddresses;
+}
+
+/** `price × 10^expo` as a plain decimal string (no rounding). */
+export function scaledDecimal(value: bigint, expo: number): string {
+  const neg = value < 0n;
+  let s = (neg ? -value : value).toString();
+  if (expo >= 0) return (neg ? '-' : '') + s + '0'.repeat(expo);
+  const d = -expo;
+  s = s.padStart(d + 1, '0');
+  const int = s.slice(0, s.length - d);
+  const frac = s.slice(s.length - d).replace(/0+$/, '');
+  return (neg ? '-' : '') + int + (frac ? `.${frac}` : '');
+}
+
+export const usd = (decimal: string) => {
+  const [i, f] = decimal.split('.');
+  return `$${Number(i).toLocaleString('en-US')}${f ? `.${f}` : ''}`;
+};
+
+export function expiryUtc(unix: bigint) {
+  return `${new Date(Number(unix) * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+// ---------------------------------------------------------------------------
+// Markets
+// ---------------------------------------------------------------------------
+
+export type MarketView = {
+  address: Address;
+  market: mkt.Market;
+  record: res.Resolution | null;
+  template: PriceTemplate | null;
+  asset: string | null;
+  strike: string | null;
+  question: string;
+};
+
+const b58 = getBase58Decoder();
+
+function renderQuestion(t: PriceTemplate | null, record: res.Resolution | null): Omit<MarketView, 'address' | 'market' | 'record' | 'template'> {
+  if (!t || !record) return { asset: null, strike: null, question: 'Market (template not shown in this app yet)' };
+  const feed = FEEDS.find((f) => f.id === hex(record.price.feedId));
+  const strike = scaledDecimal(record.price.strikePrice, record.price.strikeExpo);
+  const question = t.pattern
+    .replace('{asset}', feed?.asset ?? 'Unknown feed')
+    .replace('{strike}', usd(strike))
+    .replace('{expiry_utc}', expiryUtc(record.earliestResolution));
+  return { asset: feed?.asset ?? null, strike, question };
+}
+
+async function withRecords(rpc: Rpc<SolanaRpcApi>, items: { address: Address; market: mkt.Market }[]): Promise<MarketView[]> {
+  if (items.length === 0) return [];
+  const templates = await priceTemplatesByAddress();
+  const records = await res.fetchAllMaybeResolution(rpc, items.map((i) => i.market.resolution));
+  return items.map((i, k) => {
+    const r = records[k];
+    const record = r.exists ? r.data : null;
+    const template = record ? (templates.get(record.template) ?? null) : null;
+    return { ...i, record, template, ...renderQuestion(template, record) };
+  });
+}
+
+export async function fetchMarkets(rpc: Rpc<SolanaRpcApi>): Promise<MarketView[]> {
+  const disc = b58.decode(mkt.getMarketDiscriminatorBytes()) as Base58EncodedBytes;
+  const accounts = await rpc
+    .getProgramAccounts(pdas.MARKETS_ID, {
+      encoding: 'base64',
+      filters: [{ memcmp: { offset: 0n, bytes: disc, encoding: 'base58' } }],
+    })
+    .send();
+  const enc = getBase64Encoder();
+  const items = accounts.map((a) => ({
+    address: a.pubkey,
+    market: mkt.getMarketDecoder().decode(enc.encode(a.account.data[0])),
+  }));
+  items.sort((x, y) => Number(y.market.createdAt - x.market.createdAt));
+  return withRecords(rpc, items);
+}
+
+export async function fetchMarket(rpc: Rpc<SolanaRpcApi>, address: Address): Promise<MarketView | null> {
+  const m = await mkt.fetchMaybeMarket(rpc, address);
+  if (!m.exists) return null;
+  const [view] = await withRecords(rpc, [{ address, market: m.data }]);
+  return view;
+}
+
+/** Positions of `owner` (owner sits at byte 42: disc 8, version 1, bump 1, market 32). */
+export async function fetchPositions(rpc: Rpc<SolanaRpcApi>, owner: Address) {
+  const disc = b58.decode(mkt.getPositionDiscriminatorBytes()) as Base58EncodedBytes;
+  const ownerB58 = b58.decode(getAddressEncoder().encode(owner)) as Base58EncodedBytes;
+  const accounts = await rpc
+    .getProgramAccounts(pdas.MARKETS_ID, {
+      encoding: 'base64',
+      filters: [
+        { memcmp: { offset: 0n, bytes: disc, encoding: 'base58' } },
+        { memcmp: { offset: 42n, bytes: ownerB58, encoding: 'base58' } },
+      ],
+    })
+    .send();
+  const enc = getBase64Encoder();
+  return accounts.map((a) => ({
+    address: a.pubkey,
+    position: mkt.getPositionDecoder().decode(enc.encode(a.account.data[0])),
+  }));
+}
+
+export async function fetchAppConfig(rpc: Rpc<SolanaRpcApi>) {
+  const c = await mkt.fetchMaybeAppConfig(rpc, await pdas.appConfig());
+  return c.exists ? c.data : null;
+}
+
+/** Collateral balance (base units) of `owner`'s associated token account. */
+export async function collateralBalance(rpc: Rpc<SolanaRpcApi>, ata: Address): Promise<bigint> {
+  try {
+    const b = await rpc.getTokenAccountBalance(ata).send();
+    return BigInt(b.value.amount);
+  } catch {
+    return 0n;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Display
+// ---------------------------------------------------------------------------
+
+export function formatUsdc(base: bigint, digits = 2) {
+  const neg = base < 0n;
+  const v = neg ? -base : base;
+  const whole = v / UNIT;
+  const frac = (v % UNIT).toString().padStart(6, '0').slice(0, digits);
+  return `${neg ? '−' : ''}${whole.toLocaleString('en-US')}${digits ? `.${frac}` : ''}`;
+}
+
+export function parseUsdc(text: string): bigint | null {
+  const t = text.trim();
+  if (!/^\d+(\.\d{0,6})?$/.test(t)) return null;
+  const [i, f = ''] = t.split('.');
+  return BigInt(i) * UNIT + BigInt(f.padEnd(6, '0'));
+}
+
+/** Shares are 6-decimal units too (1 share pays 1 USDC). */
+export const formatShares = (s: bigint) => formatUsdc(s, 2);
+
+export const PHASE_LABEL: Record<mkt.MarketPhase, string> = {
+  [mkt.MarketPhase.Unfunded]: 'Unfunded',
+  [mkt.MarketPhase.Open]: 'Open',
+  [mkt.MarketPhase.SettledResolved]: 'Resolved',
+  [mkt.MarketPhase.SettledVoided]: 'Voided',
+  [mkt.MarketPhase.Cancelled]: 'Cancelled',
+};
+
+export const STATE_LABEL: Record<res.ResolutionState, string> = {
+  [res.ResolutionState.Registered]: 'Registered',
+  [res.ResolutionState.OutcomePosted]: 'Outcome posted',
+  [res.ResolutionState.Disputed]: 'Disputed',
+  [res.ResolutionState.Final]: 'Final',
+  [res.ResolutionState.Cancelled]: 'Cancelled',
+};
+
+export const OUTCOME_LABELS = ['Yes', 'No'];
+
+// ---------------------------------------------------------------------------
+// Errors in plain language
+// ---------------------------------------------------------------------------
+
+const PLAIN: Record<number, string> = {
+  6009: 'New activity is paused on this app right now.',
+  6020: 'This market is not in the right state for that.',
+  6025: 'Trading has closed for this market.',
+  6026: 'Funding is below the minimum.',
+  6029: 'The result is not final yet. Redeeming opens when it is.',
+  6031: 'The amount is below the minimum trade.',
+  6032: 'The price moved past your slippage limit. Nothing moved.',
+  6033: 'You do not hold that many shares.',
+  6034: 'You do not have access to this market.',
+  6035: 'This trade would push the price outside the allowed range.',
+  6037: 'Already claimed.',
+  6042: 'Funding is above the maximum for this market.',
+};
+
+function customCode(e: unknown): number | null {
+  for (let x: unknown = e, i = 0; x && i < 8; i++) {
+    const ctx = (x as { context?: { code?: unknown } }).context;
+    if (typeof ctx?.code === 'number' && ctx.code >= 6000) return ctx.code;
+    const m = /custom program error: 0x([0-9a-f]+)/i.exec(String((x as Error).message ?? ''));
+    if (m) return parseInt(m[1], 16);
+    x = (x as { cause?: unknown }).cause;
+  }
+  return null;
+}
+
+export function explainError(e: unknown): { message: string; nothingMoved: boolean } {
+  const text = String((e as Error)?.message ?? e);
+  if (/reject|denied|cancel/i.test(text) && !/program/i.test(text)) {
+    return { message: 'You cancelled the request in your wallet. Nothing moved.', nothingMoved: true };
+  }
+  const code = customCode(e);
+  if (code !== null) {
+    const msg =
+      PLAIN[code] ??
+      (code < 6100 ? mkt.getTrayseMarketsErrorMessage(code as mkt.TrayseMarketsError) : `Program error ${code}`);
+    return { message: `${msg}${/Nothing moved/.test(msg) ? '' : ' Nothing moved.'}`, nothingMoved: true };
+  }
+  if (/insufficient (funds|lamports)|0x1\b/i.test(text)) {
+    return { message: 'Not enough balance for this transaction. Nothing moved.', nothingMoved: true };
+  }
+  if (/blockhash/i.test(text)) return { message: 'The network took too long. Try again.', nothingMoved: true };
+  return { message: text.slice(0, 240), nothingMoved: false };
+}

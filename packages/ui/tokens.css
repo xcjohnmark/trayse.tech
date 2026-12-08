@@ -1,0 +1,255 @@
+/*
+ * Trayse design tokens (phase D.4.1-D.4.3): the single source for the app.
+ *
+ * Three layers:
+ *   1. primitives (palette, from brand/tokens/trayse.css, gate B3 / D34);
+ *   2. semantic tokens with shadcn/ui names (--background, --primary, ...);
+ *   3. Trayse tokens (--yes, --no, --outcome-1..8, --tier-0..3, states).
+ * Light is :root, dark is .dark; both share the primitives.
+ * `@theme inline` exposes them to Tailwind v4 (bg-yes, text-outcome-3, ...).
+ *
+ * Colour values are the approved hex values (B3). OKLCH conversion of the
+ * primitives is [Proposed] follow-up work: the hex values are what the
+ * contrast check (brand/tools/check_contrast.py) validated.
+ */
+
+:root {
+  /* ---------- 1. Primitives ---------- */
+  --green-50: #e9fbf3;
+  --green-100: #ccf5e3;
+  --green-200: #9beacb;
+  --green-300: #63dcaf;
+  --green-400: #3bd29c;
+  --green-500: #25c98f; /* Trayse Green */
+  --green-600: #12a673;
+  --green-700: #0a7d57; /* green text on white */
+  --green-800: #0a6648;
+  --green-900: #0a4a35;
+  --green-950: #052a1e;
+
+  --neutral-0: #ffffff;
+  --neutral-50: #f6f7f7;
+  --neutral-100: #edefee;
+  --neutral-200: #dce0de;
+  --neutral-300: #c3c8c6;
+  --neutral-400: #9aa19e;
+  --neutral-500: #6e7572;
+  --neutral-600: #565d5a;
+  --neutral-700: #3d423f;
+  --neutral-800: #262a28;
+  --neutral-900: #161917;
+  --neutral-950: #0a0d0c; /* Ink */
+
+  --red-50: #fff0f0;
+  --red-100: #ffdcdd;
+  --red-400: #ff6369;
+  --red-500: #e5373f;
+  --red-600: #c42b32;
+  --red-700: #9e2027;
+
+  --amber-100: #fff1c7;
+  --amber-500: #f2a900;
+  --amber-700: #9a6700;
+
+  --blue-100: #dce6ff;
+  --blue-500: #2f6bff;
+  --blue-600: #2457e6;
+
+  /* ---------- Shape (guidelines §7) ---------- */
+  --radius: 10px; /* buttons, inputs; small controls 6px, cards 14px (@theme) */
+
+  /* ---------- Spacing, layout (D.4.2): 4 px base ---------- */
+  --space-unit: 4px;
+  --container-app: 1200px;
+  --container-prose: 720px;
+  --header-height: 64px;
+  --z-header: 40;
+  --z-overlay: 50;
+  --z-toast: 60;
+  --shadow-overlay: 0 12px 32px -8px rgb(10 13 12 / 0.18), 0 2px 6px rgb(10 13 12 / 0.08);
+
+  /* ---------- Motion (D.4.3) ---------- */
+  --duration-instant: 80ms;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.23, 1, 0.32, 1); /* default ease-out */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-signature: cubic-bezier(0.2, 0.9, 0.1, 1); /* settle, resolve */
+
+  /* ---------- 2. Semantic (shadcn names), light ---------- */
+  --background: var(--neutral-0);
+  --foreground: var(--neutral-950);
+  --card: var(--neutral-0);
+  --card-foreground: var(--neutral-950);
+  --popover: var(--neutral-0);
+  --popover-foreground: var(--neutral-950);
+  --primary: var(--green-500);
+  --primary-foreground: var(--neutral-950); /* ink on green, never white */
+  --secondary: var(--neutral-100);
+  --secondary-foreground: var(--neutral-950);
+  --muted: var(--neutral-50);
+  --muted-foreground: var(--neutral-600);
+  --accent: var(--green-50);
+  --accent-foreground: var(--green-800);
+  --destructive: var(--red-600);
+  --border: var(--neutral-200);
+  --input: var(--neutral-300);
+  --ring: var(--green-700);
+  --brand-text: var(--green-700);
+  --chart-1: var(--outcome-1);
+  --chart-2: var(--outcome-2);
+  --chart-3: var(--outcome-3);
+  --chart-4: var(--outcome-4);
+  --chart-5: var(--outcome-5);
+
+  /* ---------- 3. Trayse tokens ---------- */
+  --yes: var(--green-500);
+  --yes-text: var(--green-700);
+  --yes-soft: var(--green-50);
+  --no: var(--red-500);
+  --no-text: var(--red-600);
+  --no-soft: var(--red-50);
+  --warning: var(--amber-500);
+  --warning-text: var(--amber-700);
+  --warning-soft: var(--amber-100);
+  --info: var(--blue-600);
+  --info-soft: var(--blue-100);
+
+  /* Outcomes (3 to 8 outcome markets), fixed order, always labelled. */
+  --outcome-1: #25c98f;
+  --outcome-2: #54a0fe;
+  --outcome-3: #bd46a9;
+  --outcome-4: #c5820f;
+  --outcome-5: #8054d6;
+  --outcome-6: #0cb0d4;
+  --outcome-7: #87c010;
+  --outcome-8: #768efe;
+
+  /* Resolution tiers (spec §11): 0 on-chain verifiable ... 3 named judge.
+     [Proposed] ink-to-green steps; always shown with the tier's name. */
+  --tier-0: var(--green-700);
+  --tier-1: var(--blue-600);
+  --tier-2: var(--amber-700);
+  --tier-3: var(--neutral-600);
+}
+
+.dark {
+  --background: var(--neutral-950);
+  --foreground: #f2f5f4;
+  --card: #121615;
+  --card-foreground: #f2f5f4;
+  --popover: #121615;
+  --popover-foreground: #f2f5f4;
+  --primary: var(--green-500);
+  --primary-foreground: var(--neutral-950);
+  --secondary: #1b201e;
+  --secondary-foreground: #f2f5f4;
+  --muted: #121615;
+  --muted-foreground: var(--neutral-400);
+  --accent: #0e2a20;
+  --accent-foreground: var(--green-300);
+  --destructive: var(--red-400);
+  --border: #232826;
+  --input: #2e3431;
+  --ring: var(--green-400);
+  --brand-text: var(--green-400);
+  --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+
+  --yes-text: var(--green-400);
+  --yes-soft: #0e2a20;
+  --no-text: var(--red-400);
+  --no-soft: #2e1415;
+  --warning-text: var(--amber-500);
+  --warning-soft: #2a2108;
+  --info: #7da2ff;
+  --info-soft: #141c30;
+
+  --outcome-1: var(--green-600);
+  --outcome-2: #4699fe;
+  --outcome-3: #bd46a9;
+  --outcome-4: #c27f05;
+  --outcome-5: #885ee0;
+  --outcome-6: #029fc1;
+  --outcome-7: #70a100;
+  --outcome-8: #768efe;
+
+  --tier-0: var(--green-400);
+  --tier-1: #7da2ff;
+  --tier-2: var(--amber-500);
+  --tier-3: var(--neutral-400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand-text: var(--brand-text);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-yes: var(--yes);
+  --color-yes-text: var(--yes-text);
+  --color-yes-soft: var(--yes-soft);
+  --color-no: var(--no);
+  --color-no-text: var(--no-text);
+  --color-no-soft: var(--no-soft);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-outcome-1: var(--outcome-1);
+  --color-outcome-2: var(--outcome-2);
+  --color-outcome-3: var(--outcome-3);
+  --color-outcome-4: var(--outcome-4);
+  --color-outcome-5: var(--outcome-5);
+  --color-outcome-6: var(--outcome-6);
+  --color-outcome-7: var(--outcome-7);
+  --color-outcome-8: var(--outcome-8);
+  --color-tier-0: var(--tier-0);
+  --color-tier-1: var(--tier-1);
+  --color-tier-2: var(--tier-2);
+  --color-tier-3: var(--tier-3);
+
+  --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  --font-heading: var(--font-outfit), var(--font-geist), system-ui, sans-serif;
+  --font-pixel: var(--font-geist-pixel), var(--font-geist-mono), monospace;
+
+  /* Literal values: the same names as :root would be circular. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  --ease-trayse: cubic-bezier(0.2, 0.9, 0.1, 1);
+}
