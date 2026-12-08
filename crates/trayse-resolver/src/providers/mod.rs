@@ -7,10 +7,13 @@ pub mod football_data;
 
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
+
 use crate::report::MatchReport;
 
 /// A provider read that could not produce a report.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "error", content = "detail")]
 pub enum ProviderError {
     /// The provider did not answer, or answered with an HTTP error.
     Unavailable(String),
