@@ -132,9 +132,10 @@ packages/        clients (Codama TypeScript clients and scripts), sdk (@trayse/s
 examples/        integrator: an outside program and client using only the public interfaces
 openapi/         Protocol API contract (OpenAPI 3.1)
 migrations/      Database schema for the resolver and the API
-apps/web/        The Trayse web app (Next.js)
+apps/web/        The Trayse web app and the protocol site (Next.js)
 deployments/     Devnet addresses and recorded transaction signatures
-docs/            Protocol accounts, invariants, Pyth timestamp research, setup, brand
+docs/            Protocol accounts, invariants, security (checklist, threats, keys, runbooks),
+                 Pyth timestamp research, setup, brand
 ```
 
 - Development environment: [`docs/setup/dev-environment.md`](docs/setup/dev-environment.md)
