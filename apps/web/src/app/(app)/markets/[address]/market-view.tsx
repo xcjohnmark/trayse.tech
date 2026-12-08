@@ -68,7 +68,7 @@ function MarketBody({ address }: { address: Address }) {
   );
 
   // Price history and activity, refetched when the market's shares change.
-  const { data: activity } = useSWR(view ? ['activity', address, view.market.q.join(','), view.market.phase] : null, () =>
+  const { data: activity } = useSWR(view ? ['activity', address, view.market.q.join(','), view.market.phase, view.market.reserve, view.market.funding, view.market.totalCostBasis] : null, () =>
     fetchMarketActivity(client.rpc, address),
   );
 

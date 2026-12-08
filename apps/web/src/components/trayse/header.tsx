@@ -37,7 +37,7 @@ export function AppHeader() {
           <span className="hidden rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 font-pixel text-[11px] uppercase tracking-wide text-warning-text sm:inline">
             {CLUSTER}
           </span>
-          <a href={SITE_URL} className="hidden text-sm text-muted-foreground hover:text-foreground md:inline">
+          <a href={SITE_URL} className="text-sm text-muted-foreground hover:text-foreground">
             Protocol
           </a>
           <WalletButton />

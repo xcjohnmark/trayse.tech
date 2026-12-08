@@ -116,7 +116,7 @@ export default function Developers() {
 
         <div className="min-w-0 space-y-16">
           <Section id="quick-start" title="Quick start">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-pretty text-sm text-muted-foreground">
               The SDK is in the repository (<code className="font-mono text-xs">packages/sdk</code>); it is not on npm yet.
             </p>
             <ol className="space-y-6">
@@ -149,7 +149,7 @@ export default function Developers() {
           </Section>
 
           <Section id="api" title="Protocol API">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-pretty text-sm text-muted-foreground">
               Base path <code className="font-mono text-xs">/protocol/v1</code>. Runs locally today; <code className="font-mono text-xs">api.trayse.tech</code> is
               not live yet. Full schema:{' '}
               <a className="text-brand-text hover:underline" href={`${REPO_URL}/blob/main/openapi/protocol-v1.json`}>
@@ -219,7 +219,7 @@ export default function Developers() {
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-pretty text-sm text-muted-foreground">
               Interface:{' '}
               <a className="text-brand-text hover:underline" href={`${REPO_URL}/blob/main/idls/trayse_resolution.json`}>
                 IDL
@@ -238,13 +238,13 @@ export default function Developers() {
                 <a className="font-medium hover:underline" href={`${REPO_URL}/tree/main/examples/integrator`}>
                   Example integrator →
                 </a>
-                <p className="text-sm text-muted-foreground">A separate Anchor program that registers, watches and settles a market on devnet using only the public interface.</p>
+                <p className="text-pretty text-sm text-muted-foreground">A separate Anchor program that registers, watches and settles a market on devnet using only the public interface.</p>
               </li>
               <li className="space-y-1 rounded-[14px] border p-4">
                 <Link className="font-medium hover:underline" href="/explorer">
                   Live records →
                 </Link>
-                <p className="text-sm text-muted-foreground">Every record from every integrator, with its outcome, evidence and transactions.</p>
+                <p className="text-pretty text-sm text-muted-foreground">Every record from every integrator, with its outcome, evidence and transactions.</p>
               </li>
             </ul>
           </Section>
@@ -268,7 +268,7 @@ export default function Developers() {
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 space-y-4">
-      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold tracking-tight">
+      <h2 id={`${id}-h`} className="text-balance font-heading text-2xl font-bold tracking-tight">
         {title}
       </h2>
       {children}

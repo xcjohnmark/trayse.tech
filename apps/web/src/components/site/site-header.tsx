@@ -4,7 +4,7 @@
 import { Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -20,6 +20,7 @@ export const SITE_NAV = [
 ];
 
 export function SiteHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-background focus:px-3 focus:py-2">
@@ -40,15 +41,15 @@ export function SiteHeader() {
           <Button nativeButton={false} render={<a href={APP_URL} />}>
             Launch app
           </Button>
-          <Sheet>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" />}>
               <Menu className="size-5" aria-hidden />
             </SheetTrigger>
             <SheetContent side="right" className="p-6">
               <SheetTitle className="font-heading">Menu</SheetTitle>
               <nav aria-label="Main" className="flex flex-col gap-1">
-                <Suspense fallback={<NavLinks path={null} stacked />}>
-                  <ActiveNavLinks stacked />
+                <Suspense fallback={<NavLinks path={null} stacked onNavigate={() => setMenuOpen(false)} />}>
+                  <ActiveNavLinks stacked onNavigate={() => setMenuOpen(false)} />
                 </Suspense>
               </nav>
             </SheetContent>
@@ -59,11 +60,11 @@ export function SiteHeader() {
   );
 }
 
-function ActiveNavLinks({ stacked = false }: { stacked?: boolean }) {
-  return <NavLinks path={usePathname()} stacked={stacked} />;
+function ActiveNavLinks({ stacked = false, onNavigate }: { stacked?: boolean; onNavigate?: () => void }) {
+  return <NavLinks path={usePathname()} stacked={stacked} onNavigate={onNavigate} />;
 }
 
-function NavLinks({ path, stacked = false }: { path: string | null; stacked?: boolean }) {
+function NavLinks({ path, stacked = false, onNavigate }: { path: string | null; stacked?: boolean; onNavigate?: () => void }) {
   // On trayse.tech the browser path has no /site prefix; on a direct /site URL it does.
   const current = path?.replace(/^\/site(?=\/|$)/, '') || '/';
   return SITE_NAV.map((n) => {
@@ -73,6 +74,7 @@ function NavLinks({ path, stacked = false }: { path: string | null; stacked?: bo
         key={n.href}
         href={n.href}
         aria-current={active ? 'page' : undefined}
+        onClick={onNavigate}
         className={cn(
           'rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground',
           stacked && 'py-2.5 text-base',

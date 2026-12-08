@@ -45,7 +45,7 @@ export default function Security() {
       </PageIntro>
 
       <section aria-labelledby="programs" className="space-y-4">
-        <h2 id="programs" className="font-heading text-2xl font-bold tracking-tight">
+        <h2 id="programs" className="text-balance font-heading text-2xl font-bold tracking-tight">
           Programs on devnet
         </h2>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -64,7 +64,7 @@ export default function Security() {
       </section>
 
       <section aria-labelledby="components" className="space-y-4">
-        <h2 id="components" className="font-heading text-2xl font-bold tracking-tight">
+        <h2 id="components" className="text-balance font-heading text-2xl font-bold tracking-tight">
           Components
         </h2>
         <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -74,17 +74,17 @@ export default function Security() {
                 <p className="font-medium">{c.name}</p>
                 <Badge variant={c.where === 'On chain' ? 'secondary' : 'outline'}>{c.where}</Badge>
               </div>
-              <p className="text-sm text-muted-foreground">{c.role}</p>
+              <p className="text-pretty text-sm text-muted-foreground">{c.role}</p>
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-pretty text-sm text-muted-foreground">
           The boundary: everything that decides who gets paid is checked on chain. Off-chain services prepare data; none can move funds.
         </p>
       </section>
 
       <section aria-labelledby="keys" className="space-y-4">
-        <h2 id="keys" className="font-heading text-2xl font-bold tracking-tight">
+        <h2 id="keys" className="text-balance font-heading text-2xl font-bold tracking-tight">
           Keys and their limits
         </h2>
         <div className="rounded-[14px] border">
@@ -120,13 +120,13 @@ export default function Security() {
         ].map((s) => (
           <div key={s.label} className="space-y-1 rounded-[14px] border p-5">
             <p className="num font-heading text-3xl font-bold">{s.n}</p>
-            <p className="text-sm text-muted-foreground">{s.label}</p>
+            <p className="text-pretty text-sm text-muted-foreground">{s.label}</p>
           </div>
         ))}
       </section>
 
       <section aria-labelledby="limits" className="grid gap-6 rounded-[18px] border bg-muted/40 p-6 md:grid-cols-[1fr_2fr] md:p-8">
-        <h2 id="limits" className="font-heading text-2xl font-bold tracking-tight">
+        <h2 id="limits" className="text-balance font-heading text-2xl font-bold tracking-tight">
           Known limitations
         </h2>
         <ul className="space-y-3 text-sm">

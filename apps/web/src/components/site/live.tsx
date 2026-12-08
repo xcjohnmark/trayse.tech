@@ -4,9 +4,11 @@
 // resolution records, read from the chain in the browser.
 import { resolution as res } from '@trayse/clients';
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 
 import { STATE_LABEL } from '@/lib/chain';
+import { cn } from '@/lib/utils';
 import { client } from '@/lib/client';
 import { fetchRecords, fetchTemplates, outcomeLabels, outcomeText, unpad } from '@/lib/protocol';
 
@@ -41,6 +43,16 @@ export function ProtocolStats() {
 /** A strip of the latest records (brand "ticker": real data only; still when motion is reduced). */
 export function RecordTicker() {
   const { records } = useProtocolData();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  // A looping animation stops while it is off-screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [records]);
   const items = (records ?? []).slice(0, 12).map((r) => {
     const id = unpad(r.record.templateId);
     const state =
@@ -60,8 +72,13 @@ export function RecordTicker() {
       </li>
     ));
   return (
-    <div className="overflow-hidden border-y bg-muted/40" aria-label="Latest resolution records">
-      <ul className="flex w-max animate-[ticker_60s_linear_infinite] py-3 hover:[animation-play-state:paused] motion-reduce:animate-none">
+    <div ref={ref} className="overflow-hidden border-y bg-muted/40" aria-label="Latest resolution records">
+      <ul
+        className={cn(
+          'flex w-max animate-[ticker_60s_linear_infinite] py-3 hover:[animation-play-state:paused] motion-reduce:animate-none',
+          !visible && '[animation-play-state:paused]',
+        )}
+      >
         {row(false)}
         {row(true)}
       </ul>

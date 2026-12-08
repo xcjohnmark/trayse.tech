@@ -25,7 +25,7 @@ const PROBLEMS = [
 const PARTS = [
   { n: '01', title: 'Templates', text: 'One published procedure per market type, its hash on chain.' },
   { n: '02', title: 'Commitments', text: 'Parameters are fixed when the market is created. Nobody edits them later.' },
-  { n: '03', title: 'Separation', text: 'The creator cannot post the outcome. Price markets need no one at all.' },
+  { n: '03', title: 'Separation', text: 'The creator cannot decide the outcome. Price markets need no resolver at all.' },
   { n: '04', title: 'Evidence and disputes', text: 'Every outcome carries its evidence and a dispute window before it is final.' },
 ];
 
@@ -70,7 +70,7 @@ export default function SiteHome() {
           </div>
         </div>
         <ul className="space-y-3 rounded-[18px] border bg-muted/40 p-6 text-sm">
-          {['Rules hashed on chain before trading', 'Creators cannot post outcomes', 'Evidence and a dispute window on every result', 'Any Solana program can settle from the record'].map(
+          {['Rules hashed on chain before trading', 'Creators cannot decide outcomes', 'Evidence and a dispute window on every result', 'Any Solana program can settle from the record'].map(
             (t) => (
               <li key={t} className="flex items-start gap-3">
                 <Check className="mt-0.5 size-4 shrink-0 text-brand-text" aria-hidden />
@@ -95,7 +95,7 @@ export default function SiteHome() {
           {PROBLEMS.map((p) => (
             <div key={p.title} className="space-y-2 rounded-[14px] border p-6">
               <p className="font-heading text-lg font-semibold">{p.title}</p>
-              <p className="text-sm text-muted-foreground">{p.text}</p>
+              <p className="text-pretty text-sm text-muted-foreground">{p.text}</p>
               {p.source && (
                 <a href={p.source.href} target="_blank" rel="noreferrer" className="text-xs text-brand-text hover:underline">
                   Source: {p.source.label}
@@ -121,7 +121,7 @@ export default function SiteHome() {
               <li key={p.n} className="space-y-3 bg-foreground p-6">
                 <p className="font-pixel text-sm text-primary">{p.n}</p>
                 <p className="font-heading text-xl font-semibold">{p.title}</p>
-                <p className="text-sm text-background/70">{p.text}</p>
+                <p className="text-pretty text-sm text-background/70">{p.text}</p>
               </li>
             ))}
           </ol>
@@ -130,7 +130,7 @@ export default function SiteHome() {
 
       <section aria-labelledby="tiers" className="mx-auto max-w-[1200px] space-y-8 px-4 py-16">
         <div className="space-y-2">
-          <h2 id="tiers" className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 id="tiers" className="text-balance font-heading text-3xl font-bold tracking-tight sm:text-4xl">
             Every market shows how it is decided.
           </h2>
           <p className="text-muted-foreground">The tier is set by the template, not by the creator.</p>
@@ -149,10 +149,10 @@ export default function SiteHome() {
       <section aria-labelledby="builders" className="mx-auto grid max-w-[1200px] gap-10 px-4 py-16 lg:grid-cols-[1fr_1.3fr] lg:items-center">
         <div className="space-y-5">
           <PixelGlyph className="size-12" />
-          <h2 id="builders" className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 id="builders" className="text-balance font-heading text-3xl font-bold tracking-tight sm:text-4xl">
             Add resolution to your market.
           </h2>
-          <p className="text-muted-foreground">Register against a template, read the final record, settle. Your program keeps the funds.</p>
+          <p className="text-pretty text-muted-foreground">Register against a template, read the final record, settle. Your program keeps the funds.</p>
           <div className="flex flex-wrap gap-2">
             <Button nativeButton={false} render={<Link href="/developers" />}>
               Developer docs

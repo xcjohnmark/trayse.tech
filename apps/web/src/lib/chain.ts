@@ -137,7 +137,11 @@ export function fetchMarketContent(address: Address): Promise<MarketContent | nu
     hit = fetch(`/markets/${address}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<MarketContent>) : null))
       .then((c) => (c && c.market === address && Array.isArray(c.outcomes) ? c : null))
-      .catch(() => null);
+      .catch(() => {
+        // A network failure is retried on the next read; a 404 stays cached.
+        contentCache.delete(address);
+        return null;
+      });
     contentCache.set(address, hit);
   }
   return hit;
@@ -474,7 +478,7 @@ export type ActivityItem = {
   signature: string;
 };
 
-/** Transactions never change once confirmed, so each is fetched once per session. */
+/** Transactions never change once confirmed, so each is decoded once per market and session. */
 const txCache = new Map<string, ActivityItem[]>();
 
 function decodeMarketEvents(tx: NonNullable<Awaited<ReturnType<ReturnType<Rpc<SolanaRpcApi>['getTransaction']>['send']>>>, market: Address, signature: string) {
@@ -532,17 +536,18 @@ function decodeMarketEvents(tx: NonNullable<Awaited<ReturnType<ReturnType<Rpc<So
  */
 export async function fetchMarketActivity(rpc: Rpc<SolanaRpcApi>, market: Address, limit = 60): Promise<{ items: ActivityItem[]; complete: boolean }> {
   const sigs = await rpc.getSignaturesForAddress(market, { limit }).send();
-  const todo = sigs.filter((s) => !s.err && !txCache.has(s.signature)).map((s) => s.signature);
+  const keyOf = (sig: string) => `${market}:${sig}`;
+  const todo = sigs.filter((s) => !s.err && !txCache.has(keyOf(s.signature))).map((s) => s.signature);
   // A few at a time: the public devnet endpoint rate-limits bursts.
   for (let i = 0; i < todo.length; i += 4) {
     await Promise.all(
       todo.slice(i, i + 4).map(async (sig) => {
         const tx = await rpc.getTransaction(sig, { encoding: 'json', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }).send();
-        if (tx) txCache.set(sig, decodeMarketEvents(tx, market, sig));
+        if (tx) txCache.set(keyOf(sig), decodeMarketEvents(tx, market, sig));
       }),
     );
   }
   // Oldest transaction first; the sort is stable, so events in the same second keep chain order.
-  const items = [...sigs].reverse().flatMap((s) => txCache.get(s.signature) ?? []).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const items = [...sigs].reverse().flatMap((s) => txCache.get(keyOf(s.signature)) ?? []).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   return { items, complete: sigs.length < limit };
 }

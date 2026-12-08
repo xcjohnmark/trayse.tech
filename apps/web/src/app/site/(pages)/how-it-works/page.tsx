@@ -29,7 +29,7 @@ const ROLES = [
   { action: 'Register a market', who: 'An approved integrator, with the registrar’s co-signature where the template asks for it' },
   { action: 'Post a tier 0 outcome', who: 'Anyone with the Pyth price update; the program checks it' },
   { action: 'Post a tier 1 outcome', who: 'The resolver key, and only after the earliest resolution time' },
-  { action: 'Post the outcome of their own market', who: 'Nobody: creators are refused on chain' },
+  { action: 'Decide the outcome of their own market', who: 'Nobody. Tier 0 is computed by the program; the resolver key is refused on a market its holder created' },
   { action: 'Dispute an outcome', who: 'Anyone, with a bond, inside the dispute window' },
   { action: 'Rule on a dispute', who: 'The arbiter' },
   { action: 'Finalise', who: 'Anyone, once the window has passed' },
@@ -51,7 +51,7 @@ export default function HowItWorks() {
 
       <section aria-labelledby="lifecycle" className="grid gap-10 lg:grid-cols-[1fr_1fr]">
         <div className="space-y-3">
-          <h2 id="lifecycle" className="font-heading text-2xl font-bold tracking-tight">
+          <h2 id="lifecycle" className="text-balance font-heading text-2xl font-bold tracking-tight">
             Lifecycle
           </h2>
           <p className="text-muted-foreground">Each step is a state on the record. Every state change is a Solana transaction anyone can inspect.</p>
@@ -74,7 +74,7 @@ export default function HowItWorks() {
       </section>
 
       <section aria-labelledby="roles" className="space-y-4">
-        <h2 id="roles" className="font-heading text-2xl font-bold tracking-tight">
+        <h2 id="roles" className="text-balance font-heading text-2xl font-bold tracking-tight">
           Who can do what
         </h2>
         <div className="rounded-[14px] border">
@@ -95,11 +95,11 @@ export default function HowItWorks() {
             </TableBody>
           </Table>
         </div>
-        <p className="text-sm text-muted-foreground">Each rule is enforced by the Resolution program, not by an interface.</p>
+        <p className="text-pretty text-sm text-muted-foreground">Each rule is enforced by the Resolution program, not by an interface.</p>
       </section>
 
       <section aria-labelledby="central" className="grid gap-6 rounded-[18px] border bg-muted/40 p-6 md:grid-cols-[1fr_2fr] md:p-8">
-        <h2 id="central" className="font-heading text-2xl font-bold tracking-tight">
+        <h2 id="central" className="text-balance font-heading text-2xl font-bold tracking-tight">
           What is centralised today
         </h2>
         <ul className="space-y-3 text-sm">
