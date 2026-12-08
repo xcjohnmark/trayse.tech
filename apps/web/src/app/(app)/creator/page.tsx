@@ -114,21 +114,27 @@ function CreatorRow({ view, status, collateralMint, onDone }: { view: MarketView
   const m = view.market;
   const fees = creatorFees(m);
   // claim_fees accepts a settled-resolved or cancelled market, once per share.
-  const claimable = (m.phase === mkt.MarketPhase.SettledResolved || m.phase === mkt.MarketPhase.Cancelled) && !m.creatorFeesClaimed && fees > 0n;
+  // A market whose record is final (not void) but not yet settled is settled
+  // first in the same transaction (settle_market is permissionless).
+  const settleFirst = m.phase === mkt.MarketPhase.Open && view.record?.state === res.ResolutionState.Final && !view.record.void;
+  const claimable =
+    (m.phase === mkt.MarketPhase.SettledResolved || m.phase === mkt.MarketPhase.Cancelled || settleFirst) && !m.creatorFeesClaimed && fees > 0n;
 
   async function claim() {
     if (!collateralMint) return;
     const creator = client.identity;
     await tx.send(async () => {
       const [ata] = await findAssociatedTokenPda({ owner: creator.address, mint: collateralMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+      const eventAuthority = await pdas.eventAuthority(pdas.MARKETS_ID);
       return [
         await getCreateAssociatedTokenIdempotentInstructionAsync({ payer: creator, owner: creator.address, mint: collateralMint }),
+        ...(settleFirst ? [mkt.getSettleMarketInstruction({ market: view.address, resolution: m.resolution, eventAuthority, program: pdas.MARKETS_ID })] : []),
         await mkt.getClaimFeesInstructionAsync({
           claimant: creator,
           market: view.address,
           collateralMint,
           destination: ata,
-          eventAuthority: await pdas.eventAuthority(pdas.MARKETS_ID),
+          eventAuthority,
           program: pdas.MARKETS_ID,
           share: mkt.FeeShare.Creator,
         }),
