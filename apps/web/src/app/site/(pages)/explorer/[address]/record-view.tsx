@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FEEDS, PRICE_TEMPLATES, STATE_LABEL, expiryUtc, fetchPriceSettlement, formatUsdc, scaledDecimal, usd } from '@/lib/chain';
 import { client } from '@/lib/client';
-import { explorerTx } from '@/lib/config';
+import { APP_URL, explorerTx } from '@/lib/config';
 import {
   DISPUTE_STATE,
   RULING,
@@ -62,13 +62,13 @@ function RecordBody({ address }: { address: Address }) {
     <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
       <div className="space-y-6">
         <section className="space-y-3">
-          <Link href="/protocol/records" className="text-sm text-muted-foreground hover:text-foreground">
+          <Link href="/explorer" className="text-sm text-muted-foreground hover:text-foreground">
             ← Resolution explorer
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">{STATE_LABEL[r.state]}</Badge>
             {r.restricted && <Badge variant="outline">Private</Badge>}
-            <Link href={`/protocol/templates/${encodeURIComponent(templateKey)}`} className="font-mono text-xs text-brand-text hover:underline">
+            <Link href={`/templates/${encodeURIComponent(templateKey)}`} className="font-mono text-xs text-brand-text hover:underline">
               {templateKey}
             </Link>
           </div>
@@ -89,9 +89,9 @@ function RecordBody({ address }: { address: Address }) {
             </p>
           ) : (
             isTraysePublic && (
-              <Link href={`/markets/${marketRef}`} className="text-sm text-brand-text hover:underline">
+              <a href={`${APP_URL}/markets/${marketRef}`} className="text-sm text-brand-text hover:underline">
                 Open this market in the Trayse app →
-              </Link>
+              </a>
             )
           )}
           <dl className="grid gap-3 text-sm sm:grid-cols-2">

@@ -59,7 +59,7 @@ export function TemplateView() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <Link href="/protocol/templates" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/templates" className="text-sm text-muted-foreground hover:text-foreground">
           ← Template library
         </Link>
         <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +155,7 @@ export function TemplateView() {
           <ul className="divide-y rounded-[14px] border text-sm">
             {using.map((r) => (
               <li key={r.address}>
-                <Link href={`/protocol/records/${r.address}`} className="flex flex-wrap items-center justify-between gap-2 p-3 hover:bg-muted">
+                <Link href={`/explorer/${r.address}`} className="flex flex-wrap items-center justify-between gap-2 p-3 hover:bg-muted">
                   <span className="font-mono text-xs">{r.address}</span>
                   <span className="text-muted-foreground">
                     {STATE_LABEL[r.record.state]} · {outcomeText(r.record, outcomeLabels(t.id))}

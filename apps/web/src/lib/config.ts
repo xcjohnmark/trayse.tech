@@ -30,3 +30,13 @@ export function explorerAddress(address: string) {
 /** Collateral decimals (USDC, D28). */
 export const DECIMALS = 6;
 export const UNIT = 10n ** BigInt(DECIMALS);
+
+// Two sites from one deployment (src/proxy.ts): the protocol website on
+// trayse.tech and the application on app.trayse.tech. In development the
+// website is served at http://127.0.0.1:3000.
+//
+//   NEXT_PUBLIC_SITE_URL   overrides the website origin
+//   NEXT_PUBLIC_APP_URL    overrides the application origin
+const PROD = process.env.NODE_ENV === 'production';
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? (PROD ? 'https://trayse.tech' : 'http://127.0.0.1:3000');
+export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? (PROD ? 'https://app.trayse.tech' : 'http://localhost:3000');

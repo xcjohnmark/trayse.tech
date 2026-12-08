@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 
-import { CLUSTER } from '@/lib/config';
+import { CLUSTER, SITE_URL } from '@/lib/config';
 import { cn } from '@/lib/utils';
 
 import { WalletButton } from './wallet';
@@ -13,10 +13,9 @@ const NAV = [
   { href: '/', label: 'Markets' },
   { href: '/create', label: 'Create' },
   { href: '/portfolio', label: 'Portfolio' },
-  { href: '/protocol', label: 'Protocol' },
 ];
 
-export function SiteHeader() {
+export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-background focus:px-3 focus:py-2">
@@ -38,6 +37,9 @@ export function SiteHeader() {
           <span className="hidden rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 font-pixel text-[11px] uppercase tracking-wide text-warning-text sm:inline">
             {CLUSTER}
           </span>
+          <a href={SITE_URL} className="hidden text-sm text-muted-foreground hover:text-foreground md:inline">
+            Protocol
+          </a>
           <WalletButton />
         </div>
       </div>

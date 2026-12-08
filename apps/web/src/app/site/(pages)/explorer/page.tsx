@@ -4,6 +4,8 @@
 // with filters by template, state and integrator. Records are never deleted.
 import { resolution as res } from '@trayse/clients';
 import Link from 'next/link';
+
+import { PageIntro } from '@/components/site/page-intro';
 import { useState } from 'react';
 import useSWR from 'swr';
 
@@ -41,16 +43,9 @@ export default function RecordsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3">
-        <Link href="/protocol" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Protocol
-        </Link>
-        <h1 className="font-heading text-4xl font-extrabold tracking-tight">Resolution explorer</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Every market registered with the protocol, by any integrator, read from devnet. Private markets show their record without
-          the question or parameters.
-        </p>
-      </section>
+      <PageIntro eyebrow="Explorer" title="Resolution explorer">
+        Every record from every integrator, read from devnet. Private markets show no question or parameters.
+      </PageIntro>
 
       <div className="flex flex-wrap gap-3 text-sm">
         <Filter label="Template" value={template} onChange={setTemplate} options={templates.map((t) => [t, t])} />
@@ -91,7 +86,7 @@ export default function RecordsPage() {
               {shown.map((r) => (
                 <TableRow key={r.address}>
                   <TableCell>
-                    <Link href={`/protocol/records/${r.address}`} className="font-mono text-xs text-brand-text hover:underline">
+                    <Link href={`/explorer/${r.address}`} className="font-mono text-xs text-brand-text hover:underline">
                       {short(r.address)}
                     </Link>
                     {r.record.restricted && (

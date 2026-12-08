@@ -1,13 +1,9 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
-import { Suspense } from 'react';
 
-import { SiteHeader } from '@/components/trayse/header';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Providers } from '@/lib/client';
-import { CLUSTER } from '@/lib/config';
 
 import './globals.css';
 
@@ -30,22 +26,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="flex min-h-full flex-col">
         <Providers>
           <TooltipProvider>
-            <SiteHeader />
-            <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8">
-              {/* Pages read the chain and the clock, so they render on request. */}
-              <Suspense fallback={<Skeleton className="h-96 rounded-[14px]" />}>{children}</Suspense>
-            </main>
-            <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-              Trayse runs on Solana {CLUSTER}. Test funds only.
-              {process.env.VERCEL_ENV !== 'production' && (
-                <>
-                  {' '}
-                  <a className="text-brand-text hover:underline" href="/design">
-                    Design system
-                  </a>
-                </>
-              )}
-            </footer>
+            {/* The application (app/(app)) and the protocol website (app/site) each add their own header and footer. */}
+            {children}
             <Toaster />
           </TooltipProvider>
         </Providers>

@@ -18,6 +18,8 @@ if (!process.env.PYTH_API_KEY && existsSync(path.join(root, '.env.local'))) {
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // The protocol website in development (src/proxy.ts).
+  allowedDevOrigins: ['127.0.0.1'],
   partialPrefetching: true,
   // The generated clients are TypeScript source in packages/clients.
   transpilePackages: ['@trayse/clients'],

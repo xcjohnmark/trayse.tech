@@ -3,6 +3,8 @@
 // Template library (5.2.1): every template registered in the Resolution
 // program, grouped by category, with its mode, tier and status.
 import Link from 'next/link';
+
+import { PageIntro } from '@/components/site/page-intro';
 import { useState } from 'react';
 import useSWR from 'swr';
 
@@ -24,16 +26,9 @@ export default function TemplatesPage() {
 
   return (
     <div className="space-y-8">
-      <section className="space-y-3">
-        <Link href="/protocol" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Protocol
-        </Link>
-        <h1 className="font-heading text-4xl font-extrabold tracking-tight">Template library</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          A template is the complete rule for one kind of market: sources, timing, edge cases, voiding and disputes. Each version is
-          registered on chain with the hash of its specification, so a market&apos;s rules can be checked against it.
-        </p>
-      </section>
+      <PageIntro eyebrow="Templates" title="Template library">
+        The complete rule for each kind of market. Every version is hashed on chain, so anyone can check a market against it.
+      </PageIntro>
 
       {categories.length > 1 && (
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by category">
@@ -66,7 +61,7 @@ export default function TemplatesPage() {
           {shown.map((t) => (
             <Link
               key={t.address}
-              href={`/protocol/templates/${encodeURIComponent(t.key)}`}
+              href={`/templates/${encodeURIComponent(t.key)}`}
               className="group space-y-3 rounded-[14px] border bg-card p-4 transition-colors hover:border-foreground/20"
             >
               <div className="flex flex-wrap items-center gap-2">
