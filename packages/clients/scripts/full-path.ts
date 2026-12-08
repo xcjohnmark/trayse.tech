@@ -18,6 +18,12 @@
 // The dispute window is the template's (24 h in the spec); a test network
 // set up with DISPUTE_WINDOW_SECONDS finalises sooner. The script waits for
 // it, so keep that override short.
+//
+// Phase 3.1: DISPUTE=confirm or DISPUTE=correct replaces the wait with the
+// dispute path. A fresh wallet files a dispute with the configured bond, the
+// arbiter (the deployer on test networks) rules, and `settle_bond` moves the
+// bond: to the treasury on confirm, back to the disputer on correct (which
+// also flips the winning outcome). The market then settles on the ruling.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,6 +39,8 @@ import { cluster, keypairPath, loadDeployment, rpcUrl, wsUrl } from './network';
 import { hermes, hexOf, postUpdate, updateAt } from './pyth';
 
 const EXPIRY_SECONDS = BigInt(process.env.EXPIRY_SECONDS ?? '90');
+const DISPUTE = process.env.DISPUTE;
+if (DISPUTE && DISPUTE !== 'confirm' && DISPUTE !== 'correct') throw new Error('DISPUTE is confirm or correct');
 const sha256 = (s: string) => new Uint8Array(createHash('sha256').update(s).digest());
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -148,11 +156,55 @@ async function main() {
   let r = await res.fetchResolution(net.rpc, record);
   console.log(`posted outcome ${r.data.postedOutcome}; dispute deadline ${r.data.disputeDeadline}`);
 
-  console.log('waiting for the dispute window ...');
-  while ((await now()) <= r.data.disputeDeadline) await sleep(5000);
-  await step(net, deployer, [
-    res.getFinalizeInstruction({ resolution: record, eventAuthority: resEv, program: pda.RESOLUTION_ID }),
-  ], 'finalize');
+  let disputeSummary: Record<string, string> | undefined;
+  if (DISPUTE) {
+    const config = await res.fetchProtocolConfig(net.rpc, await pda.resolutionConfig());
+    const bond = config.data.disputeBondAmount;
+    const disputer = await generateKeyPairSigner();
+    if (cluster === 'local') await fundSol(net, disputer.address, 1);
+    else await step(net, deployer, [transferSol(deployer, disputer.address, 20_000_000n)], 'fund disputer');
+    const dta = await tokenAccount(net, deployer, mint, disputer.address, bond);
+    await step(net, disputer, [
+      await res.getFileDisputeInstructionAsync({
+        disputer, resolution: record, bondMint: mint, disputerTokenAccount: dta,
+        eventAuthority: resEv, program: pda.RESOLUTION_ID,
+        evidenceHash: sha256(`trayse.full-path.dispute:${record}`),
+      }),
+    ], 'dispute');
+    const vaultBond = (await net.rpc.getTokenAccountBalance(await pda.bondVault()).send()).value.amount;
+    const ruling = DISPUTE === 'confirm'
+      ? res.rulingArg('Confirm')
+      : res.rulingArg('Correct', { index: 1 - r.data.postedOutcome });
+    await step(net, deployer, [
+      await res.getRuleDisputeInstructionAsync({
+        arbiter: deployer, resolution: record, template: await pda.template(gte.id, gte.version),
+        eventAuthority: resEv, program: pda.RESOLUTION_ID,
+        ruling, reasonsHash: sha256(`trayse.full-path.ruling:${record}:${DISPUTE}`),
+      }),
+    ], `rule_dispute ${DISPUTE}`);
+    const treasuryBefore = BigInt((await net.rpc.getTokenAccountBalance(d.treasury!).send()).value.amount);
+    await step(net, deployer, [
+      await res.getSettleBondInstructionAsync({
+        resolution: record, dispute: await pda.dispute(record, disputer.address), bondMint: mint,
+        disputerTokenAccount: dta, treasury: d.treasury!, eventAuthority: resEv, program: pda.RESOLUTION_ID,
+      }),
+    ], 'settle_bond');
+    const treasuryAfter = BigInt((await net.rpc.getTokenAccountBalance(d.treasury!).send()).value.amount);
+    disputeSummary = {
+      ruling: DISPUTE,
+      bond: bond.toString(),
+      bondVaultAfterDispute: vaultBond,
+      disputerAfterSettle: (await net.rpc.getTokenAccountBalance(dta).send()).value.amount,
+      treasuryGain: (treasuryAfter - treasuryBefore).toString(),
+    };
+    console.log(`dispute: ${JSON.stringify(disputeSummary)}`);
+  } else {
+    console.log('waiting for the dispute window ...');
+    while ((await now()) <= r.data.disputeDeadline) await sleep(5000);
+    await step(net, deployer, [
+      res.getFinalizeInstruction({ resolution: record, eventAuthority: resEv, program: pda.RESOLUTION_ID }),
+    ], 'finalize');
+  }
   r = await res.fetchResolution(net.rpc, record);
   if (r.data.state !== res.ResolutionState.Final) throw new Error('record not final');
 
@@ -186,7 +238,9 @@ async function main() {
     publishTime: u.price.publish_time,
     prevPublishTime: u.metadata.prev_publish_time,
     expiry: expiry.toString(),
-    winningOutcome: r.data.postedOutcome,
+    postedOutcome: r.data.postedOutcome,
+    winningOutcome: r.data.outcome,
+    dispute: disputeSummary,
     phase: mkt.MarketPhase[m.data.phase],
     vaultAfter: (await net.rpc.getTokenAccountBalance(vault).send()).value.amount,
     accruedFees: m.data.accruedFees.toString(),

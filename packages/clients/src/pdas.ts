@@ -49,6 +49,8 @@ export const eventAuthority = (program: Address) => find(program, [text('__event
 // Resolution program.
 export const resolutionConfig = () => find(RESOLUTION_ID, [text('config')]);
 export const bondVault = () => find(RESOLUTION_ID, [text('bond_vault')]);
+export const dispute = (resolutionPda: Address, disputer: Address) =>
+  find(RESOLUTION_ID, [text('dispute'), addr(resolutionPda), addr(disputer)]);
 export const resolver = (authority: Address) => find(RESOLUTION_ID, [text('resolver'), addr(authority)]);
 export function template(id: Uint8Array, version: number) {
   if (id.length !== TEMPLATE_ID_LEN) throw new Error('template id must be 48 bytes');

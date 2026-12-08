@@ -156,6 +156,7 @@ Deploying a Solana program locks SOL as rent for its stored bytecode.
   - **Source.** Rent was read with `solana rent -u mainnet-beta`; it is about 5.1 SOL per MB, below the 7 SOL estimate above. The sizes match `solana program show` after the local deploy with `scripts/local-network.sh`.
   - **During the deploy.** The deploy also needs transaction fees. The upload buffer's lamports become the ProgramData rent, so a first deploy needs about 6.2 SOL in total.
   - **Each later upgrade.** An upgrade needs a buffer of the new size for a short time, about another 6.1 SOL, which is refunded when the upgrade completes.
+  - **Update (8 December 2026, after Phases 3.1 and 3.2).** `trayse_resolution` grew to 543,224 bytes (dispute handlers and `set_template_status`), so its mainnet rent is 2.76045676 SOL and the total locked is about **6.30 SOL**. `trayse_markets` is unchanged. The devnet upgrade extended the ProgramData account automatically (Agave CLI 4.1.2) and cost about 0.1 devnet SOL net.
   - **Devnet.** Devnet rent is lower today: 1.31 SOL for `trayse_resolution` and 1.79 SOL for `trayse_markets`, about 3.1 SOL in total. A first devnet deploy needs about 4 SOL, and about 7 SOL to leave room for one upgrade buffer. Devnet SOL is free from the faucet.
 - **Other mainnet costs:**
   - A few dollars of USDC for test trades and market liquidity.

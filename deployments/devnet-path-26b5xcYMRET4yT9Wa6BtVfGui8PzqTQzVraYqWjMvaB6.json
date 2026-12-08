@@ -1,0 +1,48 @@
+{
+  "cluster": "devnet",
+  "market": "26b5xcYMRET4yT9Wa6BtVfGui8PzqTQzVraYqWjMvaB6",
+  "resolution": "6oQsppCARPiznr1Vu8ng1XtjwEi3Au9KBFpXQqfW95c6",
+  "priceUpdate": "Cd8x9YP7sit7oTfp7EUz16mE3JH7cCtX8ajJ7ZLhK35r",
+  "priceUpdateOwner": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
+  "strike": "4755000000000e-8",
+  "settlementPrice": "4752292100848e-8",
+  "publishTime": 1796725546,
+  "prevPublishTime": 1796725545,
+  "expiry": "1796725546",
+  "postedOutcome": 1,
+  "winningOutcome": 1,
+  "dispute": {
+    "ruling": "confirm",
+    "bond": "50000000",
+    "bondVaultAfterDispute": "50000000",
+    "disputerAfterSettle": "0",
+    "treasuryGain": "50000000"
+  },
+  "phase": "SettledResolved",
+  "vaultAfter": "267480",
+  "accruedFees": "267477",
+  "balances": {
+    "trader 0": "13336895",
+    "trader 1": "26671517"
+  },
+  "signatures": {
+    "create_market": "4S4X22wLkcFQ1GKCPbr1S8qnsAAT2HPVRZtzbDZKYpoE7Bv6N9HiYaDrvCr2dsTJABQPYzYwCNGXcBXbPnChECbf",
+    "fund_market": "4WMR49rBgHBCpUxLuo1TZniJkFWS93ccALnh5xqzcD15iAR1fnMaEXdyuvpkhienjDUGnAuFfgHCZvTsRuU2wPM7",
+    "fund trader 0": "4DFLYjoBTuq5jamYJBVPbPu8fikMvALNmVxpiMefu8Wf768KreF6Z6Nj8SWqdE22q3kC1YYL6W4SxqaLu3NW5XSG",
+    "buy outcome 0": "4wqCa63gK9fQ5yPx7KsJ9WN72V54JnQJvCcpV9NvhtpmSj6zf9E452oHdYVNJHZRTHkPyjuzwhQ2bXBpSbHRLCcW",
+    "sell outcome 0": "4FoQnisy26BSCewZxuoCMaynVjqj8tMSKRTGvHiG4L9s4zkfxuxjspzKGeKNVUJPrF4Y9ek57pQK1LkqejU6jZtw",
+    "fund trader 1": "4APpUSsSVutQPYp4sTUJvPyTE4PKZ7viPRT6S4mFwg9GNFgfXXdxZgzoWJzVmfAzAfcR9Pom3oxzgaVMrrezTe6j",
+    "buy outcome 1": "3hFU74eXR9NCqGaiL9mDb8ZvCn6jhb21JqYkwxQvsw3JHf6GCk9yM8sxN8mLnunNgNasmxhsyiUfdXNDSroqSpXy",
+    "sell outcome 1": "65Ey4PTCgJAWK2PoAHF3Pr4QR78ppNeWCRVm9yWZZ2pNWvKcn8ik5p5WNi1Q1Mbpz5qSyi2ZvHrByJRn2RN1aDM6",
+    "pyth post 1": "2Mq6Rhz3wfhjRjVRVLAVkjqmXJ7wxs6dypaCxpVXUdd4jWBz15Pscs3xpdTao9BkwnpFDQGgu97UfroWR9m5GG4d",
+    "pyth post 2": "4x8GohwqF5QqJBcsy4vvHRjZPApgj1AprsZ6S54BZDXRuLBLAoBKezj1evMsR6ojuGnVobbvgTZSMuJc3c9Gvfjt",
+    "resolve_with_pyth": "SmrK3QRBQndP96AXHbnLyU2LZ3Hx9tpnnfmcMHPqXNMS1Mz3Vf13UECQqe8muAjfEYWZsXeLdKZvb22ktCs2x9T",
+    "fund disputer": "67TSbU7byzsB2xqWTHZ9xavkaVHQhUkULsLhxwvtCAcWE2rRHH8cMqAVg4PoCCLBE3TMXGbeWfPH7iNzRRGtJ88w",
+    "dispute": "4os7bQ1WVGZhE1jRVzXVniExgiFrULeMhkgLsJYSK4T61cUS76pCmebahpQUoUZE5Sz7kj9SeNx6UBsvR6SqiZUh",
+    "rule_dispute confirm": "5MXWSEY1aEQ76hsW9rKPET4VpggLRUaJU15E9Twnrj2ucfhDqFVTMSQM5iryCZiUZKALVBrwz8BWEHwCKDAAVfr9",
+    "settle_bond": "4zjgtA4EKVB2egQHDYrBYAoANGb12weH3HjQB8jJpyvHX37sd4NGhAK7JE2MUtEa55XYHi6AGFZEWNwSdGuAZLoc",
+    "redeem outcome 0": "5YdUUvdyFuU3j1zNdccY6e8EpR1EJsRHGDg9Jr5R5oESGnBtSucPJ9LU4nv3uEP2kzg3Us8Dni7N4ekKH9E98ptc",
+    "redeem outcome 1": "4DxkoTuNc1v2FrFExD6j6dbU5mLViueQnjxA3a1wyvvXU8o6d7BaEYUbW1TptUacoSJjymTGAp4ticVUnUq15hCC",
+    "withdraw_liquidity": "exwrRKtLxFAgZyi4UL4bFXPZ1dBEUfwXPvTzXK2iPmCFyv8M6SKMEwN8cS2zAJbgDaXRKLa4n2oagSiaH9spPXp"
+  }
+}
