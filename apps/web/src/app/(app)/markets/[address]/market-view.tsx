@@ -524,7 +524,10 @@ function PositionCard({
   const r = view.record;
   const final = r?.state === res.ResolutionState.Final;
   const voided = m.phase === mkt.MarketPhase.SettledVoided || (final && !!r?.void);
-  const canRedeem = final && !voided && !position.claimed;
+  const payout = final && !voided ? (position.shares[r!.outcome] ?? 0n) : 0n;
+  // A redeem with no winning shares pays nothing; offer no transaction for it.
+  const canRedeem = final && !voided && !position.claimed && payout > 0n;
+  const lost = final && !voided && !position.claimed && payout === 0n;
   const canRefund = voided && !position.claimed;
 
   async function claim(kind: 'redeem' | 'refund') {
@@ -567,9 +570,10 @@ function PositionCard({
       {canRedeem && (
         <Button className="w-full" disabled={tx.busy} onClick={() => void claim('redeem')}>
           {/* Winning shares pay 1 USDC each; the record's outcome is final. */}
-          Redeem ${formatUsdc(position.shares[r!.outcome] ?? 0n)}
+          Redeem ${formatUsdc(payout)}
         </Button>
       )}
+      {lost && <StatusBanner tone="muted" title="No payout">None of your shares are on the winning side.</StatusBanner>}
       {canRefund && (
         <Button className="w-full" disabled={tx.busy} onClick={() => void claim('refund')}>
           Claim refund
