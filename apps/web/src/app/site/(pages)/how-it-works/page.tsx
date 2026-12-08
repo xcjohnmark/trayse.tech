@@ -58,6 +58,11 @@ export default function HowItWorks() {
           <Button variant="outline" nativeButton={false} render={<Link href="/explorer" />}>
             See live records
           </Button>
+          <p className="text-sm">
+            <Link href="/explorer/G8XqBwRgFoJ5TYcTMNbyKyBszyDfG7T5gkstxj4d9gjp" className="text-brand-text hover:underline">
+              Example: a disputed outcome, confirmed by the arbiter →
+            </Link>
+          </p>
         </div>
         <Timeline defaultValue={STEPS.length}>
           {STEPS.map((s, i) => (
