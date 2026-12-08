@@ -1,0 +1,36 @@
+{
+  "cluster": "devnet",
+  "note": "Run by hand in the web app with in-browser test wallets (A creates, B trades and disputes); the arbiter ruling and bond settlement with `npm run rule`. Signatures from the app's transaction status and `solana transaction-history`.",
+  "market": "5p7PYxLR2PEbYS6nXNK6z1mF1ob283gNEJjWvvMzhkHQ",
+  "resolution": "G8XqBwRgFoJ5TYcTMNbyKyBszyDfG7T5gkstxj4d9gjp",
+  "priceUpdate": "HXTtGpyhpJW2EXRnPfzy8frVGjcgc5TXuntpbiuNdEo",
+  "question": "Will BTC/USD be at or above $46,890 at 2026-12-08 18:15 UTC?",
+  "creator": "7Lqpj8yvGM5H4cfGxKs2shdpHajq6P3GjzB9PQfWkk3A",
+  "trader": "HUfXTshYPVypFCS66YCqdhjvdJnTfEytU3s5wX3XSbcn",
+  "postedOutcome": 0,
+  "dispute": {
+    "disputer": "HUfXTshYPVypFCS66YCqdhjvdJnTfEytU3s5wX3XSbcn",
+    "evidenceHash": "4d699c7cdf85a58cd227d326ef95ef82caa81615d0901d04df9a294e7ab77e04",
+    "bond": "50000000",
+    "ruling": "confirm",
+    "bondTo": "treasury"
+  },
+  "winningOutcome": 0,
+  "shown in the app": {
+    "traderBuy": "10 USDC for 19.16 Yes",
+    "traderRedeemed": "19.16",
+    "creatorFees": "0.05",
+    "creatorWithdrew": "90.73"
+  },
+  "signatures": {
+    "create_market_and_fund": "3wW78SAnu39E4HdThc1gD1oLy9kqUrUfjEvDn94ryrRWKXQ1hPZ2GvcvHnfHyZSERqEE4FMBKFFMsAnFP2PnAgde",
+    "buy": "2Fo9Vu3Cbm8Lu8tozKfV2hPmTfHBdpw8vNwwWKE8Ssrr1adhTesdoB2jkpNfAdwj7kmzwibgEPPZkEKEnRjWuXmb",
+    "resolve_with_pyth": "3eamnRYWJvTNiQh9Goziu6UnXoF8E7n8nUg6bH6Ebh66afE8UYzRCXUaoKyFZQb5iMdfMjuM2CehuSpYTJxCtnns",
+    "dispute": "29XXHA54gdmdbLM4FehWkwjk8mRtuXMSTFNo3dnsZyCcSmwmTsWewQj2VM84XjN3A9sC8aXrdnigipnxPozKj9AN",
+    "rule_dispute": "4uj12DPmjK15E8tx2V9AdFcciASRTjp1sbaLRSBoPVtygQZVc7fdmhZi5T5APmD7qYM4MyaNNbrP1ynkDyBC48ak",
+    "settle_bond": "2LXpE5b3EAsmnwfhKFeHmJwC31RqWeNTUispoH3zcw3vxCHu8TxwWRRbcGHeAPRVjbWHF5apq9izqBZbrc6Za4Ts",
+    "redeem": "TAsnm5nJMabp2tXQx8tYAi3bUWyRpA2eEfKscHBwNpqQoqNsEwnLLxBZd93aVM3Dofg1iqSGUNj6ymZPZS5cj8w",
+    "claim_fees": "3Q1mWPU4SN4G11W7ij4HszX1wMYNSv68a2Ykmywa4m7vSGYohrRY3e39n9FuU5uePvPQTCvTBzLR8u9fc7NuQho8",
+    "withdraw_liquidity": "3WMV3FdfA6m6BXjMxUfYkmUTghJQJoQBoBwSNEPGCM4LbjzW6zYxBfKBqXaTJcNLyoA7wfBwW2Ukd2m5tnAuKw9x"
+  }
+}
