@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { client } from '@/lib/client';
-import { STATE_LABEL, type PriceTemplate } from '@/lib/chain';
+import { STATE_LABEL, expiryUtc, type PriceTemplate } from '@/lib/chain';
 import { cn } from '@/lib/utils';
 import { loadCommit, toHex } from '@/lib/wasm';
 
@@ -129,7 +129,7 @@ export function ResolutionTimeline({ record }: { record: res.Resolution }) {
           <span className={cn('size-2.5 rounded-[2px]', st.done ? 'bg-yes' : 'bg-muted-foreground/30')} aria-hidden />
           <span className={cn('font-mono text-xs', !st.done && 'text-muted-foreground')}>{st.label}</span>
           {st.done && st.at > 0n && (
-            <span className="ml-auto text-xs text-muted-foreground">{new Date(Number(st.at) * 1000).toLocaleString()}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{expiryUtc(st.at)}</span>
           )}
           <span className="sr-only">{st.done ? 'done' : 'not yet'}</span>
         </li>
