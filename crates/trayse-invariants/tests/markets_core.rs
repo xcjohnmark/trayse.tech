@@ -287,6 +287,30 @@ fn sell_limits() {
         .expect_mkt(M::TradingCutoffPassed, "sell at the cut-off");
 }
 
+/// Buy slippage (threat T15): a minimum share count above what the amount
+/// buys is rejected and nothing moves; the same buy with a met minimum
+/// succeeds.
+#[test]
+fn buy_rejects_a_minimum_above_the_quote() {
+    let mut e = Env::real_or_panic(harness!());
+    let mr = multi(&mut e, 2);
+    let (t, ta) = e.trader(100 * USDC);
+    e.h.buy(&t, &ta, &mr, 0, 10 * USDC, u64::MAX)
+        .expect_mkt(M::SlippageExceeded, "minimum shares not met");
+    assert_eq!(
+        e.h.balance(&ta),
+        100 * USDC,
+        "nothing taken from the trader"
+    );
+    assert!(
+        e.h.position(&mr, &t.pubkey()).is_none(),
+        "no position opened"
+    );
+    e.h.buy(&t, &ta, &mr, 0, 10 * USDC, 1)
+        .expect_ok("minimum met");
+    assert!(e.h.position(&mr, &t.pubkey()).unwrap().shares[0] > 1);
+}
+
 /// Funding above the largest supported liquidity is rejected: the excess
 /// would never enter the reserve or the creator's leftover.
 #[test]
