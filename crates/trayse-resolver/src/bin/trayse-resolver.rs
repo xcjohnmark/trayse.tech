@@ -50,6 +50,60 @@ fn run(args: &[String]) -> Result<(), String> {
                 serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?
             );
         }
+        ["prepare", template, fixture, rest @ ..] => {
+            // Market parameters for a football fixture (devnet admission).
+            let (id, version) = template.split_once('@').ok_or("template is id@version")?;
+            let version: u16 = version.parse().map_err(|_| "bad version")?;
+            let line = rest.first().copied();
+            let t = now();
+            let fd = primary()?;
+            let first = fd.read(fixture, t).map_err(|e| e.to_string())?;
+            let kickoff = first.provider_kickoff.ok_or("no kick-off")?;
+            if kickoff <= t {
+                return Err("the match has already kicked off".into());
+            }
+            let date = trayse_resolver::providers::utc_date(kickoff);
+            let all = fd.all_on(&date, t).map_err(|e| e.to_string())?;
+            let code = all
+                .iter()
+                .find(|(_, r)| r.fixture_id == *fixture)
+                .map(|(c, _)| c.clone())
+                .ok_or("fixture not in the date listing")?;
+            let league = secondary_league(&code)
+                .ok_or(format!("{code} is not covered by both providers"))?;
+            let cands = secondary()?
+                .fixtures_on(league, &date, t)
+                .map_err(|e| e.to_string())?;
+            let sid = match find_secondary(&first, kickoff, &cands) {
+                Match::Found(id) => id,
+                other => return Err(format!("secondary fixture: {other:?}")),
+            };
+            let secondary_report = cands
+                .into_iter()
+                .find(|c| c.fixture_id == sid)
+                .expect("found");
+            let spec_path = format!("templates/{id}/{version}.json");
+            let spec = std::fs::read(&spec_path).map_err(|e| format!("{spec_path}: {e}"))?;
+            let mut salt = [0u8; 32];
+            std::io::Read::read_exact(
+                &mut std::fs::File::open("/dev/urandom").map_err(|e| format!("random: {e}"))?,
+                &mut salt,
+            )
+            .map_err(|e| e.to_string())?;
+            let p = trayse_resolver::admission::prepare(
+                &spec,
+                id,
+                version,
+                first,
+                secondary_report,
+                line,
+                salt,
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&p).map_err(|e| e.to_string())?
+            );
+        }
         ["pairs", date] => {
             // Every match on `date` in a competition both cover, with its
             // secondary counterpart, status and regulation score at both.

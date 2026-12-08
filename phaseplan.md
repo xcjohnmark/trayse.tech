@@ -723,11 +723,11 @@ One market type all the way through: a **public crypto-price market**, created b
 
 Starts no later than **Mon 7 Dec 2026**, whatever stage the build has reached, so the submission is in before **Tue 8 Dec, 4:00pm ET**. Nothing in it may claim more than has been verified (P13).
 
-- [ ] 8.1 README: what Trayse is, what was built during the hackathon, what works now (with proof links), and what is still being built.
-- [ ] 8.2 Make the repository public.
-- [ ] 8.3 Pitch video, 3 minutes maximum, made with the HyperFrames skills and the brand video kit (D.12.3).
+- [~] 8.1 README: what Trayse is, what was built during the hackathon, what works now (with proof links), and what is still being built. *(8 Dec 2026: rewritten with devnet Explorer links for the programs and the four recorded lifecycles, what the live demo can and cannot do, and the edges. `cargo test --workspace` re-run for it: 259 passed, 0 failed, 30 ignored. `description.md` (submission text) brought up to date. Still to add: the two video links.)*
+- [ ] 8.2 Make the repository public. *(8 Dec 2026: checked first. No value from `.env.local` appears in any tracked file or anywhere in git history; no keypair arrays or private-key blocks. Commit author emails become public with the history. The founder flips visibility on GitHub.)*
+- [~] 8.3 Pitch video, 3 minutes maximum, made with the HyperFrames skills and the brand video kit (D.12.3). *(8 Dec 2026: the founder chose storyline C "47,701.44" and HeyGen narration. `videos/pitch/`: SPEC, script and all ten scenes built from real captures of the live app; check passes except timing warnings. Waiting on the founder's free HeyGen sign-in for the voice and music, then retime and render.)*
 - [ ] 8.4 Technical walkthrough, 5 minutes maximum.
-- [ ] 8.5 Live demo link (mainnet if Stage 7 is done, otherwise devnet, stated plainly).
+- [x] 8.5 Live demo link (mainnet if Stage 7 is done, otherwise devnet, stated plainly). *(8 Dec 2026: https://trayse-app.vercel.app loads on devnet with no console errors; a market opened by URL shows its rules, settlement proof and timeline, and "Verify rules" shows Match. The README says it is devnet and read-only without test USDC. Found: Escape does not close the "Connect a wallet" dialog.)*
 - [ ] 8.6 Submit on hackathons.solana.com; edit until the deadline as the build advances.
 
 ---

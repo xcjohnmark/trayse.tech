@@ -164,7 +164,9 @@ impl FootballData {
         date: &str,
         now: i64,
     ) -> Result<Vec<(String, MatchReport)>, ProviderError> {
-        let url = format!("{BASE}/matches?dateFrom={date}&dateTo={date}");
+        // `/matches` with dateFrom = dateTo returns nothing (the range end
+        // is exclusive there); `date=` selects the one day.
+        let url = format!("{BASE}/matches?date={date}");
         let body = http_get(&url, "X-Auth-Token", &self.token)?;
         let sha = hex(&trayse_commit::sha256(&body));
         let v: Value =

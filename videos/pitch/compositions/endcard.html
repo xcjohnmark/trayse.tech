@@ -1,0 +1,49 @@
+<template>
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; background: #ffffff; color: #0a0d0c; font-family: "Geist", sans-serif; overflow: hidden; }
+    #ec-claim { position: absolute; left: 0; right: 0; top: 190px; text-align: center; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 84px; line-height: 1.1; letter-spacing: -0.02em; }
+    #ec-claim div span { display: inline-block; margin-right: 0.22em; }
+    #ec-claim .acc { color: #0a7d57; }
+    #ec-mark { position: absolute; left: 640px; top: 470px; width: 640px; height: 207px; }
+    #ec-lockup { position: absolute; inset: 0; width: 640px; height: 207px; }
+    #ec-icon { position: absolute; left: 216px; top: 0; width: 207px; height: 207px; }
+    #ec-lockup, #ec-links > * { opacity: 0; }
+    #ec-links { position: absolute; left: 0; right: 0; top: 760px; text-align: center; }
+    #ec-url { font-family: "Geist Mono", monospace; font-weight: 600; font-size: 56px; }
+    #ec-repo { font-family: "Geist Mono", monospace; font-weight: 500; font-size: 34px; color: #565d5a; margin-top: 18px; }
+    #ec-net { font-size: 28px; color: #6e7572; margin-top: 16px; }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="ec-claim">
+      <div id="ec-l1"><span>Rules</span><span>you</span><span>can</span><span>check.</span></div>
+      <div id="ec-l2"><span>An</span><span>outcome</span><span>the</span><span>creator</span><span class="acc">can't</span><span class="acc">touch.</span></div>
+    </div>
+    <div id="ec-mark">
+      <img id="ec-lockup" src="assets/brand/trayse-logo-block-green-ink.svg" alt="Trayse" />
+      <img id="ec-icon" src="assets/brand/trayse-icon-green-ink.svg" alt="" />
+    </div>
+    <div id="ec-links">
+      <div id="ec-url">trayse-app.vercel.app</div>
+      <div id="ec-repo">github.com/xcjohnmark/trayse.tech</div>
+      <div id="ec-net">Live on Solana devnet · not audited</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#ec-l1 span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, 0.1);
+      tl.fromTo("#ec-l2 span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, 1.4);
+      // The mark is performed: the app icon lands, then opens into the lockup.
+      tl.fromTo("#ec-icon", { scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" }, 3.2);
+      tl.set("#ec-lockup", { opacity: 1 }, 4.0);
+      tl.fromTo("#ec-lockup", { clipPath: "inset(0px 216px 0px 216px round 46px)" }, { clipPath: "inset(0px 0px 0px 0px round 0px)", duration: 0.7, ease: "expo.inOut" }, 4.0);
+      tl.to("#ec-icon", { opacity: 0, duration: 0.15 }, 4.05);
+      tl.fromTo("#ec-url", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25 }, 5.0);
+      tl.fromTo("#ec-repo", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 5.4);
+      tl.fromTo("#ec-net", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 5.7);
+      window.__timelines["endcard"] = tl;
+    })();
+  </script>
+</template>

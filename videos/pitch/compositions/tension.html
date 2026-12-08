@@ -1,0 +1,58 @@
+<template>
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; background: #ffffff; color: #0a0d0c; font-family: "Geist", sans-serif; overflow: hidden; }
+    .tn-line { position: absolute; left: 200px; right: 200px; top: 330px; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 118px; line-height: 1.05; letter-spacing: -0.03em; }
+    .tn-line span { display: inline-block; margin-right: 0.22em; }
+    #tn-q { top: 420px; color: #0a0d0c; }
+    #tn-1, #tn-1s, #tn-2, #tn-2s, #tn-3, #tn-3s { opacity: 0; }
+    .tn-sub { position: absolute; left: 200px; right: 200px; top: 640px; font-size: 48px; color: #3d423f; line-height: 1.35; }
+    #tn-rule { font-family: "Geist Mono", monospace; font-size: 46px; font-weight: 500; }
+    #tn-rule del { color: #c42b32; text-decoration-thickness: 5px; }
+    #tn-rule ins { text-decoration: none; background: #fff1c7; padding: 0 10px; border-radius: 8px; }
+    .tn-row { display: flex; gap: 28px; align-items: center; font-size: 46px; }
+    .tn-chip { border: 2px solid #dce0de; border-radius: 14px; padding: 10px 24px; font-family: "Geist Mono", monospace; font-size: 40px; font-weight: 500; }
+    .tn-arrow { color: #6e7572; font-family: "Geist Mono", monospace; }
+    .tn-stack { display: flex; gap: 22px; }
+    .tn-box { border: 2px dashed #c3c8c6; border-radius: 14px; padding: 14px 26px; font-size: 38px; color: #3d423f; }
+  </style>
+  <div id="root" data-composition-id="tension" data-width="1920" data-height="1080">
+    <div id="tn-q" class="tn-line"><span>Most</span><span>markets</span><span>can't</span><span>say</span><span>that</span></div>
+
+    <div id="tn-1" class="tn-line"><span>The</span><span>rules</span><span>change</span><span>after</span><span>money</span><span>is</span><span>in</span></div>
+    <div id="tn-1s" class="tn-sub"><div id="tn-rule">Yes if the price is <del>at or above</del> <ins id="tn-ins">above</ins> the level</div></div>
+
+    <div id="tn-2" class="tn-line"><span>The</span><span>creator</span><span>calls</span><span>the</span><span>result</span></div>
+    <div id="tn-2s" class="tn-sub"><div class="tn-row"><span class="tn-chip">creator holds Yes</span><span class="tn-arrow">→</span><span class="tn-chip" id="tn-res">creator resolves: Yes</span></div></div>
+
+    <div id="tn-3" class="tn-line"><span>Every</span><span>app</span><span>rebuilds</span><span>resolution</span><span>alone</span></div>
+    <div id="tn-3s" class="tn-sub"><div class="tn-stack"><span class="tn-box">rules</span><span class="tn-box">data</span><span class="tn-box">a resolver</span><span class="tn-box">disputes</span><span class="tn-box">evidence</span></div></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const inWords = (sel, t) => tl.fromTo(sel + " span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, t);
+      const out = (sel, t) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, t);
+
+      inWords("#tn-q", 0.2);
+      out("#tn-q", 2.3);
+
+      tl.set("#tn-1", { opacity: 1 }, 2.5); inWords("#tn-1", 2.5);
+      tl.fromTo("#tn-1s", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 3.2);
+      tl.fromTo("#tn-rule del", { textDecorationColor: "rgba(196,43,50,0)" }, { textDecorationColor: "rgba(196,43,50,1)", duration: 0.2 }, 3.8);
+      tl.fromTo("#tn-ins", { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 4.1);
+      out(["#tn-1", "#tn-1s"], 5.3);
+
+      tl.set("#tn-2", { opacity: 1 }, 5.6); inWords("#tn-2", 5.6);
+      tl.fromTo("#tn-2s", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 6.8);
+      tl.fromTo("#tn-res", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.6)" }, 9.6);
+      out(["#tn-2", "#tn-2s"], 11.6);
+
+      tl.set("#tn-3", { opacity: 1 }, 12); inWords("#tn-3", 12);
+      tl.fromTo("#tn-3s .tn-box", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.12, ease: "expo.out" }, 13);
+      out(["#tn-3", "#tn-3s"], 17.6);
+      window.__timelines["tension"] = tl;
+    })();
+  </script>
+</template>

@@ -11,6 +11,8 @@
 //   init                    Resolution and Markets `initialize`, plus the
 //                           application's `register_integrator`
 //   templates               register both price templates
+//   template <id> [version] register one template from templates/<id>/
+//                           (phase 3.4.7: the football templates)
 //   resolver <address>      add a resolver
 //   creator <address>       grant creator status
 //   faucet <address> <usdc> mint test collateral to a wallet
@@ -95,6 +97,15 @@ async function main() {
         await registerTemplate(net, roles, t);
         d.templates[t.key] = await pda.template(t.id, t.version);
       }
+      saveDeployment(d);
+    },
+    template: async () => {
+      const [id, version = '1'] = args;
+      if (!id) throw new Error('usage: template <id> [version]');
+      const t = templateSpec(id, Number(version));
+      await registerTemplate(net, roles, t);
+      d.templates ??= {};
+      d.templates[t.key] = await pda.template(t.id, t.version);
       saveDeployment(d);
     },
     resolver: async () => addResolver(net, roles, address(args[0] ?? deployer.address)),

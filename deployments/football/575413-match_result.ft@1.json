@@ -1,0 +1,66 @@
+{
+  "template_id": "football.match_result.ft",
+  "template_version": 1,
+  "params": {
+    "fixture_id": "575413",
+    "secondary_fixture_id": "1635749",
+    "home_team": "Villarreal CF",
+    "away_team": "Sabah FK",
+    "competition": "UEFA Champions League",
+    "scheduled_kickoff_utc": 1796751900,
+    "resolve_deadline": 1797356700,
+    "line_halves": null
+  },
+  "parameters_json": "{\"parameters\":{\"away_team\":\"Sabah FK\",\"competition\":\"UEFA Champions League\",\"fixture_id\":\"575413\",\"home_team\":\"Villarreal CF\",\"scheduled_kickoff_utc\":1796751900,\"secondary_fixture_id\":\"1635749\"},\"template\":\"football.match_result.ft@1\"}",
+  "question": "Villarreal CF v Sabah FK, UEFA Champions League, kick-off 2026-12-08T17:45:00Z: result at full time (90 minutes plus stoppage time, extra time and penalties excluded)",
+  "outcomes": [
+    "Villarreal CF win",
+    "Draw",
+    "Sabah FK win"
+  ],
+  "salt": "d67ed3d5b320b5f8a08aab535091676ca8e81a8b3f182b0f0e2af3ceea3dd332",
+  "parameter_commitment": "67a66b77b47fc1cc987c41b25fe69c6609588d2ac7ef8a12693fa8ebe0dfee39",
+  "question_commitment": "d4c9081891985cb5301815b0f831e7813e2229cebe9bd83afc6891cc6158ef09",
+  "trading_cutoff": 1796751900,
+  "earliest_resolution": 1796758500,
+  "resolve_deadline": 1797356700,
+  "primary": {
+    "provider": "football-data.org",
+    "fixture_id": "575413",
+    "request": "https://api.football-data.org/v4/matches/575413",
+    "read_at": 1796727375,
+    "response_sha256": "3516f7d7445527af4820ba9734c89c7fdbf9edecd4c37cb724b601951b016552",
+    "status": "not_started",
+    "provider_status": "TIMED",
+    "provider_kickoff": 1796751900,
+    "actual_kickoff": null,
+    "home_team": "Villarreal CF",
+    "away_team": "Sabah FK",
+    "competition": "UEFA Champions League",
+    "regulation": null
+  },
+  "secondary": {
+    "provider": "API-Football",
+    "fixture_id": "1635749",
+    "request": "https://v3.football.api-sports.io/fixtures?date=2026-12-08",
+    "read_at": 1796727375,
+    "response_sha256": "c54b008ee8bdbb9d392505b7982d9d469a682fb7b7fbbffc5b2952d7ea265b32",
+    "status": "not_started",
+    "provider_status": "NS",
+    "provider_kickoff": 1796751900,
+    "actual_kickoff": null,
+    "home_team": "Villarreal",
+    "away_team": "Sabah FA",
+    "competition": "UEFA Champions League",
+    "regulation": null
+  },
+  "devnet": {
+    "cluster": "devnet",
+    "market": "6kFcxPmmDcHkPVep4RuHzDKTSrTW2suzN7BjceCCkJTt",
+    "resolution": "G5wA2GKYegDSMizDwfJuXwKog8MCiyhPtBrcKyLFJWNw",
+    "signatures": {
+      "create_market": "tAgjbBrS5whGzS4B7XMZmGCRHmQem774Rr7jqMQbPs15MRrovJUiHEeR5JDVMVuRP46H2L5vMCYgQ9fApNjXDHG",
+      "fund_market": "4xUahA5jbsCb4PLcJtvmq1xrj3NdaXrqcsMdvzdvd4X5qo2WL831rWd1Gk4WPCf3SyZHcywoArAtmMPRPUCAPw4X"
+    }
+  }
+}

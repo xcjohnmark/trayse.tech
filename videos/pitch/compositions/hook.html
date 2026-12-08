@@ -1,0 +1,40 @@
+<template>
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; background: #ffffff; color: #0a0d0c; font-family: "Geist", sans-serif; overflow: hidden; }
+    #hook-stage { position: absolute; inset: 0; }
+    #hook-meta { position: absolute; left: 0; right: 0; top: 330px; text-align: center; font-family: "Geist Mono", monospace; font-size: 40px; font-weight: 500; color: #565d5a; letter-spacing: 0.02em; }
+    #hook-num-wrap { position: absolute; left: 0; right: 0; top: 410px; display: flex; justify-content: center; }
+    #hook-num { font-family: "Geist Mono", monospace; font-weight: 600; font-size: 300px; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }
+    #hook-num span { display: inline-block; }
+    #hook-rule { position: absolute; left: 0; right: 0; top: 740px; display: flex; justify-content: center; align-items: center; gap: 36px; font-size: 76px; font-weight: 600; font-family: "Outfit", sans-serif; }
+    #hook-rule .op { color: #565d5a; font-family: "Geist Mono", monospace; font-weight: 500; }
+    #hook-yes { background: #25c98f; color: #0a0d0c; border-radius: 20px; padding: 8px 40px 14px; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hook-stage">
+      <div id="hook-meta">BTC/USD · Pyth · 2026-12-08 08:18:25 UTC</div>
+      <div id="hook-num-wrap"><div id="hook-num"><span>$</span><span>4</span><span>7</span><span>,</span><span>7</span><span>0</span><span>1</span><span>.</span><span>4</span><span>4</span></div></div>
+      <div id="hook-rule">
+        <span class="op">≥</span><span id="hook-strike">$47,580</span><span class="op">→</span><span id="hook-yes">Yes</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // Frame 0 is the thumbnail: the number is already there, slightly large, and settles.
+      tl.fromTo("#hook-num", { scale: 1.06 }, { scale: 1, duration: 1.2, ease: "expo.out" }, 0);
+      tl.fromTo("#hook-meta", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power2.out" }, 4.2);
+      // Pull back: the number makes room for the rule it settled.
+      tl.fromTo("#hook-num-wrap", { y: 0, scale: 1 }, { y: -110, scale: 0.72, duration: 0.8, ease: "power2.inOut" }, 7.6);
+      tl.fromTo("#hook-meta", { y: 0 }, { y: -75, duration: 0.8, ease: "power2.inOut" }, 7.6);
+      tl.fromTo("#hook-rule > *", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, stagger: 0.12, ease: "power2.out" }, 8.3);
+      tl.fromTo("#hook-yes", { scale: 0.7 }, { scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 8.66);
+      // Exit: everything shrinks toward the centre, the next layer surrounds it.
+      tl.to("#hook-stage", { scale: 0.42, opacity: 0, filter: "blur(8px)", duration: 0.45, ease: "power3.in" }, 10.5);
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

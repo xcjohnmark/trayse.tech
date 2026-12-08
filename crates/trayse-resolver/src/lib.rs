@@ -8,6 +8,7 @@
 //! Off-chain only. Nothing here can move market funds: the only on-chain
 //! action the worker ever requests is one `post_outcome`.
 
+pub mod admission;
 pub mod config;
 pub mod matching;
 pub mod modules;

@@ -8,6 +8,7 @@
   "feeDestination": "Hdy65ma7gwGQvDxN78k1AaxxAcGsMuERyZGCQPixzg7A",
   "templates": {
     "crypto.price_at_time.gte@1": "22HWW2pVDLMr6rbiBL8VfzjZqduUCW9BmLddTs7AYgr9",
-    "crypto.price_at_time.lt@1": "6YpYpwFu9bfHVboKpa9dgh1iwz4AnrmKLvRHHE4N2sX8"
+    "crypto.price_at_time.lt@1": "6YpYpwFu9bfHVboKpa9dgh1iwz4AnrmKLvRHHE4N2sX8",
+    "football.match_result.ft@1": "9SoYAa8F8mnKZgdjMVPtHexjAdWQc7AWLRwQ1GAG3Pip"
   }
 }

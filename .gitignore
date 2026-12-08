@@ -34,3 +34,9 @@ dist/
 
 # Local Surfpool deployment records (ephemeral addresses)
 deployments/local.json
+
+# HyperFrames working files (captures, check artifacts, renders)
+videos/*/capture-*/
+videos/*/.hyperframes/
+videos/*/renders/
+videos/*/*.mp4

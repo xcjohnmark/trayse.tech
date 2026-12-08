@@ -21,3 +21,4 @@ serde_json = "1.0.151"
 # JSON-RPC. Licence: MIT OR Apache-2.0.
 ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 trayse-commit = { path = "../trayse-commit" }
+trayse-templates = { path = "../trayse-templates" }

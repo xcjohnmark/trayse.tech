@@ -1,0 +1,31 @@
+<template>
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; background: #ffffff; color: #0a0d0c; font-family: "Geist", sans-serif; overflow: hidden; }
+    #rv-name { position: absolute; left: 200px; top: 250px; font-family: "Outfit", sans-serif; font-weight: 900; font-size: 260px; letter-spacing: -0.02em; line-height: 1; }
+    #rv-name span { display: inline-block; }
+    #rv-what { position: absolute; left: 210px; top: 540px; font-size: 46px; color: #3d423f; }
+    #rv-promise { position: absolute; left: 206px; top: 660px; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 80px; line-height: 1.12; letter-spacing: -0.02em; }
+    #rv-promise div span { display: inline-block; margin-right: 0.22em; }
+    .rv-accent { color: #0a7d57; }
+  </style>
+  <div id="root" data-composition-id="reveal" data-width="1920" data-height="1080">
+    <div id="rv-name"><span>T</span><span>r</span><span>a</span><span>y</span><span>s</span><span>e</span></div>
+    <div id="rv-what">A resolution protocol for prediction markets on Solana, and the app built on it.</div>
+    <div id="rv-promise">
+      <div id="rv-p1"><span>Rules</span><span>fixed</span><span>before</span><span>trading.</span></div>
+      <div id="rv-p2"><span>An</span><span>outcome</span><span>the</span><span>creator</span><span class="rv-accent">can't</span><span class="rv-accent">touch.</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#rv-name span", { opacity: 0.15, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, stagger: 0.1, ease: "power2.out" }, 0.1);
+      tl.fromTo("#rv-what", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 1.2);
+      tl.fromTo("#rv-p1 span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, 3.4);
+      tl.fromTo("#rv-p2 span", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.07, ease: "power2.out" }, 4.3);
+      tl.to("#root > *", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, 6.75);
+      window.__timelines["reveal"] = tl;
+    })();
+  </script>
+</template>

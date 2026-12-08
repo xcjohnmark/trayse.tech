@@ -1,0 +1,69 @@
+<template>
+  <style>
+    @font-face { font-family: "Geist"; src: url("assets/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Geist Mono"; src: url("assets/fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; }
+    #root { position: absolute; inset: 0; background: #ffffff; color: #0a0d0c; font-family: "Geist", sans-serif; overflow: hidden; }
+    .ch-card { position: absolute; left: 50%; top: 50%; width: 1240px; margin-left: -620px; background: #ffffff; border: 2px solid #dce0de; border-radius: 24px; padding: 48px 56px; }
+    .ch-title { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 52px; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 34px; }
+    .ch-title .mono { font-family: "Geist Mono", monospace; font-weight: 500; font-size: 34px; color: #565d5a; }
+    .ch-row { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0; border-top: 2px solid #edefee; font-size: 34px; }
+    .ch-row .k { color: #565d5a; }
+    .ch-row .v { font-family: "Geist Mono", monospace; font-weight: 500; }
+    #ch-price .v { font-size: 46px; font-weight: 600; }
+    .ok { color: #0a7d57; font-weight: 600; }
+    #ch-update { margin-top: -330px; }
+    #ch-tx { margin-top: -300px; }
+    .ch-checks { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+    .ch-check { font-family: "Geist Mono", monospace; font-size: 32px; font-weight: 500; border: 2px solid #ccf5e3; background: #e9fbf3; color: #0a7d57; border-radius: 12px; padding: 10px 20px; }
+    #ch-proof { position: absolute; left: 50%; top: 50%; width: 1500px; margin-left: -750px; margin-top: -150px; }
+    #ch-proof-head { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 56px; margin-bottom: 30px; }
+    #ch-proof-box { border: 2px solid #9beacb; background: #f3fdf8; border-radius: 22px; padding: 36px 44px; font-size: 44px; line-height: 1.4; display: flex; gap: 26px; }
+    #ch-proof-box .mono { font-family: "Geist Mono", monospace; font-weight: 500; }
+    #ch-shield { flex: none; width: 52px; height: 52px; margin-top: 6px; }
+  </style>
+  <div id="root" data-composition-id="chain" data-width="1920" data-height="1080">
+    <div id="ch-update" class="ch-card">
+      <div class="ch-title"><span>Pyth price update</span><span class="mono">3Qae…oC6x</span></div>
+      <div class="ch-row" id="ch-price"><span class="k">Price</span><span class="v">$47,701.44150531 <span style="color:#565d5a;font-weight:500;font-size:34px">± $25.64649469</span></span></div>
+      <div class="ch-row"><span class="k">Feed</span><span class="v">BTC/USD · 0xe6…5b43</span></div>
+      <div class="ch-row"><span class="k">Publish time</span><span class="v">2026-12-08 08:18:25 UTC</span></div>
+      <div class="ch-row"><span class="k">Signed by</span><span class="v">Pyth, verified on Solana</span></div>
+    </div>
+
+    <div id="ch-tx" class="ch-card">
+      <div class="ch-title"><span>resolve_with_pyth</span><span class="mono">5nAaPC4A…5LzVE9N2</span></div>
+      <div class="ch-row"><span class="k">Program</span><span class="v">Trayse Resolution · devnet</span></div>
+      <div class="ch-row"><span class="k">Who may call it</span><span class="v">anyone</span></div>
+      <div class="ch-row" style="display:block"><span class="k">The program checks</span>
+        <div class="ch-checks">
+          <span class="ch-check">✓ owner</span><span class="ch-check">✓ full verification</span><span class="ch-check">✓ feed</span><span class="ch-check">✓ first price at or after expiry</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="ch-proof">
+      <div id="ch-proof-head">Settlement proof</div>
+      <div id="ch-proof-box">
+        <svg id="ch-shield" viewBox="0 0 24 24" fill="none" stroke="#0a7d57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <div>Checked in your browser: <span class="mono">$47,701.44150531 &gt; $47,580</span>, so the rule gives <b>Yes</b>. This matches the outcome the program posted.</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // Layer 1: the price row arrives large, then the update account builds around it.
+      tl.fromTo("#ch-update", { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: "expo.out" }, 0);
+      tl.fromTo("#ch-update .ch-row:not(#ch-price), #ch-update .ch-title", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.15, ease: "power2.out" }, 0.5);
+      // Pull back: the update becomes one input to the transaction.
+      tl.to("#ch-update", { scale: 0.32, y: -400, opacity: 0, filter: "blur(8px)", duration: 0.8, ease: "power2.inOut" }, 6.6);
+      tl.fromTo("#ch-tx", { scale: 1.25, opacity: 0, filter: "blur(8px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.8, ease: "power2.inOut" }, 6.7);
+      tl.fromTo("#ch-tx .ch-check", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.25, stagger: 0.35, ease: "back.out(1.6)" }, 8.6);
+      // Pull back again: the transaction is summarised by the app's own proof.
+      tl.to("#ch-tx", { scale: 0.35, y: -420, opacity: 0, filter: "blur(8px)", duration: 0.7, ease: "power2.inOut" }, 11.4);
+      tl.fromTo("#ch-proof", { opacity: 0, scale: 1.15, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.7, ease: "power2.inOut" }, 11.5);
+      tl.to("#ch-proof", { opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power3.in" }, 15.2);
+      window.__timelines["chain"] = tl;
+    })();
+  </script>
+</template>
