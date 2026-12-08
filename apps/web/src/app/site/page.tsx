@@ -62,7 +62,7 @@ export default function SiteHome() {
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="lg" className="h-11 px-5 text-base" nativeButton={false} render={<a href={APP_URL} />}>
-              Launch app
+              Open app
             </Button>
             <Button size="lg" variant="outline" className="h-11 px-5 text-base" nativeButton={false} render={<Link href="/developers" />}>
               Build on Trayse
@@ -173,7 +173,7 @@ export default function SiteHome() {
               Resolution explorer
             </Button>
             <Button variant="outline" className="bg-background" nativeButton={false} render={<a href={APP_URL} />}>
-              Launch app
+              Open app
             </Button>
           </div>
         </div>

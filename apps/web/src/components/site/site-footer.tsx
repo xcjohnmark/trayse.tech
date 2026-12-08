@@ -12,6 +12,7 @@ const COLUMNS = [
       { href: '/templates', label: 'Template library' },
       { href: '/explorer', label: 'Resolution explorer' },
       { href: '/security', label: 'Architecture and security' },
+      { href: '/accessibility', label: 'Accessibility' },
     ],
   },
   {

@@ -1,6 +1,8 @@
 'use client';
 
-// Header of the protocol website (trayse.tech). "Launch app" is on every page (§19.3).
+// Header of the protocol website (trayse.tech). "Launch a market" is on every page (§19.3).
+// It opens market creation, which shows a creator the form, a wallet without
+// creator access how to get it, and a visitor the connect prompt (§19.1) [Proposed].
 import { Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -38,8 +40,8 @@ export function SiteHeader() {
           </Suspense>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Button nativeButton={false} render={<a href={APP_URL} />}>
-            Launch app
+          <Button nativeButton={false} render={<a href={`${APP_URL}/create`} />}>
+            Launch a market
           </Button>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" />}>
