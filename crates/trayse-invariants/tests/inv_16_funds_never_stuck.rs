@@ -95,7 +95,6 @@ fn accept_holders_claim_refunds_with_services_stopped() {
 /// the interface docs, so the test rejects one second before it could
 /// possibly end and accepts one second after it must have ended.
 #[test]
-#[ignore = "phase 3.1"]
 fn accept_dispute_without_ruling_voids_after_max_ruling_period() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.pubkey();

@@ -127,7 +127,6 @@ fn accept_claim_refund_fails_before_final() {
 /// OutcomePosted (Pyth) and Disputed (bonded dispute), and each payout
 /// instruction fails in each state.
 #[test]
-#[ignore = "phase 3.1"]
 fn accept_all_four_fail_before_final_real() {
     let mut e = Env::real_or_panic(harness!());
     let cutoff = e.h.now() + WEEK;

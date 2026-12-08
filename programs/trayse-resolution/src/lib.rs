@@ -109,19 +109,19 @@ pub mod trayse_resolution {
     }
 
     /// File a bonded dispute within the window. Anyone.
-    pub fn dispute(_ctx: Context<DisputeOutcome>, _args: DisputeArgs) -> Result<()> {
-        err!(ResolutionError::NotImplemented)
+    pub fn dispute(ctx: Context<DisputeOutcome>, _args: DisputeArgs) -> Result<()> {
+        instructions::disputes::dispute_handler(ctx, _args)
     }
 
     /// Open a review without a bond within the window. Signer: arbiter.
-    pub fn open_review(_ctx: Context<OpenReview>) -> Result<()> {
-        err!(ResolutionError::NotImplemented)
+    pub fn open_review(ctx: Context<OpenReview>) -> Result<()> {
+        instructions::disputes::open_review_handler(ctx)
     }
 
     /// Confirm, correct or void a disputed record; state Final.
     /// Signer: arbiter.
-    pub fn rule_dispute(_ctx: Context<RuleDispute>, _args: RuleDisputeArgs) -> Result<()> {
-        err!(ResolutionError::NotImplemented)
+    pub fn rule_dispute(ctx: Context<RuleDispute>, _args: RuleDisputeArgs) -> Result<()> {
+        instructions::disputes::rule_dispute_handler(ctx, _args)
     }
 
     /// Final after the dispute window with no dispute. Anyone.
@@ -137,7 +137,7 @@ pub mod trayse_resolution {
 
     /// Return or forfeit one dispute bond once the record is Final.
     /// Anyone. **[Proposed]** addition to spec §21.2.
-    pub fn settle_bond(_ctx: Context<SettleBond>) -> Result<()> {
-        err!(ResolutionError::NotImplemented)
+    pub fn settle_bond(ctx: Context<SettleBond>) -> Result<()> {
+        instructions::disputes::settle_bond_handler(ctx)
     }
 }

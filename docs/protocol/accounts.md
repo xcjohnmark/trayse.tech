@@ -9,13 +9,13 @@ the spec leaves a detail open (sizes, maximum lengths, field types, the
 registrar approval mechanism, bond settlement), the choice below is
 **[Proposed]** by engineering and is not an agreed decision.
 
-Status (Phase 2.2, 7 Dec 2026): the core handlers and `resolve_with_pyth`
-are implemented (see "Phase 2.1 implementation" and "Phase 2.2
-implementation" below). `set_template_status` (3.2), `dispute`,
-`open_review`, `rule_dispute`, `settle_bond` and the ruling-timeout branch
-of `expire` (3.1) still return `NotImplemented` (error 6049; Phase 2.1
-appended `OnChainVerifiedTemplate` as 6047 and Phase 2.2 appended
-`PriceUpdateOutsideWindow` as 6048). Account constraints (signers, seeds,
+Status (Phase 3.1, 8 Dec 2026): every handler except `set_template_status`
+(3.2) is implemented (see "Phase 2.1 implementation", "Phase 2.2
+implementation" and "Phase 3.1 implementation" below). `set_template_status`
+still returns `NotImplemented` (error 6049; Phase 2.1 appended
+`OnChainVerifiedTemplate` as 6047, Phase 2.2 `PriceUpdateOutsideWindow` as
+6048, and Phase 3.1 appended `RulingPeriodElapsed` 6050 and
+`ReviewAlreadyOpen` 6051 after `NotImplemented`). Account constraints (signers, seeds,
 `has_one`, owners, `init`) are enforced by Anchor before the handler runs.
 
 ## Layout rules [Proposed]
@@ -326,9 +326,9 @@ No handler moves tokens.
 | `cancel_resolution` | Implemented (needed by 2.3.5 `cancel_market`) | State Registered (`InvalidState`); `now < trading_cutoff` (`TradingCutoffPassed`) |
 | `post_outcome` | Implemented | State Registered (`InvalidState`); args template id and version = record's (`TemplateMismatch`); template not OnChainVerified (`OnChainVerifiedTemplate`); `now ≥ earliest_resolution` (`TooEarlyToResolve`); `now ≤ resolve_deadline` (`ResolveDeadlinePassed`); outcome index < outcome count (`InvalidOutcomeIndex`) or void reason in `1..=void_reason_count` (`VoidReasonNotAllowed`); evidence hash ≠ 0 (`ZeroHash`). Sets `dispute_deadline = now + template.dispute_window` |
 | `resolve_with_pyth` | Implemented (2.2) | See "Phase 2.2 implementation" below |
-| `dispute`, `open_review`, `rule_dispute`, `settle_bond` | **Not yet (3.1)** | |
+| `dispute`, `open_review`, `rule_dispute`, `settle_bond` | Implemented (3.1) | See "Phase 3.1 implementation" below |
 | `finalize` | Implemented | State OutcomePosted (`InvalidState`); `now > dispute_deadline` (`DisputeWindowOpen`); copies the posted result to the final fields |
-| `expire` | Registered branch implemented | Registered: `now > resolve_deadline` (`ResolveDeadlineNotPassed`) → Final, void, `VOID_REASON_EXPIRED`. Disputed: `NotImplemented` until 3.1. Any other state: `InvalidState` |
+| `expire` | Implemented (Disputed branch in 3.1) | Registered: `now > resolve_deadline` (`ResolveDeadlineNotPassed`) → Final, void, `VOID_REASON_EXPIRED`. Disputed: `now > dispute_deadline + max_ruling_period` (`RulingPeriodNotElapsed`) → Final, void, `VOID_REASON_RULING_TIMEOUT`, ruling stays `None`. Any other state: `InvalidState` |
 
 Compute units (LiteSVM 0.15, measured in
 `crates/trayse-invariants/tests/resolution_core.rs`, including the event
@@ -477,6 +477,48 @@ agree.
 
 Compute units (LiteSVM 0.15, including both event self-CPIs): see the
 progress log for Phase 2.2.
+
+## Phase 3.1 implementation: disputes, rulings and bonds
+
+Code: `programs/trayse-resolution/src/instructions/disputes.rs` and the
+Disputed branch of `expire` in `lifecycle.rs`. Tests:
+`crates/trayse-invariants/tests/disputes.rs` (12 tests), plus the INV-6 and
+INV-16 tests un-ignored in this phase.
+
+| Instruction | Checks (error) and effect |
+|---|---|
+| `dispute` | Evidence hash ≠ 0 (`ZeroHash`); state OutcomePosted or Disputed (`InvalidState`); `now ≤ dispute_deadline` (`DisputeWindowClosed`). Moves exactly `config.dispute_bond_amount` from the disputer into the bond vault (`transfer_checked`). The first dispute sets Disputed and `disputed_at`; later ones join the same case. `dispute_count += 1`. One per disputer per record (the PDA is `init`) |
+| `open_review` | Arbiter signs (`NotArbiter`); same state and window checks as `dispute`; not already opened (`ReviewAlreadyOpen`). No bond; sets Disputed (if not already) and `arbiter_review` |
+| `rule_dispute` | Arbiter signs; reasons hash ≠ 0 (`ZeroHash`); state Disputed (`InvalidState`); `now ≤ dispute_deadline + max_ruling_period` (`RulingPeriodElapsed`). Confirm copies the posted result. Correct needs an index < outcome count and different from the posted outcome, unless a void was posted (`InvalidRuling`); the result is never void. Void needs a template reason `1..=void_reason_count` or `VOID_REASON_ARBITER` (`VoidReasonNotAllowed`). The record becomes Final; no funds move |
+| `settle_bond` | State Final (`InvalidState`); dispute Open (`BondAlreadySettled`). Confirm → the bond goes to the treasury (BondForfeited); Correct, Void or a ruling timeout → back to the disputer's token account, whose owner must be the disputer (BondReturned). The bond vault signs as `config`. Anyone may call it |
+
+### Proposed choices made in Phase 3.1
+
+None of these is settled by the spec.
+
+1. **The maximum ruling period starts when the dispute window ends**, not at
+   the first dispute. Further disputers may join the case until the window
+   closes (§13.5 step 3), so the arbiter is never asked to rule on a case
+   that can still grow. The deadline is `dispute_deadline + max_ruling_period`.
+2. **The arbiter may rule before the window ends.** The ruling makes the
+   record Final, which closes the window: later disputes fail with
+   `InvalidState`.
+3. **A ruling after the ruling deadline is rejected** (`RulingPeriodElapsed`,
+   new error). After it only `expire` can finalise, as a void with
+   `VOID_REASON_RULING_TIMEOUT`. The last ruling second (deadline included)
+   belongs to the arbiter; `expire` needs `now >` the deadline.
+4. **`open_review` is allowed once per record**, on OutcomePosted or Disputed,
+   within the window, so the arbiter can join a case that bonded disputers
+   have already opened.
+5. **A ruling timeout returns every bond**: the ruling stays `None`, and
+   only Confirm forfeits. The protocol's failure to rule is not the
+   disputers' fault.
+6. **Confirm forfeits every bond on the case to the treasury**, including
+   bonds filed after an arbiter review was opened. O4 (bond size and window)
+   stays a placeholder in configuration.
+7. **A posted void can be corrected to any valid outcome**; a posted outcome
+   can only be corrected to a different one (correcting to the same outcome
+   is a Confirm and must say so).
 
 ## Interface review (exit gate, Phase 1.4)
 

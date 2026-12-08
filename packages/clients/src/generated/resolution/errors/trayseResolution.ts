@@ -115,6 +115,10 @@ export const TRAYSE_RESOLUTION_ERROR__ON_CHAIN_VERIFIED_TEMPLATE = 0x179f; // 60
 export const TRAYSE_RESOLUTION_ERROR__PRICE_UPDATE_OUTSIDE_WINDOW = 0x17a0; // 6048
 /** NotImplemented: Instruction not implemented yet */
 export const TRAYSE_RESOLUTION_ERROR__NOT_IMPLEMENTED = 0x17a1; // 6049
+/** RulingPeriodElapsed: The maximum ruling period has passed; only expiry can finalise this record */
+export const TRAYSE_RESOLUTION_ERROR__RULING_PERIOD_ELAPSED = 0x17a2; // 6050
+/** ReviewAlreadyOpen: The arbiter has already opened a review of this record */
+export const TRAYSE_RESOLUTION_ERROR__REVIEW_ALREADY_OPEN = 0x17a3; // 6051
 
 export type TrayseResolutionError =
   | typeof TRAYSE_RESOLUTION_ERROR__BOND_ALREADY_SETTLED
@@ -158,6 +162,8 @@ export type TrayseResolutionError =
   | typeof TRAYSE_RESOLUTION_ERROR__RESOLVE_DEADLINE_NOT_PASSED
   | typeof TRAYSE_RESOLUTION_ERROR__RESOLVE_DEADLINE_PASSED
   | typeof TRAYSE_RESOLUTION_ERROR__RESOLVER_NOT_ACTIVE
+  | typeof TRAYSE_RESOLUTION_ERROR__REVIEW_ALREADY_OPEN
+  | typeof TRAYSE_RESOLUTION_ERROR__RULING_PERIOD_ELAPSED
   | typeof TRAYSE_RESOLUTION_ERROR__RULING_PERIOD_NOT_ELAPSED
   | typeof TRAYSE_RESOLUTION_ERROR__TEMPLATE_MISMATCH
   | typeof TRAYSE_RESOLUTION_ERROR__TEMPLATE_NOT_ACTIVE
@@ -213,6 +219,8 @@ if (process.env["NODE_ENV"] !== "production") {
     [TRAYSE_RESOLUTION_ERROR__RESOLVE_DEADLINE_NOT_PASSED]: `The resolve deadline has not passed`,
     [TRAYSE_RESOLUTION_ERROR__RESOLVE_DEADLINE_PASSED]: `The resolve deadline has passed`,
     [TRAYSE_RESOLUTION_ERROR__RESOLVER_NOT_ACTIVE]: `Resolver is not in the active resolver set`,
+    [TRAYSE_RESOLUTION_ERROR__REVIEW_ALREADY_OPEN]: `The arbiter has already opened a review of this record`,
+    [TRAYSE_RESOLUTION_ERROR__RULING_PERIOD_ELAPSED]: `The maximum ruling period has passed; only expiry can finalise this record`,
     [TRAYSE_RESOLUTION_ERROR__RULING_PERIOD_NOT_ELAPSED]: `The maximum ruling period has not passed`,
     [TRAYSE_RESOLUTION_ERROR__TEMPLATE_MISMATCH]: `Template does not match the resolution record`,
     [TRAYSE_RESOLUTION_ERROR__TEMPLATE_NOT_ACTIVE]: `Template is not active`,

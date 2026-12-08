@@ -2168,6 +2168,16 @@
       "code": 6049,
       "name": "NotImplemented",
       "msg": "Instruction not implemented yet"
+    },
+    {
+      "code": 6050,
+      "name": "RulingPeriodElapsed",
+      "msg": "The maximum ruling period has passed; only expiry can finalise this record"
+    },
+    {
+      "code": 6051,
+      "name": "ReviewAlreadyOpen",
+      "msg": "The arbiter has already opened a review of this record"
     }
   ],
   "types": [

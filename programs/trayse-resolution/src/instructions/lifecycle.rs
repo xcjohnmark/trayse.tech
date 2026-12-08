@@ -5,6 +5,7 @@ use anchor_lang::prelude::*;
 use crate::constants::*;
 use crate::errors::ResolutionError;
 use crate::events::*;
+use crate::instructions::disputes::ruling_deadline;
 use crate::state::*;
 
 /// `finalize`: anyone; state OutcomePosted and the dispute deadline passed
@@ -80,32 +81,37 @@ pub fn finalize_handler(ctx: Context<Finalize>) -> Result<()> {
 /// **[Proposed]** "Passed" means strictly after `resolve_deadline`;
 /// `post_outcome` is accepted up to and including it.
 ///
-/// The Disputed branch (maximum ruling period, R20) is Phase 3.1 and
-/// returns `NotImplemented` until then.
+/// Disputed and the maximum ruling period passed (strictly after
+/// [`ruling_deadline`], R20) → Final as void with
+/// `VOID_REASON_RULING_TIMEOUT`; the ruling stays `None`, so every bond is
+/// returned by `settle_bond`.
 pub fn expire_handler(ctx: Context<Expire>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let resolution_key = ctx.accounts.resolution.key();
-    let resolution = &mut ctx.accounts.resolution;
-    match resolution.state {
+    let void_reason = match ctx.accounts.resolution.state {
         ResolutionState::Registered => {
             require!(
-                now > resolution.resolve_deadline,
+                now > ctx.accounts.resolution.resolve_deadline,
                 ResolutionError::ResolveDeadlineNotPassed
             );
+            VOID_REASON_EXPIRED
         }
-        // TODO(phase 3.1): Disputed and the maximum ruling period elapsed
-        // → Final as void with VOID_REASON_RULING_TIMEOUT.
-        ResolutionState::Disputed => return err!(ResolutionError::NotImplemented),
+        ResolutionState::Disputed => {
+            let deadline = ruling_deadline(&ctx.accounts.resolution, &ctx.accounts.config)?;
+            require!(now > deadline, ResolutionError::RulingPeriodNotElapsed);
+            VOID_REASON_RULING_TIMEOUT
+        }
         _ => return err!(ResolutionError::InvalidState),
-    }
+    };
+    let resolution = &mut ctx.accounts.resolution;
     resolution.outcome = 0;
     resolution.void = true;
-    resolution.void_reason = VOID_REASON_EXPIRED;
+    resolution.void_reason = void_reason;
     resolution.final_at = now;
     resolution.state = ResolutionState::Final;
     emit_cpi!(Expired {
         resolution: resolution_key,
-        void_reason: VOID_REASON_EXPIRED,
+        void_reason,
         final_at: now,
     });
     Ok(())

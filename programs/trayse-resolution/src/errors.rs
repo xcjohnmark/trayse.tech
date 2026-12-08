@@ -128,4 +128,10 @@ pub enum ResolutionError {
     /// Removed when the last handler is implemented.
     #[msg("Instruction not implemented yet")]
     NotImplemented,
+
+    // Added in Phase 3.1 (appended so earlier codes keep their numbers).
+    #[msg("The maximum ruling period has passed; only expiry can finalise this record")]
+    RulingPeriodElapsed,
+    #[msg("The arbiter has already opened a review of this record")]
+    ReviewAlreadyOpen,
 }
