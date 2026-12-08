@@ -7,7 +7,7 @@ import { type Address, isAddress } from '@solana/kit';
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstructionAsync, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { markets as mkt, pdas, resolution as res } from '@trayse/clients';
 import Link from 'next/link';
-import { use } from 'react';
+import { useParams } from 'next/navigation';
 import useSWR from 'swr';
 
 import { AddressDisplay, Countdown, EmptyState, OutcomePrices, StatusBanner, useNow } from '@/components/trayse/data';
@@ -31,8 +31,10 @@ import {
 import { client } from '@/lib/client';
 import { prices } from '@/lib/wasm';
 
-export function MarketView({ params }: { params: Promise<{ address: string }> }) {
-  const { address } = use(params);
+export function MarketView() {
+  // Read the address on the client: waiting on the server's params promise
+  // left a directly opened market page on its skeleton.
+  const { address } = useParams<{ address: string }>();
   if (!isAddress(address)) return <EmptyState title="Not a market address">Check the link and try again.</EmptyState>;
   return <MarketBody address={address} />;
 }
