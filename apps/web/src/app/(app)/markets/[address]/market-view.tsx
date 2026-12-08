@@ -18,6 +18,7 @@ import { ResolutionTimeline, SettlementProof, type TemplateRef, TierBadge, Verif
 import { TxStatus, useTx } from '@/components/trayse/tx';
 import { useWalletAddress } from '@/components/trayse/wallet';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   APPROVALS_PER_TX,
@@ -230,9 +231,18 @@ function MarketBody({ address }: { address: Address }) {
           <TradePanel key={wallet ?? 'none'} address={address} market={m} labels={view.labels} collateralMint={config?.collateralMint ?? null} position={position ?? null} onTraded={refresh} />
         ) : (
           <StatusBanner tone="muted" title={m.phase === mkt.MarketPhase.Open ? 'Trading has closed' : `Market ${PHASE_LABEL[m.phase].toLowerCase()}`}>
-            {m.phase === mkt.MarketPhase.Open ? (view.template ? 'The outcome is decided from the Pyth price at expiry.' : 'The resolver posts the result after the match, with its evidence.') : null}
+            {m.phase !== mkt.MarketPhase.Open
+              ? null
+              : view.record?.state === res.ResolutionState.Final
+                ? 'The outcome is final. Holders can now redeem; the first redeem settles the market.'
+                : view.template
+                  ? 'The outcome is decided from the Pyth price at expiry.'
+                  : 'The resolver posts the result after the match, with its evidence.'}
           </StatusBanner>
         )}
+        {view.record &&
+          ((view.record.state === res.ResolutionState.OutcomePosted && now > 0n && now <= view.record.disputeDeadline) ||
+            view.record.state === res.ResolutionState.Disputed) && <DisputeCard view={view} now={now} onDone={refresh} />}
         {wallet && position && <PositionCard address={address} view={view} position={position} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
         {wallet === m.creator && <CreatorCard address={address} view={view} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
         {wallet === m.creator && isPrivate(m) && !settled && m.phase !== mkt.MarketPhase.Cancelled && <ApprovalsCard address={address} />}
@@ -341,6 +351,136 @@ function MarketStatus({ view, now }: { view: NonNullable<Awaited<ReturnType<type
     );
   }
   return null;
+}
+
+/**
+ * Dispute a posted outcome inside its window (Flow: dispute; INV: one dispute
+ * per wallet per record). The disputer posts the configured bond with the
+ * SHA-256 of their statement. The arbiter rules; the bond goes to the treasury
+ * if the outcome is confirmed and back to the disputer if it is corrected or
+ * voided (`settle_bond`). The evidence store (protocol API) is not hosted yet,
+ * so only the hash is published.
+ */
+function DisputeCard({ view, now, onDone }: { view: NonNullable<Awaited<ReturnType<typeof fetchMarket>>>; now: bigint; onDone: () => void }) {
+  const wallet = useWalletAddress();
+  const tx = useTx();
+  const r = view.record!;
+  const [statement, setStatement] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const { data: cfg } = useSWR('resolution-config', async () => {
+    const c = await res.fetchMaybeProtocolConfig(client.rpc, await pdas.resolutionConfig());
+    return c.exists ? c.data : null;
+  });
+  // One dispute per wallet per record: the Dispute account is a PDA of both.
+  const { data: mine } = useSWR(wallet ? ['my-dispute', view.market.resolution, wallet, r.disputeCount] : null, async () => {
+    const d = await res.fetchMaybeDispute(client.rpc, await pdas.dispute(view.market.resolution, wallet!));
+    return d.exists;
+  });
+  const disputed = r.state === res.ResolutionState.Disputed;
+  const windowOpen = now > 0n && now <= r.disputeDeadline;
+  const canFile = windowOpen && !mine && tx.state.step !== 'confirmed';
+  const { data: balance } = useSWR(wallet && cfg ? ['bond-balance', wallet, cfg.bondMint, tx.state.step] : null, async () => {
+    const [ata] = await findAssociatedTokenPda({ owner: wallet!, mint: cfg!.bondMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+    try {
+      return BigInt((await client.rpc.getTokenAccountBalance(ata).send()).value.amount);
+    } catch {
+      return 0n;
+    }
+  });
+  const label = view.labels[r.postedOutcome] ?? `Outcome ${r.postedOutcome + 1}`;
+  const bond = cfg ? formatUsdc(cfg.disputeBondAmount) : '…';
+  const enough = cfg && balance !== undefined && balance >= cfg.disputeBondAmount;
+  const ready = !!wallet && !!enough && statement.trim().length >= 20 && !tx.busy && canFile;
+
+  async function file() {
+    if (!cfg) return;
+    setConfirming(false);
+    const disputer = client.identity;
+    await tx.send(async () => {
+      const text = JSON.stringify({ format: 'trayse.dispute-statement.v1', resolution: view.market.resolution, statement: statement.trim() });
+      const evidenceHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+      const [ata] = await findAssociatedTokenPda({ owner: disputer.address, mint: cfg.bondMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+      return [
+        await res.getFileDisputeInstructionAsync({
+          disputer,
+          config: await pdas.resolutionConfig(),
+          resolution: view.market.resolution,
+          dispute: await pdas.dispute(view.market.resolution, disputer.address),
+          bondMint: cfg.bondMint,
+          disputerTokenAccount: ata,
+          eventAuthority: await pdas.eventAuthority(pdas.RESOLUTION_ID),
+          program: pdas.RESOLUTION_ID,
+          evidenceHash,
+        }),
+      ];
+    }, onDone);
+  }
+
+  return (
+    <section aria-labelledby="dispute" className="space-y-3 rounded-[14px] border p-4">
+      <h2 id="dispute" className="font-heading text-lg font-semibold">
+        {disputed ? 'Under dispute' : 'Dispute this outcome'}
+      </h2>
+      {disputed ? (
+        <p className="text-pretty text-sm text-muted-foreground">
+          {mine && r.disputeCount === 1 ? (
+            <>You disputed &ldquo;{label}&rdquo;.</>
+          ) : (
+            <>
+              &ldquo;{label}&rdquo; has <span className="num">{r.disputeCount}</span> bonded {r.disputeCount === 1 ? 'dispute' : 'disputes'}
+              {mine ? ', including yours' : ''}.
+            </>
+          )}{' '}
+          The arbiter rules by {cfg ? expiryUtc(r.disputedAt + cfg.maxRulingPeriod) : '…'}; the market settles after the ruling.
+        </p>
+      ) : null}
+      {canFile && (
+        <p className="text-pretty text-sm text-muted-foreground">
+          Think &ldquo;{label}&rdquo; is wrong? Post a <span className="num">{bond}</span> USDC bond before {expiryUtc(r.disputeDeadline)}. The bond comes back if
+          the arbiter changes the outcome.
+        </p>
+      )}
+      {canFile && (
+        <>
+          <label htmlFor="dispute-statement" className="text-sm font-medium">
+            Your statement
+          </label>
+          <textarea
+            id="dispute-statement"
+            value={statement}
+            onChange={(e) => setStatement(e.target.value)}
+            rows={3}
+            placeholder="What is wrong, and the source that shows it"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          />
+          <p className="text-xs text-muted-foreground">Only a SHA-256 hash of your statement goes on chain. Keep a copy.</p>
+          {!wallet ? (
+            <p className="text-xs text-muted-foreground">Connect a wallet to dispute.</p>
+          ) : cfg && balance !== undefined && !enough ? (
+            <p className="text-xs text-muted-foreground">You need {bond} test USDC for the bond.</p>
+          ) : null}
+          <Button className="w-full" variant="outline" disabled={!ready} onClick={() => setConfirming(true)}>
+            Dispute with a <span className="num">{bond}</span> USDC bond
+          </Button>
+        </>
+      )}
+      <TxStatus state={tx.state} />
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Post a {bond} USDC bond?</DialogTitle>
+            <DialogDescription>
+              If the arbiter confirms &ldquo;{label}&rdquo;, the bond goes to the treasury. If the outcome is corrected or voided, it comes back to you.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button onClick={() => void file()}>Post bond and dispute</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
 }
 
 function PositionCard({

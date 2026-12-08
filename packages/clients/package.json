@@ -15,7 +15,8 @@
     "local:path": "tsx scripts/local-path.ts",
     "setup": "tsx scripts/setup.ts",
     "full:path": "tsx scripts/full-path.ts",
-    "settle": "tsx scripts/settle.ts"
+    "settle": "tsx scripts/settle.ts",
+    "rule": "tsx scripts/rule.ts"
   },
   "dependencies": {
     "@solana/kit": "^8.6.0",
