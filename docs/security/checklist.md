@@ -36,3 +36,12 @@ Not applicable: both programs accept only the classic Token program (`Program<'i
 | Signature received is not final | Pass | `@solana/kit-plugin-rpc` sends with `sendAndConfirmTransaction` at `confirmed` commitment; the status reaches "Confirmed" only then, with an Explorer link (`TxStatus`). |
 | Token program variant | Pass | The app uses the classic Token program, matching the programs. |
 | Clear error messages | Pass | `explainError` (`src/lib/chain.ts`) maps rejections, balance, expiry, simulation and program errors to plain text next to the action. |
+
+## Automated scan
+
+`program_autofixer` (Solana MCP) over all 24 program source files (the two `instructions/mod.rs` files hold only module lines): no issue at any severity, and no file needed a second pass. The tool is a pattern linter (unchecked arithmetic, raw accounts without `/// CHECK`); in a control run it flagged a deliberately unsafe snippet's arithmetic but rated a missing signer only as low, so a clean result is not an audit.
+
+Two minor points found while reading, neither exploitable by a third party:
+
+- `initialize` checks only the treasury's mint; `set_config` also refuses a treasury equal to the bond vault (`trayse-resolution/src/instructions/admin.rs:220`). A one-time misconfiguration by the deployer would leave forfeited bonds in the vault until governance corrects it. On devnet the treasury is a separate token account.
+- `settle_bond` always requires a token account of the disputer's for the bond mint (`disputes.rs:171`), even when the bond goes to the treasury. If the disputer has none, anyone can create one; only the timing is affected.
