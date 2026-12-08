@@ -22,10 +22,17 @@ const COMPONENTS = [
 const KEYS = [
   { key: 'Program upgrade', scope: 'Deploys new program code', limit: 'The most powerful key. Multisig before mainnet.' },
   { key: 'Governance', scope: 'Configuration, templates, resolver set', limit: 'Cannot post an outcome itself or move market funds' },
-  { key: 'Arbiter', scope: 'Dispute rulings', limit: 'Only on disputed records' },
+  { key: 'Arbiter', scope: 'Dispute rulings', limit: 'Rules only on a record under dispute; can open a review only inside the dispute window' },
   { key: 'Resolver', scope: 'post_outcome', limit: 'Never on a market its holder created; never before the earliest time' },
   { key: 'Registrar', scope: 'Approves registrations', limit: 'Cannot post, rule or move funds' },
   { key: 'App admin', scope: 'Markets program configuration and pause', limit: 'A pause never blocks selling, redeeming or refunds' },
+];
+
+const REVIEWS = [
+  { label: 'Security checklist review', path: 'docs/security/checklist.md' },
+  { label: 'Threats T1–T24 and their tests', path: 'docs/security/threats.md' },
+  { label: 'Keys and authorities', path: 'docs/security/authorities.md' },
+  { label: 'Incident runbooks', path: 'docs/security/runbooks.md' },
 ];
 
 const LIMITS = [
@@ -115,7 +122,7 @@ export default function Security() {
         </h2>
         {[
           { n: '17', label: 'Safety invariants, each a test' },
-          { n: '335', label: 'Rust tests passing, 8 Dec 2026' },
+          { n: '337', label: 'Rust tests passing, 8 Dec 2026' },
           { n: '1,010,586', label: 'Commitment checks agreeing across Rust, WebAssembly and JavaScript' },
         ].map((s) => (
           <div key={s.label} className="space-y-1 rounded-[14px] border p-5">
@@ -124,6 +131,14 @@ export default function Security() {
           </div>
         ))}
       </section>
+
+      <nav aria-label="Security documents" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {REVIEWS.map((r) => (
+          <a key={r.path} href={`${REPO_URL}/blob/main/${r.path}`} className="text-brand-text hover:underline">
+            {r.label} →
+          </a>
+        ))}
+      </nav>
 
       <section aria-labelledby="limits" className="grid gap-6 rounded-[18px] border bg-muted/40 p-6 md:grid-cols-[1fr_2fr] md:p-8">
         <h2 id="limits" className="text-balance font-heading text-2xl font-bold tracking-tight">
