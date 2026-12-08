@@ -156,6 +156,7 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
             key={label}
             type="button"
             aria-pressed={outcome === i}
+            aria-label={`${label}, ${Math.round(p[i] * 100)} cents`}
             onClick={() => typed(() => setOutcome(i))}
             className={cn(
               'flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',

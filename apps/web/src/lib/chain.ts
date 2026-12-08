@@ -243,20 +243,42 @@ const PLAIN: Record<number, string> = {
   6042: 'Funding is above the maximum for this market.',
 };
 
+type ErrorLike = { message?: unknown; cause?: unknown; context?: { code?: unknown; cause?: unknown; logs?: unknown } };
+
+// Kit wraps failures: the real error and the transaction logs sit on
+// `cause` or `context.cause` and `context.logs`, several levels down.
+function errorChain(e: unknown): ErrorLike[] {
+  const out: ErrorLike[] = [];
+  for (let x = e as ErrorLike | undefined, i = 0; x && typeof x === 'object' && i < 8; i++) {
+    out.push(x);
+    const next = (x.cause ?? x.context?.cause) as ErrorLike | undefined;
+    x = next === x ? undefined : next;
+  }
+  return out;
+}
+
+function errorText(e: unknown) {
+  return errorChain(e)
+    .flatMap((x) => [String(x.message ?? ''), ...(Array.isArray(x.context?.logs) ? x.context.logs.map(String) : [])])
+    .join('\n');
+}
+
+/** A Trayse program error code (6000 and up) anywhere in the chain. */
 function customCode(e: unknown): number | null {
-  for (let x: unknown = e, i = 0; x && i < 8; i++) {
-    const ctx = (x as { context?: { code?: unknown } }).context;
-    if (typeof ctx?.code === 'number' && ctx.code >= 6000) return ctx.code;
-    const m = /custom program error: 0x([0-9a-f]+)/i.exec(String((x as Error).message ?? ''));
-    if (m) return parseInt(m[1], 16);
-    x = (x as { cause?: unknown }).cause;
+  for (const x of errorChain(e)) {
+    if (typeof x.context?.code === 'number' && x.context.code >= 6000) return x.context.code;
+  }
+  const m = /custom program error: (?:0x([0-9a-f]+)|#(\d+))/i.exec(errorText(e));
+  if (m) {
+    const code = m[1] ? parseInt(m[1], 16) : Number(m[2]);
+    if (code >= 6000) return code;
   }
   return null;
 }
 
 export function explainError(e: unknown): { message: string; nothingMoved: boolean } {
-  const text = String((e as Error)?.message ?? e);
-  if (/reject|denied|cancel/i.test(text) && !/program/i.test(text)) {
+  const text = errorText(e) || String(e);
+  if (/user rejected|reject|denied|cancel/i.test(text) && !/program/i.test(text)) {
     return { message: 'You cancelled the request in your wallet. Nothing moved.', nothingMoved: true };
   }
   const code = customCode(e);
@@ -266,9 +288,11 @@ export function explainError(e: unknown): { message: string; nothingMoved: boole
       (code < 6100 ? mkt.getTrayseMarketsErrorMessage(code as mkt.TrayseMarketsError) : `Program error ${code}`);
     return { message: `${msg}${/Nothing moved/.test(msg) ? '' : ' Nothing moved.'}`, nothingMoved: true };
   }
-  if (/insufficient (funds|lamports)|0x1\b/i.test(text)) {
+  if (/insufficient (funds|lamports)/i.test(text)) {
     return { message: 'Not enough balance for this transaction. Nothing moved.', nothingMoved: true };
   }
   if (/blockhash/i.test(text)) return { message: 'The network took too long. Try again.', nothingMoved: true };
-  return { message: text.slice(0, 240), nothingMoved: false };
+  // Anything else that failed in simulation never reached the chain.
+  if (/simulat/i.test(text)) return { message: 'The network rejected this transaction before it ran. Nothing moved.', nothingMoved: true };
+  return { message: String((e as Error)?.message ?? e).slice(0, 240), nothingMoved: false };
 }

@@ -17,6 +17,7 @@
     "@solana/kit-plugin-wallet": "^0.23.0",
     "@solana/react": "^8.6.0",
     "@trayse/clients": "file:../../packages/clients",
+    "@wallet-standard/wallet": "^1.1.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.88.0",

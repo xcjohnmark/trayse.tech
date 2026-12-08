@@ -50,3 +50,18 @@ The local payer key is created at `~/.config/solana/trayse/local-payer.json`
 and is never committed. It is the upgrade authority on the local network and
 holds every admin role. The local path script creates a fresh test mint on
 each run, so restart the network before running it again.
+
+## Operations scripts
+
+Each reads `CLUSTER` (`local` or `devnet`) and records public addresses in
+`deployments/<cluster>.json`.
+
+| Command | Does |
+|---|---|
+| `npm run setup -- all` | Test mint, both `initialize`s, integrator, price templates, deployer as resolver and creator. Idempotent |
+| `npm run setup -- creator <address>` | Grant creator status |
+| `npm run setup -- faucet <address> <usdc>` | Mint test collateral to a wallet |
+| `npm run full:path` | Scripted create → fund → trade → expiry → `resolve_with_pyth` → `finalize` → redeem → withdraw, with a real Pyth update |
+| `npm run settle -- <market>` or `-- --all [--watch]` | Interim resolver automation until the Phase 4.2 worker: posts the Pyth update and calls `resolve_with_pyth` once a price market is due, then `finalize` after the dispute window. Both instructions are permissionless; it never touches market funds |
+
+Scripts that read Hermes need `PYTH_API_KEY` in the repository's `.env.local`.

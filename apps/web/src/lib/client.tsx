@@ -13,6 +13,10 @@ import { ClientProvider } from '@solana/react';
 import type { ReactNode } from 'react';
 
 import { CHAIN, RPC_URL, WS_URL } from './config';
+import { registerTestWallets } from './test-wallet';
+
+// Before the client starts discovery, so autoConnect can find them.
+registerTestWallets();
 
 export const client = createClient()
   .use(walletSigner({ chain: CHAIN, autoConnect: true }))

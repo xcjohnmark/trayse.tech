@@ -19,39 +19,22 @@
 // set up with DISPUTE_WINDOW_SECONDS finalises sooner. The script waits for
 // it, so keep that override short.
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type Address, address, generateKeyPairSigner } from '@solana/kit';
-import { Wallet } from '@coral-xyz/anchor';
-import { PythSolanaReceiver } from '@pythnetwork/pyth-solana-receiver';
+import { type Address, generateKeyPairSigner } from '@solana/kit';
 import { getTransferSolInstruction } from '@solana-program/system';
-import { Connection, Keypair as Web3Keypair, PublicKey } from '@solana/web3.js';
 
 import * as mkt from '../src/generated/markets';
 import * as res from '../src/generated/resolution';
 import * as pda from '../src/pdas';
 import { REPO, USDC, connect, fundSol, loadKeypair, sendIxs, templateSpec, tokenAccount } from './lib';
-import { cluster, envFile, keypairPath, loadDeployment, rpcUrl, wsUrl } from './network';
+import { cluster, keypairPath, loadDeployment, rpcUrl, wsUrl } from './network';
+import { hermes, hexOf, postUpdate, updateAt } from './pyth';
 
 const EXPIRY_SECONDS = BigInt(process.env.EXPIRY_SECONDS ?? '90');
-const HERMES = 'https://hermes.pyth.network';
 const sha256 = (s: string) => new Uint8Array(createHash('sha256').update(s).digest());
-const hexOf = (b: Uint8Array) => Buffer.from(b).toString('hex');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function hermes(path: string) {
-  const key = envFile('PYTH_API_KEY');
-  if (!key) throw new Error('PYTH_API_KEY missing from .env.local');
-  const r = await fetch(`${HERMES}${path}`, {
-    headers: { Authorization: `Bearer ${key}`, 'User-Agent': 'trayse-ops/0.1' },
-  });
-  if (!r.ok) throw new Error(`Hermes ${r.status} for ${path.split('?')[0]}`);
-  return r.json() as Promise<{
-    binary: { encoding: string; data: string[] };
-    parsed: { price: { price: string; expo: number; publish_time: number }; metadata: { prev_publish_time: number } }[];
-  }>;
-}
 
 const signatures: Record<string, string> = {};
 async function step(net: ReturnType<typeof connect>, payer: Parameters<typeof sendIxs>[1], ixs: Parameters<typeof sendIxs>[2], label: string) {
@@ -147,24 +130,14 @@ async function main() {
   // Expiry: wait until both the chain and Hermes are past it.
   console.log(`waiting for expiry ${expiry} ...`);
   while ((await now()) <= expiry || BigInt(Math.floor(Date.now() / 1000)) <= expiry + 5n) await sleep(5000);
-  const update = await hermes(`/v2/updates/price/${expiry}?ids[]=${hexOf(feed)}&encoding=base64&parsed=true`);
+  const update = await updateAt(feed, expiry);
   const u = update.parsed[0];
   console.log(`Pyth update: publish_time ${u.price.publish_time}, prev ${u.metadata.prev_publish_time}, price ${u.price.price}e${u.price.expo}`);
 
   // Post it fully verified through Pyth's receiver (Pyth's SDK, web3.js v1).
-  const secret = Uint8Array.from(JSON.parse(readFileSync(keypairPath(), 'utf8')));
-  const connection = new Connection(rpc, 'confirmed');
-  const receiver = new PythSolanaReceiver({ connection, wallet: new Wallet(Web3Keypair.fromSecretKey(secret)) });
-  const builder = receiver.newTransactionBuilder({ closeUpdateAccounts: false });
-  await builder.addPostPriceUpdates(update.binary.data);
-  const priceUpdate = address(builder.getPriceUpdateAccount(`0x${hexOf(feed)}`).toBase58());
-  const posted = await receiver.provider.sendAll(
-    await builder.buildVersionedTransactions({ computeUnitPriceMicroLamports: 1000 }),
-    { skipPreflight: true },
-  );
+  const { priceUpdate, owner, signatures: posted } = await postUpdate(rpc, feed, update);
   posted.forEach((s, i) => (signatures[`pyth post ${i + 1}`] = s));
-  const info = await connection.getAccountInfo(new PublicKey(priceUpdate));
-  console.log(`price update ${priceUpdate} owned by ${info?.owner.toBase58()}`);
+  console.log(`price update ${priceUpdate} owned by ${owner}`);
 
   await step(net, deployer, [
     res.getResolveWithPythInstruction({
@@ -207,7 +180,7 @@ async function main() {
     market,
     resolution: record,
     priceUpdate,
-    priceUpdateOwner: info?.owner.toBase58(),
+    priceUpdateOwner: owner,
     strike: `${strike}e${p.expo}`,
     settlementPrice: `${u.price.price}e${u.price.expo}`,
     publishTime: u.price.publish_time,

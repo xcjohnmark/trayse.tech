@@ -154,13 +154,14 @@ function MarketBody({ address }: { address: Address }) {
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         {tradingOpen && <Countdown label="Trading closes in" until={m.tradingCutoff} from={m.createdAt} />}
         {tradingOpen ? (
-          <TradePanel address={address} market={m} collateralMint={config?.collateralMint ?? null} position={position ?? null} onTraded={refresh} />
+          <TradePanel key={wallet ?? 'none'} address={address} market={m} collateralMint={config?.collateralMint ?? null} position={position ?? null} onTraded={refresh} />
         ) : (
           <StatusBanner tone="muted" title={m.phase === mkt.MarketPhase.Open ? 'Trading has closed' : `Market ${PHASE_LABEL[m.phase].toLowerCase()}`}>
             {m.phase === mkt.MarketPhase.Open ? 'The outcome is decided from the Pyth price at expiry.' : null}
           </StatusBanner>
         )}
         {wallet && position && <PositionCard address={address} view={view} position={position} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
+        {wallet === m.creator && <CreatorCard address={address} view={view} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
       </aside>
     </div>
   );
@@ -274,7 +275,8 @@ function PositionCard({
       {position.claimed && <StatusBanner tone="muted" title="Claimed">This position has been paid out.</StatusBanner>}
       {canRedeem && (
         <Button className="w-full" disabled={tx.busy} onClick={() => void claim('redeem')}>
-          Redeem
+          {/* Winning shares pay 1 USDC each; the record's outcome is final. */}
+          Redeem ${formatUsdc(position.shares[r!.outcome] ?? 0n)}
         </Button>
       )}
       {canRefund && (
@@ -285,6 +287,78 @@ function PositionCard({
       {!final && !voided && r && r.state !== res.ResolutionState.Registered && (
         <p className="text-xs text-muted-foreground">Redeeming opens when the outcome is final.</p>
       )}
+      <TxStatus state={tx.state} />
+    </section>
+  );
+}
+
+/**
+ * The creator's leftover liquidity (Flow 11): once the outcome is final or
+ * the market is voided, what is left of the funding after payouts goes back
+ * to the creator. Settles the market first if no holder has redeemed yet.
+ */
+function CreatorCard({
+  address,
+  view,
+  collateralMint,
+  onDone,
+}: {
+  address: Address;
+  view: NonNullable<Awaited<ReturnType<typeof fetchMarket>>>;
+  collateralMint: Address | null;
+  onDone: () => void;
+}) {
+  const tx = useTx();
+  const m = view.market;
+  const r = view.record;
+  const settled = m.phase === mkt.MarketPhase.SettledResolved || m.phase === mkt.MarketPhase.SettledVoided;
+  const settleable = !settled && r?.state === res.ResolutionState.Final;
+  if (m.creatorWithdrawn) {
+    return <StatusBanner tone="muted" title="Liquidity withdrawn">Your leftover funding has been returned.</StatusBanner>;
+  }
+  if (!settled && !settleable) return null;
+
+  async function withdraw() {
+    if (!collateralMint) return;
+    const creator = client.identity;
+    await tx.send(async () => {
+      const [ata] = await findAssociatedTokenPda({ owner: creator.address, mint: collateralMint, tokenProgram: TOKEN_PROGRAM_ADDRESS });
+      const eventAuthority = await pdas.eventAuthority(pdas.MARKETS_ID);
+      return [
+        await getCreateAssociatedTokenIdempotentInstructionAsync({ payer: creator, owner: creator.address, mint: collateralMint }),
+        ...(settleable
+          ? [mkt.getSettleMarketInstruction({ market: address, resolution: m.resolution, eventAuthority, program: pdas.MARKETS_ID })]
+          : []),
+        await mkt.getWithdrawLiquidityInstructionAsync({
+          creator,
+          market: address,
+          collateralMint,
+          creatorTokenAccount: ata,
+          eventAuthority,
+          program: pdas.MARKETS_ID,
+        }),
+      ];
+    }, onDone);
+  }
+
+  return (
+    <section aria-labelledby="creator-liquidity" className="space-y-3 rounded-[14px] border p-4">
+      <h2 id="creator-liquidity" className="font-heading text-lg font-semibold">
+        Your liquidity
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {settled ? (
+          <>
+            Left after payouts: <span className="num text-foreground">${formatUsdc(m.creatorLeftover)}</span> of your{' '}
+            <span className="num">${formatUsdc(m.funding)}</span> funding.
+          </>
+        ) : (
+          'The outcome is final. Withdrawing settles the market and returns what is left of your funding.'
+        )}
+      </p>
+      <Button className="w-full" variant="outline" disabled={tx.busy || !collateralMint} onClick={() => void withdraw()}>
+        Withdraw liquidity
+      </Button>
       <TxStatus state={tx.state} />
     </section>
   );

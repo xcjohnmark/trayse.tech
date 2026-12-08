@@ -37,6 +37,9 @@ const DURATIONS = [
   { label: '1 week', seconds: 7 * 86400 },
 ];
 
+/** The question shows the expiry to the minute, so round it up to one. */
+const wholeMinuteAfter = (unix: number) => BigInt(Math.ceil(unix / 60) * 60);
+
 const fromHex = (h: string) => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));
 
 export default function CreatePage() {
@@ -59,17 +62,21 @@ export default function CreatePage() {
     const r = await fetch(`/api/spot?feed=${feedId}`);
     if (!r.ok) return null;
     return ((await r.json()) as { price: number }).price;
-  }, { refreshInterval: 30_000 });
+  }, {
+    refreshInterval: 30_000,
+    // The strike starts at the first price seen for the asset and then stays
+    // put, so it does not drift under the creator while they read.
+    onSuccess: (price) => setStrikeInput((s) => s ?? (price ? String(Math.round(price)) : null)),
+  });
 
-  // The strike starts at the current price until the creator types one.
-  const strikeText = strikeInput ?? (spot ? String(Math.round(spot)) : '');
+  const strikeText = strikeInput ?? '';
   const strikeValid = /^(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$/.test(strikeText) && Number(strikeText) > 0 && strikeText.length <= 20;
   const funding = parseUsdc(fundingText);
   const minFunding = config?.minFunding ?? 10n * UNIT;
   const fundingValid = funding !== null && funding >= minFunding;
   // Preview only: the expiry is fixed again from the clock when signing.
   const now = useNow();
-  const expiry = now === null ? null : BigInt(now + duration);
+  const expiry = now === null ? null : wholeMinuteAfter(now + duration);
   const questionFor = (at: bigint | null) =>
     template.pattern
       .replace('{asset}', feed.asset)
@@ -96,7 +103,7 @@ export default function CreatePage() {
     let marketAddress = '';
     await tx.send(
       async () => {
-        const at = BigInt(Math.floor(Date.now() / 1000) + duration);
+        const at = wholeMinuteAfter(Math.floor(Date.now() / 1000) + duration);
         const text = questionFor(at);
         const w = await loadCommit();
         const salt = crypto.getRandomValues(new Uint8Array(32));
@@ -203,7 +210,7 @@ export default function CreatePage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="strike">Strike (USD)</Label>
-            <Input id="strike" inputMode="decimal" className="num" value={strikeText} onChange={(e) => setStrikeInput(e.target.value)} aria-invalid={!strikeValid} />
+            <Input id="strike" inputMode="decimal" className="num" value={strikeText} onChange={(e) => setStrikeInput(e.target.value)} aria-invalid={strikeText !== '' && !strikeValid} />
             <p className="text-xs text-muted-foreground">{spot ? `Now about ${usd(spot.toFixed(2))} (Pyth).` : 'Loading the current price…'}</p>
           </div>
           <div className="space-y-1.5 sm:col-span-2">

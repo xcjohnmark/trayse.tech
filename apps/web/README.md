@@ -15,9 +15,10 @@ Environment:
 |---|---|---|
 | `NEXT_PUBLIC_SOLANA_CLUSTER` | browser | `devnet` (default) or `localnet` (Surfpool at 127.0.0.1:8899) |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | browser | Optional RPC override. Never put a keyed URL here: it ships to the browser |
+| `NEXT_PUBLIC_TEST_WALLETS` | browser | `1` registers two in-browser test wallets (A and B) whose keys live in localStorage. Test networks only: for the browser pane and for anyone without a wallet extension [Proposed] |
 | `PYTH_API_KEY` | server only | Hermes key for `/api/spot`, the creator form's "now about" price. Locally it is read from the repository's `.env.local` |
 
-For a local network, run `scripts/local-network.sh` and `npm run setup -- all` in `packages/clients` (see its README), then put `NEXT_PUBLIC_SOLANA_CLUSTER=localnet` in `apps/web/.env.development.local`.
+For a local network, run `scripts/local-network.sh` and `npm run setup -- all` in `packages/clients` (see its README), then put `NEXT_PUBLIC_SOLANA_CLUSTER=localnet` (and `NEXT_PUBLIC_TEST_WALLETS=1`) in `apps/web/.env.development.local`. Fund a test wallet with `solana airdrop` and `npm run setup -- faucet <address> <usdc>`; markets resolve with `npm run settle -- --all --watch`.
 
 ## Layout
 
