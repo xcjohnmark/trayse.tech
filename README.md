@@ -79,7 +79,7 @@ Failure paths were also run on devnet in the app: insufficient balance, trading 
 
 **https://trayse.tech** is the protocol website and **https://app.trayse.tech** the trading app; both read devnet directly. Without a wallet you can:
 
-- browse the markets and open any of them;
+- browse the markets (filter by status, search, sort) and open any of them;
 - press **Verify rules** to check the template hash in your browser against the chain;
 - read the full rules, the settlement proof, the resolution timeline (registered → posted → disputed → final), the price chart and the activity feed;
 - open a football market and press **Verify market** to recompute its question and parameter commitments against the chain;

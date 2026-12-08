@@ -4,7 +4,7 @@
 // template's spec hash in the browser and compares it with the chain), and
 // the resolution timeline, and the settlement proof (the Pyth price a market
 // resolved on, rechecked against the strike in the browser).
-import { fetchMaybeTemplate } from '@trayse/clients/resolution';
+import { fetchMaybeTemplate, RulingKind } from '@trayse/clients/resolution';
 import { ShieldCheck, ShieldX } from 'lucide-react';
 import { useState } from 'react';
 
@@ -210,6 +210,13 @@ export function VerifyMarket({ content, market, record }: { content: MarketConte
 
 const fromHex = (h: string) => new Uint8Array((h.match(/[0-9a-f]{2}/gi) ?? []).map((b) => parseInt(b, 16)));
 
+const RULING_LABEL: Record<RulingKind, string> = {
+  [RulingKind.None]: '',
+  [RulingKind.Confirm]: 'Arbiter confirmed',
+  [RulingKind.Correct]: 'Arbiter corrected',
+  [RulingKind.Void]: 'Arbiter voided',
+};
+
 /** The record's own state names (guidelines §7), in order. */
 export function ResolutionTimeline({ record }: { record: res.Resolution }) {
   const s = record.state;
@@ -217,6 +224,8 @@ export function ResolutionTimeline({ record }: { record: res.Resolution }) {
     { label: STATE_LABEL[0], done: true, at: record.registeredAt },
     { label: STATE_LABEL[1], done: s >= 1 && s !== 4, at: record.postedAt },
     ...(record.disputeCount > 0 || s === 2 ? [{ label: STATE_LABEL[2], done: s >= 2 && s !== 4, at: record.disputedAt }] : []),
+    // The arbiter's ruling, once made: the record goes final with it.
+    ...(record.ruling !== RulingKind.None ? [{ label: RULING_LABEL[record.ruling], done: true, at: 0n }] : []),
     { label: s === 4 ? STATE_LABEL[4] : STATE_LABEL[3], done: s === 3 || s === 4, at: 0n },
   ];
   return (
