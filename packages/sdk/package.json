@@ -1,0 +1,29 @@
+{
+  "name": "@trayse/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trayse protocol SDK for integrators: protocol API client, address derivation, register_resolution / dispute / finalize builders, account and event decoders, verification helpers and subscriptions (product-detail.md §23.4).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "wasm"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:live": "node --import tsx --test test/live.ts"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.6.0",
+    "@trayse/clients": "file:../clients"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "openapi-typescript": "^7.13.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,29 @@
+[package]
+name = "example-integrator"
+version = "0.1.0"
+description = "Minimal external program that registers markets with the Trayse resolution protocol and settles on the Final record"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "example_integrator"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "trayse-resolution-reader/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "1.2.2"
+# As an outside integrator would take it from a registry.
+trayse-resolution-reader = { path = "../../../../crates/trayse-resolution-reader" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

@@ -1,0 +1,17 @@
+[toolchain]
+anchor_version = "1.2.2"
+solana_version = "4.1.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+example_integrator = "4e8uaDsAu3Efu5AsJGizvjK5FeZp9p4xR2SVoHDiqYJE"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/trayse-deployer.json"
+
+[scripts]
+test = "true"

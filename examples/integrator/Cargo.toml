@@ -1,0 +1,10 @@
+# A standalone workspace: the example builds as an outside team's program
+# would, against the published IDL (idls/) and the reader crate only.
+[workspace]
+members = ["programs/*"]
+resolver = "2"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1

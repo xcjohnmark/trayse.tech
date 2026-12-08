@@ -1,0 +1,27 @@
+{
+  "cluster": "devnet",
+  "program": "4e8uaDsAu3Efu5AsJGizvjK5FeZp9p4xR2SVoHDiqYJE",
+  "market": "5Juj4imuJZJjH567QgrJdE7PUdYtPpn6MaPKSPuRPex4",
+  "market_id": "1796733755535",
+  "resolution": "8w76cd67tYhsCyrPtepYmZV1uD4yCyCJ8W52rL2dt1kw",
+  "integrator": "4FcKnavcUzJbrQbHJ1zvjP3yvukV8axENM15XaXJR68X",
+  "question": "Will BTC/USD be at or above 47727 at 2026-12-08T12:48:00.000Z?",
+  "parameters": {
+    "template": "crypto.price_at_time.gte@1",
+    "feed_id": "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+    "strike": "47727",
+    "expiry_utc": 1796734080
+  },
+  "parameters_json": "{\"template\":\"crypto.price_at_time.gte@1\",\"feed_id\":\"e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43\",\"strike\":\"47727\",\"expiry_utc\":1796734080}",
+  "salt": "deaeea80b565c082518ea28089538aaeca6ba94a79668ce840b24bd98e72ca59",
+  "parameter_commitment": "48ffb555eddc2dd6a3708da0fe798bd9ac7129ab8e44094b15f662900d505c73",
+  "signatures": {
+    "create_market": "4qndwr16e59jTYny8Zf7YfihobUymDsMiF4CqRZpDSKTnE2FPP81gP1GdLWH84ffUei5o911jT2PhcSnetSPzbvS",
+    "finalize": "52wTrXdGUWn59vc5o5PVejY8Zan6cAdNbyi4nzQuYHFqfBCoQTtyPfK36BC7b9VWWENv7qpfTyT48q1yLc6eohj9",
+    "settle": "5eaT7pkfjd49L1AX7kd5Np3Fqh96mxtJLW448FgkdEDbuVSneRurUkK44UEZQNFVSMd6vUfemtFyGE56vJK424Az"
+  },
+  "result": {
+    "kind": "outcome",
+    "index": 1
+  }
+}
