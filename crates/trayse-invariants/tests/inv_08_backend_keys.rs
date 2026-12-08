@@ -99,7 +99,7 @@ fn accept_backend_keys_move_no_vault_funds_real() {
 /// member. A deployment review, not a program test (Phase 6.2.4, authority
 /// inventory).
 #[test]
-#[ignore = "phase 6.2"]
+#[ignore = "deployment review, not a program test: done in docs/security/authorities.md (devnet, 8 Dec 2026)"]
 fn review_backend_deployment_inventory_holds_no_authority() {
     unimplemented!(
         "deployment review, phase 6.2: list every key in backend environments \
