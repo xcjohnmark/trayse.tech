@@ -1,0 +1,40 @@
+{
+  "template_id": "football.match_result.ft",
+  "template_version": 1,
+  "params": {
+    "fixture_id": "575280",
+    "secondary_fixture_id": "1635610",
+    "home_team": "Arsenal FC",
+    "away_team": "Real Madrid CF",
+    "competition": "UEFA Champions League",
+    "scheduled_kickoff_utc": 1796846400,
+    "resolve_deadline": 1797451200,
+    "line_halves": null
+  },
+  "parameters_json": "{\"parameters\":{\"away_team\":\"Real Madrid CF\",\"competition\":\"UEFA Champions League\",\"fixture_id\":\"575280\",\"home_team\":\"Arsenal FC\",\"scheduled_kickoff_utc\":1796846400,\"secondary_fixture_id\":\"1635610\"},\"template\":\"football.match_result.ft@1\"}",
+  "question": "Arsenal FC v Real Madrid CF, UEFA Champions League, kick-off 2026-12-09T20:00:00Z: result at full time (90 minutes plus stoppage time, extra time and penalties excluded)",
+  "outcomes": [
+    "Arsenal FC win",
+    "Draw",
+    "Real Madrid CF win"
+  ],
+  "salt": "e905dc6e8126dd72472ce88f9715be3a71c7e68bdcc6f5dd91cdf9b0fef37514",
+  "parameter_commitment": "69b60a3fddad93f0a528f7e9d9a45e5ee5316395bb9b0464714c70d5624573d5",
+  "question_commitment": "10e34175386d66d117f3a5006848b4be09fc1b3a2874a65da24999e46f8aec29",
+  "trading_cutoff": 1796846400,
+  "earliest_resolution": 1796853000,
+  "resolve_deadline": 1797451200,
+  "approval": {
+    "registrar": "G8G3egSmj2Wpa6MkcccVB96wHKoxmfz3gTMUniM1L8ZJ",
+    "message_sha256": "8e70b64ac298aa47a6c1d75e33d523ba037274d522f4642ec8fc5fd1722a1f8e"
+  },
+  "devnet": {
+    "cluster": "devnet",
+    "market": "Gd2BxJAso2SNZmD8tMM6MzUisL6TNAbxmsRXQmLfDmTP",
+    "resolution": "CxtszPWSY4biHGzFpMMqS2jxn8obkT3AFRXkqoxduUJt",
+    "signatures": {
+      "create_market": "48wWfSWue7mubxxCyAp12misRbuoKKq3Y4JaWGGLjbMnA1cJi5xNqbJbTvz9eBgpQLPivhZBhiMWoZMtK7Zgmsn3",
+      "fund_market": "46yHCxhCNnRihWz2NryGLeZsRoABaKaGDUjzJwNmsHzmeqUdftgFMZijGW4qmop7zWBuuCsieStp9wECLnG6bz6a"
+    }
+  }
+}

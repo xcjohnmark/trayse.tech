@@ -80,47 +80,99 @@ fn b58(k: &[u8; 32]) -> String {
     bs58::encode(k).into_string()
 }
 
-/// Checks a legacy transaction message against the policy for `signer`.
-pub fn check(message: &[u8], signer: &[u8; 32]) -> Result<Approved, String> {
+/// A parsed legacy transaction message.
+#[derive(Debug, Clone)]
+pub struct LegacyMessage {
+    pub required_signatures: u8,
+    pub readonly_signed: u8,
+    pub readonly_unsigned: u8,
+    pub keys: Vec<[u8; 32]>,
+    pub blockhash: [u8; 32],
+    pub instructions: Vec<ParsedInstruction>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ParsedInstruction {
+    pub program: [u8; 32],
+    pub accounts: Vec<[u8; 32]>,
+    pub data: Vec<u8>,
+}
+
+impl LegacyMessage {
+    /// The keys that must sign (the first `required_signatures`).
+    pub fn signers(&self) -> &[[u8; 32]] {
+        &self.keys[..usize::from(self.required_signatures).min(self.keys.len())]
+    }
+}
+
+/// Parses a legacy message strictly: versioned messages, bad indices and
+/// trailing bytes are refused.
+pub fn parse_legacy(message: &[u8]) -> Result<LegacyMessage, String> {
     let mut r = Reader { b: message, at: 0 };
     let first = r.u8()?;
     if first & 0x80 != 0 {
         return Err("versioned messages are refused".into());
     }
-    let (required_sigs, readonly_signed, _readonly_unsigned) = (first, r.u8()?, r.u8()?);
-    if required_sigs != 1 || readonly_signed != 0 {
-        return Err("the resolver key must be the only signer".into());
-    }
+    let (readonly_signed, readonly_unsigned) = (r.u8()?, r.u8()?);
     let n_keys = r.len()?;
     let keys: Vec<[u8; 32]> = (0..n_keys).map(|_| r.key()).collect::<Result<_, _>>()?;
-    if keys.first() != Some(signer) {
+    if usize::from(first) > keys.len() || first == 0 {
+        return Err("bad signature count".into());
+    }
+    let blockhash = r.key()?;
+    let n_ix = r.len()?;
+    let mut instructions = Vec::with_capacity(n_ix.min(16));
+    for _ in 0..n_ix {
+        let program = *keys.get(usize::from(r.u8()?)).ok_or("bad program index")?;
+        let n_acc = r.len()?;
+        let accounts: Vec<[u8; 32]> = (0..n_acc)
+            .map(|_| {
+                let i = usize::from(r.u8()?);
+                keys.get(i)
+                    .copied()
+                    .ok_or_else(|| "bad account index".to_string())
+            })
+            .collect::<Result<_, _>>()?;
+        let data_len = r.len()?;
+        let data = r.take(data_len)?.to_vec();
+        instructions.push(ParsedInstruction {
+            program,
+            accounts,
+            data,
+        });
+    }
+    if r.at != message.len() {
+        return Err("trailing bytes after the instructions".into());
+    }
+    Ok(LegacyMessage {
+        required_signatures: first,
+        readonly_signed,
+        readonly_unsigned,
+        keys,
+        blockhash,
+        instructions,
+    })
+}
+
+/// Checks a legacy transaction message against the policy for `signer`.
+pub fn check(message: &[u8], signer: &[u8; 32]) -> Result<Approved, String> {
+    let m = parse_legacy(message)?;
+    if m.required_signatures != 1 || m.readonly_signed != 0 {
+        return Err("the resolver key must be the only signer".into());
+    }
+    if m.keys.first() != Some(signer) {
         return Err("the resolver key must be the fee payer".into());
     }
-    let _blockhash = r.take(32)?;
-    if r.len()? != 1 {
+    let [ix] = m.instructions.as_slice() else {
         return Err("exactly one instruction is allowed".into());
-    }
-    let program = *keys.get(usize::from(r.u8()?)).ok_or("bad program index")?;
-    if program != RESOLUTION_PROGRAM {
+    };
+    if ix.program != RESOLUTION_PROGRAM {
         return Err(format!(
             "program {} is not the Resolution program",
-            b58(&program)
+            b58(&ix.program)
         ));
     }
-    let n_acc = r.len()?;
-    let accounts: Vec<[u8; 32]> = (0..n_acc)
-        .map(|_| {
-            let i = usize::from(r.u8()?);
-            keys.get(i)
-                .copied()
-                .ok_or_else(|| "bad account index".to_string())
-        })
-        .collect::<Result<_, _>>()?;
-    let data_len = r.len()?;
-    let data = r.take(data_len)?;
-    if r.at != message.len() {
-        return Err("trailing bytes after the instruction".into());
-    }
+    let (accounts, data) = (&ix.accounts, ix.data.as_slice());
 
     if data.get(..8) != Some(&POST_OUTCOME[..]) {
         return Err("the instruction is not post_outcome".into());

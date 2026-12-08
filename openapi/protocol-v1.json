@@ -1,0 +1,398 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Trayse protocol API",
+    "version": "1.0.0-devnet",
+    "description": "Public protocol API (spec §23.2). Reads need no authentication; writes need an integrator credential sent as `Authorization: Bearer <key>`. Every error carries a stable code and states that no funds could have moved. Served by `crates/trayse-api`; the contract test `crates/trayse-api/tests/contract.rs` checks every response against this document."
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8787/protocol/v1", "description": "Local" },
+    { "url": "https://api.trayse.tech/protocol/v1", "description": "Proposed production base" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "integrator": { "type": "http", "scheme": "bearer", "description": "Integrator credential. Only its SHA-256 is stored." }
+    },
+    "schemas": {
+      "Hex32": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+      "Address": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message", "fields", "funds_could_have_moved"],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["not_found", "bad_request", "validation_failed", "upstream_unavailable", "internal", "unauthorized", "wrong_integrator", "template_deprecated", "registrar_unavailable", "restricted", "evidence_mismatch", "not_disputable"]
+              },
+              "message": { "type": "string" },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["field", "reason"],
+                  "additionalProperties": false,
+                  "properties": { "field": { "type": "string" }, "reason": { "type": "string" } }
+                }
+              },
+              "funds_could_have_moved": { "const": false }
+            }
+          }
+        }
+      },
+      "TemplateSummary": {
+        "type": "object",
+        "required": ["id", "version", "name", "category", "market_type", "mode", "registration", "status", "spec_sha256"],
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "market_type": { "type": "string" },
+          "mode": { "type": "string", "enum": ["on_chain_verified", "automatic_with_escalation", "manual"] },
+          "registration": { "type": "string", "enum": ["permissionless", "registrar_approval"] },
+          "status": { "type": "string", "enum": ["active", "deprecated", "unregistered"] },
+          "spec_sha256": { "$ref": "#/components/schemas/Hex32" }
+        }
+      },
+      "TemplateList": {
+        "type": "object",
+        "required": ["items"],
+        "additionalProperties": false,
+        "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/TemplateSummary" } } }
+      },
+      "TemplateDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/TemplateSummary" },
+          {
+            "type": "object",
+            "required": ["address", "parameter_schema", "specification", "replaced_by"],
+            "properties": {
+              "address": { "$ref": "#/components/schemas/Address" },
+              "parameter_schema": { "type": "object" },
+              "specification": { "type": "object" },
+              "replaced_by": { "type": ["integer", "null"] }
+            }
+          }
+        ]
+      },
+      "FixtureOption": {
+        "type": "object",
+        "required": ["fixture_id", "secondary_fixture_id", "competition_code", "competition", "home_team", "away_team", "scheduled_kickoff_utc", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "fixture_id": { "type": "string" },
+          "secondary_fixture_id": { "type": ["string", "null"], "description": "Null when the secondary source has no match yet; such a fixture cannot be approved." },
+          "competition_code": { "type": "string" },
+          "competition": { "type": "string" },
+          "home_team": { "type": "string" },
+          "away_team": { "type": "string" },
+          "scheduled_kickoff_utc": { "type": "integer" },
+          "status": { "type": "string" }
+        }
+      },
+      "Options": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["parameter", "date", "items"],
+            "additionalProperties": false,
+            "properties": {
+              "parameter": { "const": "fixture_id" },
+              "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/FixtureOption" } }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["parameter", "items"],
+            "additionalProperties": false,
+            "properties": {
+              "parameter": { "const": "feed_id" },
+              "items": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        ]
+      },
+      "ApproveRequest": {
+        "type": "object",
+        "required": ["integrator", "market_ref", "template_id", "template_version", "parameters", "declared_creator"],
+        "additionalProperties": false,
+        "properties": {
+          "integrator": { "$ref": "#/components/schemas/Address" },
+          "market_ref": { "$ref": "#/components/schemas/Address" },
+          "template_id": { "type": "string" },
+          "template_version": { "type": "integer", "minimum": 1 },
+          "parameters": { "type": "object", "description": "Creator-supplied parameters only; derived ones are refused." },
+          "declared_creator": { "$ref": "#/components/schemas/Address" },
+          "salt": { "$ref": "#/components/schemas/Hex32" },
+          "restricted": { "type": "boolean", "default": false },
+          "transaction": { "type": "string", "description": "Base64 legacy message with exactly one create_market or register_resolution (plus at most two Compute Budget instructions), the registrar as a signer but not the fee payer. Send with the salt from the first call." }
+        }
+      },
+      "Approval": {
+        "type": "object",
+        "required": ["registrar", "signature", "message_sha256", "blockhash"],
+        "additionalProperties": false,
+        "properties": {
+          "registrar": { "$ref": "#/components/schemas/Address" },
+          "signature": { "type": "string", "description": "Base58 ed25519 signature over the message." },
+          "message_sha256": { "$ref": "#/components/schemas/Hex32" },
+          "blockhash": { "type": "string", "description": "The approval lapses with this blockhash (about a minute)." }
+        }
+      },
+      "ApproveResponse": {
+        "type": "object",
+        "required": ["template_id", "template_version", "integrator", "market_ref", "resolution", "declared_creator", "parameters", "parameters_json", "salt", "parameter_commitment", "question", "question_commitment", "outcomes", "outcome_count", "trading_cutoff", "earliest_resolution", "resolve_deadline", "restricted", "approval"],
+        "additionalProperties": false,
+        "properties": {
+          "template_id": { "type": "string" },
+          "template_version": { "type": "integer" },
+          "integrator": { "$ref": "#/components/schemas/Address" },
+          "market_ref": { "$ref": "#/components/schemas/Address" },
+          "resolution": { "$ref": "#/components/schemas/Address" },
+          "declared_creator": { "$ref": "#/components/schemas/Address" },
+          "parameters": { "type": "object" },
+          "parameters_json": { "type": "string" },
+          "salt": { "$ref": "#/components/schemas/Hex32" },
+          "parameter_commitment": { "$ref": "#/components/schemas/Hex32" },
+          "question": { "type": "string" },
+          "question_commitment": { "$ref": "#/components/schemas/Hex32" },
+          "outcomes": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+          "outcome_count": { "type": "integer", "minimum": 2 },
+          "trading_cutoff": { "type": "integer" },
+          "earliest_resolution": { "type": "integer" },
+          "resolve_deadline": { "type": "integer" },
+          "restricted": { "type": "boolean" },
+          "approval": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Approval" }] }
+        }
+      },
+      "PostedResult": {
+        "oneOf": [
+          { "type": "object", "required": ["kind", "index"], "additionalProperties": false, "properties": { "kind": { "const": "outcome" }, "index": { "type": "integer", "minimum": 0 } } },
+          { "type": "object", "required": ["kind", "reason"], "additionalProperties": false, "properties": { "kind": { "const": "void" }, "reason": { "type": "integer", "minimum": 0 } } }
+        ]
+      },
+      "Resolution": {
+        "type": "object",
+        "required": ["address", "integrator", "market_ref", "template", "template_id", "template_version", "template_name", "parameter_commitment", "declared_creator", "outcome_count", "trading_cutoff", "earliest_resolution", "resolve_deadline", "restricted", "registered_at", "state", "posted", "evidence_hash", "posted_by", "posted_at", "dispute_deadline", "dispute_count", "ruling", "final_result", "final_at"],
+        "additionalProperties": false,
+        "properties": {
+          "address": { "$ref": "#/components/schemas/Address" },
+          "integrator": { "$ref": "#/components/schemas/Address" },
+          "market_ref": { "$ref": "#/components/schemas/Address" },
+          "template": { "$ref": "#/components/schemas/Address" },
+          "template_id": { "type": "string" },
+          "template_version": { "type": "integer" },
+          "template_name": { "type": ["string", "null"] },
+          "parameter_commitment": { "$ref": "#/components/schemas/Hex32" },
+          "declared_creator": { "$ref": "#/components/schemas/Address" },
+          "outcome_count": { "type": "integer" },
+          "trading_cutoff": { "type": "integer" },
+          "earliest_resolution": { "type": "integer" },
+          "resolve_deadline": { "type": "integer" },
+          "restricted": { "type": "boolean" },
+          "registered_at": { "type": "integer" },
+          "state": { "type": "string", "enum": ["registered", "outcome_posted", "disputed", "final", "cancelled"] },
+          "posted": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/PostedResult" }] },
+          "evidence_hash": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Hex32" }] },
+          "posted_by": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Address" }] },
+          "posted_at": { "type": ["integer", "null"] },
+          "dispute_deadline": { "type": ["integer", "null"] },
+          "dispute_count": { "type": "integer" },
+          "ruling": { "type": "string", "enum": ["none", "confirm", "correct", "void"] },
+          "final_result": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/PostedResult" }] },
+          "final_at": { "type": ["integer", "null"] }
+        }
+      },
+      "ResolutionList": {
+        "type": "object",
+        "required": ["items", "total", "next_cursor"],
+        "additionalProperties": false,
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Resolution" } },
+          "total": { "type": "integer" },
+          "next_cursor": { "type": ["integer", "null"] }
+        }
+      },
+      "Evidence": {
+        "type": "object",
+        "required": ["resolution", "evidence_hash", "location", "bundle"],
+        "additionalProperties": false,
+        "properties": {
+          "resolution": { "$ref": "#/components/schemas/Address" },
+          "evidence_hash": { "$ref": "#/components/schemas/Hex32" },
+          "location": { "type": "string", "pattern": "^ar://" },
+          "bundle": { "type": "object", "required": ["schema"], "properties": { "schema": { "const": "trayse.evidence@1" } } }
+        }
+      },
+      "DisputeEvidenceResult": {
+        "type": "object",
+        "required": ["resolution", "evidence_hash", "location", "bytes"],
+        "additionalProperties": false,
+        "properties": {
+          "resolution": { "$ref": "#/components/schemas/Address" },
+          "evidence_hash": { "$ref": "#/components/schemas/Hex32" },
+          "location": { "type": "string" },
+          "bytes": { "type": "integer" }
+        }
+      },
+      "DiscloseRequest": {
+        "type": "object",
+        "required": ["parameters_json", "salt"],
+        "additionalProperties": false,
+        "properties": { "parameters_json": { "type": "string" }, "salt": { "$ref": "#/components/schemas/Hex32" } }
+      },
+      "DiscloseResult": {
+        "type": "object",
+        "required": ["accepted", "resolution"],
+        "additionalProperties": false,
+        "properties": { "accepted": { "const": true }, "resolution": { "$ref": "#/components/schemas/Address" } }
+      }
+    },
+    "responses": {
+      "Error": { "description": "Error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  },
+  "paths": {
+    "/templates": {
+      "get": {
+        "operationId": "listTemplates",
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "market_type", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["active", "deprecated", "unregistered"] } }
+        ],
+        "responses": {
+          "200": { "description": "Templates", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TemplateList" } } } },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/templates/{id}/{version}": {
+      "get": {
+        "operationId": "getTemplate",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "version", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Template version", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TemplateDetail" } } } },
+          "404": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/templates/{id}/{version}/options": {
+      "get": {
+        "operationId": "listTemplateOptions",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "version", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "date", "in": "query", "description": "Football: UTC date, default today.", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Selectable values", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Options" } } } },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "503": { "description": "Provider error: temporary", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/registrations/approve": {
+      "post": {
+        "operationId": "approveRegistration",
+        "security": [{ "integrator": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApproveRequest" } } } },
+        "responses": {
+          "200": { "description": "Quote (no transaction) or approval (with transaction)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApproveResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "description": "The template is deprecated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "description": "Field-level reasons", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/registrations/{address}/disclose": {
+      "post": {
+        "operationId": "discloseParameters",
+        "security": [{ "integrator": [] }],
+        "parameters": [{ "name": "address", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Address" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DiscloseRequest" } } } },
+        "responses": {
+          "200": { "description": "Accepted: matches the commitment", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DiscloseResult" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "description": "Does not match the commitment", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/resolutions": {
+      "get": {
+        "operationId": "listResolutions",
+        "parameters": [
+          { "name": "integrator", "in": "query", "schema": { "$ref": "#/components/schemas/Address" } },
+          { "name": "template", "in": "query", "description": "`id` or `id@version`", "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "schema": { "type": "string" } },
+          { "name": "from", "in": "query", "schema": { "type": "integer" } },
+          { "name": "to", "in": "query", "schema": { "type": "integer" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "integer", "minimum": 0 } }
+        ],
+        "responses": {
+          "200": { "description": "Paged list, newest first", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ResolutionList" } } } },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/resolutions/{address}": {
+      "get": {
+        "operationId": "getResolution",
+        "parameters": [{ "name": "address", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "The on-chain record", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Resolution" } } } },
+          "404": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/resolutions/{address}/evidence": {
+      "get": {
+        "operationId": "getEvidence",
+        "parameters": [{ "name": "address", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "The bundle; its SHA-256 equals the on-chain evidence hash", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Evidence" } } } },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/resolutions/{address}/dispute-evidence": {
+      "post": {
+        "operationId": "submitDisputeEvidence",
+        "security": [{ "integrator": [] }],
+        "parameters": [{ "name": "address", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "description": "A JSON document, at most 65,536 bytes in canonical form.", "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": {
+          "200": { "description": "The hash to include in the on-chain dispute", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DisputeEvidenceResult" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  }
+}

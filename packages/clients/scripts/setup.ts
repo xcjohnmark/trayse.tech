@@ -14,6 +14,8 @@
 //   template <id> [version] register one template from templates/<id>/
 //                           (phase 3.4.7: the football templates)
 //   resolver <address>      add a resolver
+//   registrar <address>     set_config with only the registrar changed (phase
+//                           3.5: the protocol API holds its own registrar key)
 //   creator <address>       grant creator status
 //   faucet <address> <usdc> mint test collateral to a wallet
 //   all                     mint, init, templates, then add the deployer as
@@ -29,6 +31,7 @@
 // there are no secrets in it).
 import { address } from '@solana/kit';
 
+import * as res from '../src/generated/resolution';
 import * as pda from '../src/pdas';
 import {
   USDC,
@@ -40,6 +43,7 @@ import {
   initProtocol,
   loadKeypair,
   registerTemplate,
+  sendIxs,
   templateSpec,
   tokenAccount,
 } from './lib';
@@ -107,6 +111,30 @@ async function main() {
       d.templates ??= {};
       d.templates[t.key] = await pda.template(t.id, t.version);
       saveDeployment(d);
+    },
+    registrar: async () => {
+      if (!args[0]) throw new Error('usage: registrar <address>');
+      const config = await pda.resolutionConfig();
+      const c = (await res.fetchProtocolConfig(net.rpc, config)).data;
+      const next = address(args[0]);
+      if (c.registrar === next) return console.log(`registrar is already ${next}: skip`);
+      const ix = await res.getSetConfigInstructionAsync({
+        governance: roles.governance,
+        config,
+        treasury: c.treasury,
+        eventAuthority: await pda.eventAuthority(pda.RESOLUTION_ID),
+        program: pda.RESOLUTION_ID,
+        params: {
+          governance: c.governance,
+          registrar: next,
+          arbiter: c.arbiter,
+          defaultDisputeWindow: c.defaultDisputeWindow,
+          maxRulingPeriod: c.maxRulingPeriod,
+          disputeBondAmount: c.disputeBondAmount,
+          integratorRegistrationOpen: c.integratorRegistrationOpen,
+        },
+      });
+      await sendIxs(net, deployer, [ix], `set registrar ${next}`);
     },
     resolver: async () => addResolver(net, roles, address(args[0] ?? deployer.address)),
     creator: async () => grantCreator(net, roles, address(args[0] ?? deployer.address)),

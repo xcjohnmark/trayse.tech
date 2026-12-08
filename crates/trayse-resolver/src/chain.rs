@@ -55,6 +55,30 @@ impl Rpc {
             .map_err(|e| e.to_string())
     }
 
+    /// Every account of `program` whose data starts with `discriminator`,
+    /// as (address, data).
+    pub fn program_accounts(
+        &self,
+        program: &Pubkey,
+        discriminator: &[u8; 8],
+    ) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let v = self.call(
+            "getProgramAccounts",
+            json!([program.to_string(), { "encoding": "base64", "commitment": "confirmed",
+                "filters": [{ "memcmp": { "offset": 0, "bytes": bs58::encode(discriminator).into_string() } }] }]),
+        )?;
+        let mut out = Vec::new();
+        for a in v.as_array().ok_or("no account list")? {
+            let address = a["pubkey"].as_str().ok_or("no pubkey")?.to_string();
+            let b64 = a["account"]["data"][0].as_str().ok_or("no data")?;
+            let data = base64::engine::general_purpose::STANDARD
+                .decode(b64)
+                .map_err(|e| e.to_string())?;
+            out.push((address, data));
+        }
+        Ok(out)
+    }
+
     /// Sends a signed transaction (preflight on) and returns its signature.
     pub fn send(&self, tx: &[u8]) -> Result<String, String> {
         let b64 = base64::engine::general_purpose::STANDARD.encode(tx);
