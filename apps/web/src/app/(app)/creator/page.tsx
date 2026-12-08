@@ -12,10 +12,11 @@ import useSWR from 'swr';
 import { EmptyState, useNow } from '@/components/trayse/data';
 import { useTx } from '@/components/trayse/tx';
 import { useWalletAddress } from '@/components/trayse/wallet';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { type MarketView, PHASE_LABEL, fetchAppConfig, fetchMarkets, formatUsdc } from '@/lib/chain';
+import { type MarketView, PHASE_LABEL, fetchAppConfig, fetchMarkets, formatUsdc, isPrivate } from '@/lib/chain';
 import { client } from '@/lib/client';
 import { explorerTx } from '@/lib/config';
 
@@ -137,6 +138,11 @@ function CreatorRow({ view, status, collateralMint, onDone }: { view: MarketView
         <Link className="hover:underline" href={`/markets/${view.address}`}>
           {view.question}
         </Link>
+        {isPrivate(m) && (
+          <Badge variant="outline" className="ml-2 align-middle">
+            Private
+          </Badge>
+        )}
       </TableCell>
       <TableCell>{status}</TableCell>
       <TableCell className="num text-right">${formatUsdc(m.funding)}</TableCell>
