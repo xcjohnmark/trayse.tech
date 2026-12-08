@@ -12,7 +12,7 @@ import useSWR from 'swr';
 
 import { AddressDisplay, Countdown, EmptyState, OutcomePrices, StatusBanner, useNow } from '@/components/trayse/data';
 import { TradePanel } from '@/components/trayse/trade-panel';
-import { ResolutionTimeline, TierBadge, VerifyRules } from '@/components/trayse/trust';
+import { ResolutionTimeline, SettlementProof, TierBadge, VerifyRules } from '@/components/trayse/trust';
 import { TxStatus, useTx } from '@/components/trayse/tx';
 import { useWalletAddress } from '@/components/trayse/wallet';
 import { Button } from '@/components/ui/button';
@@ -23,8 +23,10 @@ import {
   expiryUtc,
   fetchAppConfig,
   fetchMarket,
+  fetchPriceSettlement,
   formatShares,
   formatUsdc,
+  hex,
   templateIdBytes,
   usd,
 } from '@/lib/chain';
@@ -53,6 +55,12 @@ function MarketBody({ address }: { address: Address }) {
   });
   const { data: templateAddress } = useSWR(view?.template ? ['template-address', view.template.key] : null, () =>
     pdas.template(templateIdBytes(view!.template!.id), view!.template!.version),
+  );
+
+  // The Pyth update the market resolved on, once an outcome has been posted.
+  const posted = !!view?.record && view.record.postedAt > 0n && !view.record.postedVoid;
+  const { data: proof } = useSWR(posted ? ['settlement', view!.market.resolution, view!.record!.postedAt] : null, () =>
+    fetchPriceSettlement(client.rpc, view!.market.resolution),
   );
 
   // Chain data loads only in the browser, after the clock is known.
@@ -109,8 +117,14 @@ function MarketBody({ address }: { address: Address }) {
           {view.template && r ? (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <Fact label="How it resolves">{view.template.rule}</Fact>
-              <Fact label="Source">Pyth price feed {view.asset}/USD, the first update at or after expiry</Fact>
+              <Fact label="Source">
+                Pyth price feed {view.asset}/USD, the first update at or after expiry
+                <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  Feed ID <AddressDisplay value={`0x${hex(r.price.feedId)}`} explorer={false} />
+                </span>
+              </Fact>
               <Fact label="Strike">{view.strike ? usd(view.strike) : '—'}</Fact>
+              <Fact label="Exactly at the strike">{view.template.tie}</Fact>
               <Fact label="Expiry">{expiryUtc(r.earliestResolution)}</Fact>
               <Fact label="Trading closes">{expiryUtc(m.tradingCutoff)}</Fact>
               <Fact label="Dispute window">{formatWindow(r, templateWindow ?? null)}</Fact>
@@ -121,6 +135,21 @@ function MarketBody({ address }: { address: Address }) {
             <p className="text-sm text-muted-foreground">This market uses a template this app does not display yet.</p>
           )}
         </section>
+
+        {posted && view.template && (
+          <section aria-labelledby="proof" className="space-y-3 rounded-[14px] border p-4">
+            <h2 id="proof" className="font-heading text-lg font-semibold">
+              Settlement proof
+            </h2>
+            {proof ? (
+              <SettlementProof proof={proof} template={view.template} />
+            ) : proof === null ? (
+              <p className="text-sm text-muted-foreground">The resolve transaction is no longer in this RPC&apos;s recent history. The outcome is still on the resolution record below.</p>
+            ) : (
+              <Skeleton className="h-24 rounded-[10px]" />
+            )}
+          </section>
+        )}
 
         <section aria-labelledby="details" className="space-y-3 rounded-[14px] border p-4">
           <h2 id="details" className="font-heading text-lg font-semibold">

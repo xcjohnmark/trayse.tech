@@ -2252,7 +2252,7 @@ Everything in this section is a **[Proposed]** design for engineering to validat
 | `finalize` | Anyone | State OutcomePosted; dispute deadline passed | State Final |
 | `expire` | Anyone | State Registered and resolve deadline passed; or state Disputed and maximum ruling period passed | State Final as void |
 
-**Registrar approval mechanism.** Two options, to be chosen in engineering: the registrar co-signs the registration transaction; or the registrar signs a short-lived approval message that the program verifies. The second does not tie the approval to a single transaction's lifetime.
+**Registrar approval mechanism.** Decided 8 December 2026 (U7): the registrar co-signs the registration transaction. Its signature covers the whole transaction, so it binds every argument and needs no separate message format, expiry or replay protection. The cost is that an approval lives only as long as the transaction's blockhash (about a minute). The alternative, a short-lived approval message verified on-chain through the Ed25519 program, is not tied to one transaction's lifetime; it can be revisited before mainnet if external integrators need it.
 
 ### 21.3 Markets program: accounts
 
@@ -2993,12 +2993,13 @@ At the start several roles will be held by the same few people. The separation t
 | U4 | **Answered 7 December 2026: yes, for the allowlisted crypto feeds.** Pyth's historical endpoint returned, for 18 of 18 requests (BTC, ETH, SOL; 1 hour to 7 days back; whole and odd seconds), the update with `prev_publish_time < T ≤ publish_time`, published at exactly `T`; these feeds publish every second (`docs/research/pyth-timestamp-proof.md`). The Resolution program's `resolve_with_pyth` checks the owner (Pyth Core or Core Compatible receiver), the discriminator, verification level Full, the feed, `expiry ≤ publish_time ≤ expiry + 300 s` and `prev_publish_time < expiry`, then compares `price × 10^exponent` with the strike exactly (13,889 compute units). Still to observe: posting a real update through the receiver on devnet (Phase 2.5.3). Non-crypto feeds remain blocked on U11 | Reading the SDK source and a prototype |
 | U5 | How many outcomes a market can support | Account-size and compute measurements |
 | U6 | Whether the capped cost-basis refund is acceptable to users when the factor falls below 1 | Simulation; founder decision |
-| U7 | The registrar approval mechanism | Engineering choice between co-signature and signed message |
+| U7 | **Decided 8 December 2026 (founder): co-signature.** The registrar co-signs the `register_resolution` transaction (§21.2). Ed25519 signed approval messages stay a later option, to revisit when external integrators build their own transactions or approvals must be issued ahead of time | Closed |
 | U8 | Cost of approvals at scale: each approval creates an account the creator pays for | Measurement; possibly a more compact membership structure for large channels |
 | U9 | Whether evidence bundles may include raw provider data | Provider licence terms |
 | U10 | Whether Polymarket rule text, clarifications and UMA dispute records can be retrieved completely, and on what terms they may be reused and republished, for the evaluation in 12.9 | Reading the data sources' documentation and terms; a trial retrieval |
 | U11 | Partly answered 4 December 2026: equity and metal feeds follow market hours and Pyth publishes a machine-readable schedule (14.2). Still open: what Pyth Core feeds publish while a market is closed, and whether a carried-forward price can be told apart on-chain in `PriceUpdateV2`. Blocks templates on non-crypto feeds only | Pyth Core documentation or SDK source; observing a Core equity feed over a weekend |
 | U12 | Whether the two permitted model uses at resolution in 12.10 add value: how often evidence gathering finds quotes that pass verbatim verification, and how often a blind second opinion catches a reviewer error versus raising false alarms. No model decides outcomes whatever the answer | A prototype scored against the 12.9 evaluation set |
+| U13 | [Proposed] 8 December 2026, from Outcome's published price-market method: whether price templates should settle on a time-weighted average of Pyth prices over a short window before expiry (for example 60 s) instead of the first single update at or after expiry, so one brief wick cannot flip a short market. Needs: whether Pyth's Solana receiver can post and verify a TWAP update on-chain, a new template version (the averaging window becomes a registered term) and changes to `resolve_with_pyth`. Not for the hackathon build | Pyth documentation and receiver SDK source for TWAP updates; a devnet trial |
 
 ### 30.2 External dependencies
 

@@ -7,6 +7,7 @@ import {
   type SolanaRpcApi,
   getAddressEncoder,
   getBase58Decoder,
+  getBase58Encoder,
   getBase64Encoder,
 } from '@solana/kit';
 import { markets as mkt, pdas, resolution as res } from '@trayse/clients';
@@ -26,6 +27,8 @@ export type PriceTemplate = {
   /** Question pattern from the template. */
   pattern: string;
   rule: string;
+  /** What a price exactly at the strike resolves to, stated up front. */
+  tie: string;
 };
 
 export const PRICE_TEMPLATES: PriceTemplate[] = [
@@ -36,6 +39,7 @@ export const PRICE_TEMPLATES: PriceTemplate[] = [
     name: 'At or above a price',
     pattern: 'Will {asset}/USD be at or above {strike} at {expiry_utc}?',
     rule: 'Yes if the first Pyth price at or after expiry is greater than or equal to the strike.',
+    tie: 'A price exactly at the strike resolves Yes.',
   },
   {
     key: 'crypto.price_at_time.lt@1',
@@ -44,6 +48,7 @@ export const PRICE_TEMPLATES: PriceTemplate[] = [
     name: 'Strictly below a price',
     pattern: 'Will {asset}/USD be strictly below {strike} at {expiry_utc}?',
     rule: 'Yes if the first Pyth price at or after expiry is strictly below the strike.',
+    tie: 'A price exactly at the strike resolves No.',
   },
 ];
 
@@ -53,7 +58,7 @@ export const FEEDS: { id: string; asset: string; symbol: string }[] = [
   { id: 'ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d', asset: 'SOL', symbol: 'Crypto.SOL/USD' },
 ];
 
-const hex = (b: ArrayLike<number>) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+export const hex = (b: ArrayLike<number>) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 export const templateIdBytes = (id: string) => pdas.padded(id, 48);
 
 let templateAddresses: Promise<Map<string, PriceTemplate>> | undefined;
@@ -150,6 +155,52 @@ export async function fetchMarket(rpc: Rpc<SolanaRpcApi>, address: Address): Pro
 }
 
 /** Positions of `owner` (owner sits at byte 42: disc 8, version 1, bump 1, market 32). */
+// ---------------------------------------------------------------------------
+// Settlement proof: the PriceSettled event from the resolve transaction
+// ---------------------------------------------------------------------------
+
+/** Anchor's `emit_cpi!` tag: the first 8 bytes of every event self-CPI. */
+const EVENT_IX_TAG = [0xe4, 0x45, 0xa5, 0x2e, 0x51, 0xcb, 0x9a, 0x1d];
+
+export type PriceSettlement = res.PriceSettledEvent & { signature: string; blockTime: bigint | null };
+
+/**
+ * The Pyth update a price market resolved on, read from the
+ * `resolve_with_pyth` transaction (no indexer yet). Only a self-CPI by the
+ * Resolution program counts, so another program cannot forge the event.
+ * Newest first: if a record was resolved more than once, the latest wins.
+ */
+export async function fetchPriceSettlement(rpc: Rpc<SolanaRpcApi>, record: Address): Promise<PriceSettlement | null> {
+  const b58 = getBase58Encoder();
+  const decoder = res.getPriceSettledEventDecoder();
+  const disc = res.PRICE_SETTLED_EVENT_DISCRIMINATOR;
+  const sigs = await rpc.getSignaturesForAddress(record, { limit: 25 }).send();
+  for (const s of sigs) {
+    if (s.err) continue;
+    const tx = await rpc
+      .getTransaction(s.signature, { encoding: 'json', maxSupportedTransactionVersion: 0, commitment: 'confirmed' })
+      .send();
+    if (!tx?.meta?.innerInstructions) continue;
+    const keys: string[] = [
+      ...tx.transaction.message.accountKeys,
+      ...(tx.meta.loadedAddresses?.writable ?? []),
+      ...(tx.meta.loadedAddresses?.readonly ?? []),
+    ];
+    for (const group of tx.meta.innerInstructions) {
+      for (const ix of group.instructions) {
+        if (keys[ix.programIdIndex] !== pdas.RESOLUTION_ID) continue;
+        const data = b58.encode(ix.data);
+        if (data.length < 16 || !EVENT_IX_TAG.every((b, i) => data[i] === b)) continue;
+        if (!disc.every((b, i) => data[8 + i] === b)) continue;
+        const event = decoder.decode(data.slice(8));
+        if (event.resolution !== record) continue;
+        return { ...event, signature: s.signature, blockTime: tx.blockTime === null ? null : BigInt(tx.blockTime) };
+      }
+    }
+  }
+  return null;
+}
+
 export async function fetchPositions(rpc: Rpc<SolanaRpcApi>, owner: Address) {
   const disc = b58.decode(mkt.getPositionDiscriminatorBytes()) as Base58EncodedBytes;
   const ownerB58 = b58.decode(getAddressEncoder().encode(owner)) as Base58EncodedBytes;

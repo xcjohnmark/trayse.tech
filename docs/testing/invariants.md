@@ -393,8 +393,8 @@ it.
    (an expired approval is an expired blockhash; a mismatched one fails
    signature verification; without the registrar the program must answer
    `RegistrarApprovalRequired`). Phase 2.1 implements the co-signature
-   check, so both tests pass and are no longer ignored. If 3.2 adopts
-   Ed25519 approvals, these two tests must be rewritten for that format.
+   check, so both tests pass and are no longer ignored. Resolved 8 Dec 2026:
+   U7 chose the co-signature, so the tests stand as written.
 10. **Void dust and unclaimed funds (INV-16).** accounts.md open point 1:
     refunds round down, so `refund_pool − Σ refunds` stays in the vault, and
     `creator_leftover` is floored at 0; unclaimed winnings and refunds have no

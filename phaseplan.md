@@ -537,8 +537,8 @@ One market type all the way through: a **public crypto-price market**, created b
 
 #### Phase 3.2: Registrar approvals
 *Spec: §11.3, §21.2, U7, R22. Depends on: 2.1.*
-- [ ] 3.2.1 The approval message format: integrator, market reference, template version, parameter commitment, declared creator, timing, expiry. It is verified on-chain through the Ed25519 program and instruction introspection. *(Open conflict, found in Phase 1.6: Phase 1.4 implemented the other §21.2 option, a registrar co-signature [Proposed], documented in `docs/protocol/accounts.md`. U7 decides between them. The INV-14 approval tests are written for the co-signature and must be rewritten if this signed-message design is chosen.)*
-- [ ] 3.2.2 `register_resolution` requires a valid, unexpired approval for templates that need one. *Check:* tests for an expired approval, a mismatched field, the wrong signer, and replay of the same approval for another market.
+- [ ] 3.2.1 Registrar approval by co-signature (U7, decided 8 Dec 2026): `register_resolution` takes the registrar as an optional signer that must equal `config.registrar`, required when the template's registration mode is `Approval`. The signature covers the whole transaction, so no message format, expiry field or replay record is needed; Ed25519 approval messages are a later option. *(Built in Phase 1.4 and documented in `docs/protocol/accounts.md`; the INV-14 approval tests already pass on it.)*
+- [ ] 3.2.2 `register_resolution` requires the registrar's co-signature for templates that need one. *Check:* tests for a missing co-signature, the wrong signer, a permissionless template registering without one, and a registrar rotated through `set_config` (the old key is rejected). Expiry, changed fields and replay are enforced by the runtime: the signature covers the transaction message and its blockhash.
 - [ ] 3.2.3 Template deprecation: new registrations are rejected, existing markets are unaffected (INV-14 negative case).
 
 #### Phase 3.3: Source declarations and the compatibility check
@@ -742,6 +742,7 @@ These remain part of the product. Each depends on launch or on a decision not ye
 - [ ] 9.5 Resolver independence, stages 2–4 (§13.8, R28).
 - [ ] 9.6 First external integrator onboarded (step 17 of §32).
 - [ ] 9.7 Notification channels beyond in-app (O12); protocol name (O10).
+- [ ] 9.8 [Proposed] Averaged settlement price for price templates (U13): a TWAP of Pyth prices over a registered window before expiry, as a new template version. *Check:* a wick shorter than the window cannot change the outcome in a devnet test.
 
 ---
 

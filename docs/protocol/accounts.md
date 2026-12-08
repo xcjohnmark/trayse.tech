@@ -269,7 +269,7 @@ logic; Phase 2.1 added them for the implemented handlers (below). The
 identity checks that §21.6 calls out (resolver set membership, creator ≠
 resolver) are account constraints.
 
-### Registrar approval: co-signature [Proposed]
+### Registrar approval: co-signature (decided, U7, 8 Dec 2026)
 
 §21.2 leaves two options. Chosen: **the registrar co-signs the
 `register_resolution` transaction** (optional `registrar: Signer` whose address
@@ -598,8 +598,8 @@ Open points found in Phase 2.1:
    stored exponent is.
 9. **Registrar co-signature tests green early.** INV-14's expired- and
    mismatched-approval tests were tagged 3.2 but pass with the 2.1
-   co-signature check and are now un-ignored. If 3.2 switches to Ed25519
-   approval messages (U7), they are rewritten
+   co-signature check and are now un-ignored. U7 was decided for the
+   co-signature on 8 Dec 2026, so they stay as written
    (`docs/testing/invariants.md` gap 9).
 10. **Integrator suspension** (point 5) is still without an instruction;
     `register_resolution` already refuses a suspended integrator.

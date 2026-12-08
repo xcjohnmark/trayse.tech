@@ -2,7 +2,8 @@
 
 // Trust and evidence (D.4.6): tier badge, "Verify rules" (recomputes the
 // template's spec hash in the browser and compares it with the chain), and
-// the resolution timeline.
+// the resolution timeline, and the settlement proof (the Pyth price a market
+// resolved on, rechecked against the strike in the browser).
 import { fetchMaybeTemplate } from '@trayse/clients/resolution';
 import { ShieldCheck, ShieldX } from 'lucide-react';
 import { useState } from 'react';
@@ -11,8 +12,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { client } from '@/lib/client';
-import { STATE_LABEL, expiryUtc, type PriceTemplate } from '@/lib/chain';
+import { OUTCOME_LABELS, STATE_LABEL, expiryUtc, scaledDecimal, usd, type PriceSettlement, type PriceTemplate } from '@/lib/chain';
+import { explorerTx } from '@/lib/config';
 import { cn } from '@/lib/utils';
+
+import { AddressDisplay } from './data';
 import { loadCommit, toHex } from '@/lib/wasm';
 
 import type { resolution as res } from '@trayse/clients';
@@ -135,5 +139,68 @@ export function ResolutionTimeline({ record }: { record: res.Resolution }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Compare `a × 10^ea` with `b × 10^eb` exactly. */
+function cmpScaled(a: bigint, ea: number, b: bigint, eb: number) {
+  const e = Math.min(ea, eb);
+  const x = a * 10n ** BigInt(ea - e);
+  const y = b * 10n ** BigInt(eb - e);
+  return x === y ? 0 : x > y ? 1 : -1;
+}
+
+/**
+ * Settlement proof: the Pyth update the program resolved on, with the
+ * transaction, and the rule rechecked here from the same numbers.
+ */
+export function SettlementProof({ proof, template }: { proof: PriceSettlement; template: PriceTemplate }) {
+  const price = scaledDecimal(proof.price, proof.exponent);
+  const conf = scaledDecimal(proof.conf, proof.exponent);
+  const strike = scaledDecimal(proof.strikePrice, proof.strikeExpo);
+  const c = cmpScaled(proof.price, proof.exponent, proof.strikePrice, proof.strikeExpo);
+  const gte = template.id.endsWith('.gte');
+  const yes = gte ? c >= 0 : c < 0;
+  const expected = yes ? 0 : 1;
+  const relation = c === 0 ? '=' : c > 0 ? '>' : '<';
+  const matches = expected === proof.outcome;
+  return (
+    <div className="space-y-3">
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div className="space-y-0.5">
+          <dt className="text-xs text-muted-foreground">Settlement price</dt>
+          <dd className="num">
+            {usd(price)} <span className="text-muted-foreground">± {usd(conf)}</span>
+          </dd>
+        </div>
+        <div className="space-y-0.5">
+          <dt className="text-xs text-muted-foreground">Pyth publish time</dt>
+          <dd className="num">{new Date(Number(proof.publishTime) * 1000).toISOString().replace('T', ' ').slice(0, 19)} UTC</dd>
+        </div>
+        <div className="space-y-0.5">
+          <dt className="text-xs text-muted-foreground">Resolve transaction</dt>
+          <dd>
+            <a className="font-mono text-xs text-brand-text underline-offset-4 hover:underline" href={explorerTx(proof.signature)} target="_blank" rel="noreferrer">
+              {proof.signature.slice(0, 8)}…{proof.signature.slice(-8)}
+            </a>
+            {proof.blockTime !== null && <span className="ml-2 text-xs text-muted-foreground">{expiryUtc(proof.blockTime)}</span>}
+          </dd>
+        </div>
+        <div className="space-y-0.5">
+          <dt className="text-xs text-muted-foreground">Pyth price update account</dt>
+          <dd>
+            <AddressDisplay value={proof.priceUpdate} />
+          </dd>
+        </div>
+      </dl>
+      <p className={cn('flex items-start gap-2 rounded-[10px] border p-3 text-sm', matches ? 'border-yes/40' : 'border-no/40')}>
+        {matches ? <ShieldCheck className="mt-0.5 size-4 shrink-0 text-yes" aria-hidden /> : <ShieldX className="mt-0.5 size-4 shrink-0 text-no" aria-hidden />}
+        <span>
+          Checked in your browser: <span className="num">{usd(price)} {relation} {usd(strike)}</span>, so the rule gives{' '}
+          <strong>{OUTCOME_LABELS[expected]}</strong>.{' '}
+          {matches ? 'This matches the outcome the program posted.' : `The program posted ${OUTCOME_LABELS[proof.outcome] ?? 'another outcome'}: this does not match.`}
+        </span>
+      </p>
+    </div>
   );
 }
