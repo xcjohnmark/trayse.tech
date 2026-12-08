@@ -2,6 +2,7 @@
 //! do not pin down on their own, and the compute units of `buy` and `sell`
 //! (the phase's exit gate records them).
 
+use solana_keypair::Keypair;
 use solana_signer::Signer;
 use trayse_invariants::flows::{Env, MarketRef, MarketSpec, WEEK};
 use trayse_invariants::harness::{TxAssert, USDC};
@@ -156,6 +157,49 @@ fn set_config_does_not_change_live_markets() {
     let market = e.h.market(&mr);
     assert_eq!(market.fee_rate_bps, 100);
     assert_eq!(market.accrued_fees, 100_000, "1% of 10 USDC");
+}
+
+/// Replacing the creator-admin key (threat T10): once `set_config` names a
+/// new key, the old one can neither grant nor revoke creator status; the new
+/// one can.
+#[test]
+fn replaced_creator_admin_key_is_refused() {
+    let mut e = Env::real_or_panic(harness!());
+    let admin = e.h.admin.insecure_clone();
+    let old = e.h.creator_admin.insecure_clone();
+    let new = e.h.funded();
+    let params = mkt::ConfigParams {
+        creator_admin: new.pubkey(),
+        ..fixtures::app_params(&e.h)
+    };
+    let ix = mkt_ix(
+        m::set_config(admin.pubkey(), e.h.fee_destination),
+        mkt::instruction::SetConfig { _params: params },
+    );
+    e.h.send(&[ix], &[&admin])
+        .expect_ok("replace the creator admin");
+
+    let wallet = e.h.funded().pubkey();
+    let grant = |ca: &Keypair| {
+        mkt_ix(
+            m::grant_creator(ca.pubkey(), ca.pubkey(), &wallet),
+            mkt::instruction::GrantCreator { _wallet: wallet },
+        )
+    };
+    let revoke = |ca: &Keypair| {
+        mkt_ix(
+            m::revoke_creator(ca.pubkey(), &wallet),
+            mkt::instruction::RevokeCreator {},
+        )
+    };
+    e.h.send(&[grant(&old)], &[&old])
+        .expect_mkt(M::NotCreatorAdmin, "old key grants");
+    e.h.send(&[grant(&new)], &[&new])
+        .expect_ok("new key grants");
+    e.h.send(&[revoke(&old)], &[&old])
+        .expect_mkt(M::NotCreatorAdmin, "old key revokes");
+    e.h.send(&[revoke(&new)], &[&new])
+        .expect_ok("new key revokes");
 }
 
 /// Revoke and re-grant: counters survive, a revoked creator cannot create,
