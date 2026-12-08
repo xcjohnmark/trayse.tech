@@ -6,6 +6,7 @@
 #
 #   scripts/local-network.sh          # start + deploy (leaves Surfpool running)
 #   scripts/local-network.sh stop     # stop it
+#   FORK=devnet scripts/local-network.sh   # fork devnet instead of offline
 #
 # Then: cd packages/clients && npm run local:path
 #
@@ -46,7 +47,10 @@ if ! healthy; then
   # in its own session with no terminal so this script can exit.
   RUNDIR="$(mktemp -d)"
   pushd "$RUNDIR" >/dev/null
-  setsid surfpool start --offline --no-deploy --no-tui --no-studio --yes \
+  # FORK=devnet clones missing accounts (the Pyth receiver, Wormhole) from
+  # devnet on first use; the default is fully offline.
+  if [[ -n "${FORK:-}" ]]; then SOURCE=(--network "$FORK"); else SOURCE=(--offline); fi
+  setsid surfpool start "${SOURCE[@]}" --no-deploy --no-tui --no-studio --yes \
     </dev/null >"$LOG" 2>&1 &
   echo $! >"$PIDFILE"
   popd >/dev/null

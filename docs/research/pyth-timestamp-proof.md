@@ -62,3 +62,15 @@ Further probes:
 ## 4. Status
 
 U4 is answered **yes** in §30.1 of the specification, with the devnet posting caveat above.
+
+## 5. Rehearsal on a devnet fork (8 December 2026, phase 2.5.3)
+
+`packages/clients/scripts/full-path.ts` ran end to end on Surfpool 1.9 forked from devnet (`FORK=devnet scripts/local-network.sh`). Surfpool cloned Pyth's receiver and Wormhole programs and accounts from devnet on first use. The run used both Trayse programs, built at `5d8f420`:
+
+- **Market.** BTC/USD ≥ 47,110 at expiry `1796701785`. Two traders took opposite sides and each sold a third back.
+- **Update.** Hermes's historical endpoint returned `publish_time 1796701785`, `prev_publish_time 1796701784` (lag 0 s) and price `4712016036109e-8`.
+- **Posting.** Pyth's SDK (`@pythnetwork/pyth-solana-receiver` 0.17.0) posted the update fully verified in two transactions. The resulting `PriceUpdateV2` account is owned by **`rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ` (Pyth Core)**. This answers the question in §3 of which receiver the devnet tools use.
+- **Settlement.** `resolve_with_pyth` posted outcome 0 (Yes). After the dispute window, `finalize` ran, and both `redeem` calls and `withdraw_liquidity` followed. The winner's account ended at 26.11 test USDC and the loser's at 13.34. The vault was left holding the accrued fees (267,477) plus 3 units of rounding dust.
+- **Dispute window.** The window was a 60-second test override (`DISPUTE_WINDOW_SECONDS`, **[Proposed]**, test networks only).
+
+This was a local fork, not devnet itself. The same script with `CLUSTER=devnet` is the 2.5.3 check, which still needs devnet SOL.
