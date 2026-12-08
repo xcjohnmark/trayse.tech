@@ -1,6 +1,5 @@
 //! Error codes. Anchor numbers custom errors from 6000 in declaration
-//! order, so new variants go at the end (before `NotImplemented`, which
-//! is removed once every handler exists).
+//! order, so new variants go at the end and none is ever removed.
 
 use anchor_lang::prelude::*;
 
@@ -124,8 +123,8 @@ pub enum ResolutionError {
     #[msg("Price update was published after the price window following the expiry")]
     PriceUpdateOutsideWindow,
 
-    /// Handler stub for instructions of later phases (2.2, 3.1, 3.2).
-    /// Removed when the last handler is implemented.
+    /// Was the handler stub for later phases. Unused since Phase 3.2 (every
+    /// handler exists); kept so the codes after it keep their numbers.
     #[msg("Instruction not implemented yet")]
     NotImplemented,
 

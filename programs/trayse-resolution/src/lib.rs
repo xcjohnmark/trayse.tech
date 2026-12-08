@@ -7,9 +7,8 @@
 //! Phase 2.1 implements the core: configuration, resolver set, template
 //! registration, integrators, registration, cancellation, `post_outcome`,
 //! `finalize` and the deadline half of `expire`; Phase 2.2 adds
-//! `resolve_with_pyth`. `set_template_status` (3.2), the dispute
-//! instructions and the ruling-timeout half of `expire` (3.1) still return
-//! `NotImplemented`.
+//! `resolve_with_pyth`; Phase 3.1 the dispute instructions and the
+//! ruling-timeout half of `expire`; Phase 3.2 `set_template_status`.
 //! Handler logic lives next to each instruction's accounts in
 //! `instructions/`.
 //!
@@ -69,10 +68,10 @@ pub mod trayse_resolution {
 
     /// Deprecate a template version; never deletes. Signer: governance.
     pub fn set_template_status(
-        _ctx: Context<SetTemplateStatus>,
+        ctx: Context<SetTemplateStatus>,
         _status: TemplateStatus,
     ) -> Result<()> {
-        err!(ResolutionError::NotImplemented)
+        instructions::templates::set_template_status_handler(ctx, _status)
     }
 
     /// Create an integrator identity. Signer: integrator authority, plus

@@ -43,8 +43,8 @@ Ignored tests by phase:
 | 2.1 | 0 (15 green) | Done in Phase 2.1 |
 | 2.2 | 0 (2 green) | Done in Phase 2.2 |
 | 2.3 | 0 (26 green) | Done in Phase 2.3 |
-| 3.1 | 3 | Disputes and the Disputed branch of `expire` (5 refund tests went green in 2.3) |
-| 3.2 | 2 | Template deprecation (`set_template_status`). The two registrar-approval tests went green in 2.1 (gap 9) |
+| 3.1 | 1 (2 green) | Done in Phase 3.1 except INV-16 `void_dust_reaches_someone`, blocked on the void-dust decision (5 refund tests went green in 2.3) |
+| 3.2 | 0 (2 green) | Done in Phase 3.2. The two registrar-approval tests went green in 2.1 (gap 9) |
 | 3.4 | 1 | Resolver worker (off-chain) |
 | 4.3 | 14 | Channels, approvals, the `buy` access check |
 | 4.4 | 12 | Private markets off-chain (backend tests) |

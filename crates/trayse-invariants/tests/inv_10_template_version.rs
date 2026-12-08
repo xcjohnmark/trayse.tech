@@ -174,7 +174,6 @@ fn offchain_resolver_worker_loads_module_by_registration_version() {
 /// a record registered earlier on that template still accepts its
 /// `post_outcome` (Phase 3.2.3, template deprecation).
 #[test]
-#[ignore = "phase 3.2"]
 fn deprecating_a_template_does_not_change_existing_resolution() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let rec = e.football_record(Pubkey::new_unique());

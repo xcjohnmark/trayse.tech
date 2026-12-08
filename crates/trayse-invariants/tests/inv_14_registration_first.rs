@@ -9,11 +9,10 @@
 //! registrar key signs the `register_resolution` (or `create_market`)
 //! transaction, so the approval covers exactly that payload and lives as
 //! long as the transaction's blockhash (`docs/protocol/accounts.md`).
-//! Phase 3.2.1 in `phaseplan.md` describes a different design (an Ed25519
-//! approval message with an expiry, checked by instruction introspection);
-//! the two are not reconciled (spec gap, recorded in
-//! `docs/testing/invariants.md`). The "expired" and "mismatched" approval
-//! tests below are written for the co-signature interface as it stands.
+//! U7 was decided for the co-signature on 8 Dec 2026 (the founder kept it
+//! over an Ed25519 approval message checked by instruction introspection),
+//! so the "expired", "mismatched", "wrong signer" and "replay" approval
+//! tests below are the Phase 3.2.2 checks.
 
 use anchor_lang::error::ErrorCode as Anchor;
 use anchor_lang::prelude::Pubkey;
@@ -291,7 +290,6 @@ fn negative_mismatched_approval_rejected() {
 
 /// Negative: registration on a deprecated template is rejected.
 #[test]
-#[ignore = "phase 3.2"]
 fn negative_registration_on_deprecated_template_rejected() {
     let mut e = Env::real_protocol_or_panic(harness!());
     let t = fixtures::crypto_gte();
@@ -303,4 +301,79 @@ fn negative_registration_on_deprecated_template_rejected() {
     e.h.register_resolution(&integ, &rec, false)
         .expect_res(R::TemplateNotActive, "deprecated template");
     assert!(!e.h.exists(&rec.record));
+}
+
+/// Negative (Phase 3.2.2): an approval cannot be replayed. The registrar's
+/// signature covers one market reference: the identical transaction is
+/// refused once processed, the same signature retargeted at another market
+/// fails signature verification, and the other market without an approval
+/// is refused by the program.
+#[test]
+fn negative_approval_replay_for_another_market_rejected() {
+    let mut e = Env::real_protocol_or_panic(harness!());
+    let (integ, rec) = approval_record(&mut e);
+    e.h.register_integrator(&integ).expect_ok("integrator");
+    let registrar = e.h.registrar.insecure_clone();
+    let ix = register_ix(&rec, &integ.pubkey(), Some(registrar.pubkey()));
+    let tx = e.h.build_tx(&[ix], &[&integ, &registrar]);
+    e.h.send_tx(tx.clone()).expect_ok("approved registration");
+    assert!(e.h.exists(&rec.record));
+    assert!(
+        e.h.send_tx(tx.clone()).is_err(),
+        "identical transaction replayed"
+    );
+
+    let mut other = rec.clone();
+    other.market_ref = [0xAB; 32];
+    other.record = pda::resolution(&rec.integrator, &other.market_ref);
+    let other_ix = register_ix(&other, &integ.pubkey(), Some(registrar.pubkey()));
+    let mut replay = tx;
+    for k in replay.message.account_keys.iter_mut() {
+        if *k == rec.record {
+            *k = other.record;
+        }
+    }
+    replay.message.instructions[0].data = other_ix.data.clone();
+    e.h.send_tx(replay).expect_tx_error(
+        TransactionError::SignatureFailure,
+        "approval replayed for another market",
+    );
+    let ix = register_ix(&other, &integ.pubkey(), None);
+    e.h.send(&[ix], &[&integ]).expect_res(
+        R::RegistrarApprovalRequired,
+        "other market without approval",
+    );
+    assert!(!e.h.exists(&other.record));
+}
+
+/// Negative (Phase 3.2.2): after governance rotates the registrar through
+/// `set_config`, the old key's co-signature is refused and the new key's
+/// is accepted.
+#[test]
+fn negative_rotated_out_registrar_rejected() {
+    let mut e = Env::real_protocol_or_panic(harness!());
+    let old = e.h.registrar.insecure_clone();
+    let new = e.h.funded();
+    let gov = e.h.governance.insecure_clone();
+    let ix = res_ix(
+        r::set_config(gov.pubkey(), e.h.treasury),
+        res::instruction::SetConfig {
+            _params: res::ConfigParams {
+                registrar: new.pubkey(),
+                ..fixtures::protocol_params(&e.h)
+            },
+        },
+    );
+    e.h.send(&[ix], &[&gov]).expect_ok("rotate the registrar");
+
+    let (integ, rec) = approval_record(&mut e);
+    e.h.register_integrator(&integ).expect_ok("integrator");
+    let ix = register_ix(&rec, &integ.pubkey(), Some(old.pubkey()));
+    e.h.send(&[ix], &[&integ, &old])
+        .expect_res(R::InvalidRegistrar, "rotated-out registrar");
+    assert!(!e.h.exists(&rec.record));
+    let ix = register_ix(&rec, &integ.pubkey(), Some(new.pubkey()));
+    e.h.send(&[ix], &[&integ, &new])
+        .expect_ok("new registrar co-signs");
+    assert!(e.h.exists(&rec.record));
 }

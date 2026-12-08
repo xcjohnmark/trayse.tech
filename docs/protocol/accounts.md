@@ -9,13 +9,13 @@ the spec leaves a detail open (sizes, maximum lengths, field types, the
 registrar approval mechanism, bond settlement), the choice below is
 **[Proposed]** by engineering and is not an agreed decision.
 
-Status (Phase 3.1, 8 Dec 2026): every handler except `set_template_status`
-(3.2) is implemented (see "Phase 2.1 implementation", "Phase 2.2
-implementation" and "Phase 3.1 implementation" below). `set_template_status`
-still returns `NotImplemented` (error 6049; Phase 2.1 appended
-`OnChainVerifiedTemplate` as 6047, Phase 2.2 `PriceUpdateOutsideWindow` as
-6048, and Phase 3.1 appended `RulingPeriodElapsed` 6050 and
-`ReviewAlreadyOpen` 6051 after `NotImplemented`). Account constraints (signers, seeds,
+Status (Phase 3.2, 8 Dec 2026): every handler is implemented (see "Phase
+2.1 implementation", "Phase 2.2 implementation" and "Phase 3.1
+implementation" below; `set_template_status` came in 3.2). `NotImplemented`
+(error 6049) is no longer returned but stays in the enum so later codes keep
+their numbers (Phase 2.1 appended `OnChainVerifiedTemplate` as 6047, Phase
+2.2 `PriceUpdateOutsideWindow` as 6048, and Phase 3.1 `RulingPeriodElapsed`
+6050 and `ReviewAlreadyOpen` 6051). Account constraints (signers, seeds,
 `has_one`, owners, `init`) are enforced by Anchor before the handler runs.
 
 ## Layout rules [Proposed]
@@ -320,7 +320,7 @@ No handler moves tokens.
 | `add_resolver` | Implemented | Key ≠ default (`InvalidConfig`) |
 | `remove_resolver` | Implemented | Resolver Active (`ResolverNotActive`); sets Removed and `removed_at` |
 | `register_template` | Implemented | Template validation (Proposed choice 2); window 0 → config default, copied |
-| `set_template_status` | **Not yet (3.2)** | Template deprecation is task 3.2.3; no 2.1 test needs it |
+| `set_template_status` | Implemented (3.2) | Governance (`NotGovernance`). Only Active → Deprecated (`InvalidTemplateStatusTransition` otherwise, including reactivation; **[Proposed]**: a corrected template is a new version). Sets `status_changed_at`; the account is never deleted. `register_resolution` refuses a Deprecated version (`TemplateNotActive`); existing records keep resolving, since no lifecycle handler reads the status |
 | `register_integrator` | Implemented | R23: if `integrator_registration_open` is false, governance must co-sign (`IntegratorRegistrationClosed`) |
 | `register_resolution` | Implemented | Template Active (`TemplateNotActive`); approval template ⇒ registrar co-signed (`RegistrarApprovalRequired`); outcome count within the template's bounds (`InvalidOutcomeCount`); `now < cut-off ≤ earliest < deadline` (`InvalidTiming`); commitment ≠ 0 (`ZeroHash`); declared creator ≠ default (`InvalidDeclaredCreator`); price template ⇒ feed on the allowlist (`FeedNotAllowlisted`), otherwise price params all zero (`UnexpectedPriceParams`) |
 | `cancel_resolution` | Implemented (needed by 2.3.5 `cancel_market`) | State Registered (`InvalidState`); `now < trading_cutoff` (`TradingCutoffPassed`) |

@@ -240,3 +240,39 @@ pub fn register_template_handler(
     });
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// Handlers (Phase 3.2)
+// ---------------------------------------------------------------------------
+
+/// Active → Deprecated (spec §12.4, §21.2: "Deprecate; never deletes").
+/// New registrations on a Deprecated version fail in `register_resolution`
+/// (`TemplateNotActive`); records already registered on it keep resolving
+/// under it, since no lifecycle handler reads the template status.
+///
+/// **[Proposed]** The only allowed change is Active → Deprecated. Setting
+/// the current status again, or reactivating, fails with
+/// `InvalidTemplateStatusTransition`: a corrected template is a new version.
+pub fn set_template_status_handler(
+    ctx: Context<SetTemplateStatus>,
+    status: TemplateStatus,
+) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let template_key = ctx.accounts.template.key();
+    let template = &mut ctx.accounts.template;
+    require!(
+        template.status == TemplateStatus::Active && status == TemplateStatus::Deprecated,
+        ResolutionError::InvalidTemplateStatusTransition
+    );
+    template.status = status;
+    template.status_changed_at = now;
+    let (template_id, template_version) = (template.template_id, template.template_version);
+    emit_cpi!(TemplateStatusChanged {
+        template: template_key,
+        template_id,
+        template_version,
+        status,
+        changed_at: now,
+    });
+    Ok(())
+}
