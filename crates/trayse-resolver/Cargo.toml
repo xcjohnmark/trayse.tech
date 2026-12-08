@@ -1,0 +1,23 @@
+[package]
+name = "trayse-resolver"
+version = "0.1.0"
+description = "Trayse resolver worker (phase 3.4): football data adapters, versioned resolver modules, evidence bundles, escalation and the outcome signing policy"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "trayse_resolver"
+
+[[bin]]
+name = "trayse-resolver"
+path = "src/bin/trayse-resolver.rs"
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+# Blocking HTTP with rustls, for the two football providers and Solana
+# JSON-RPC. Licence: MIT OR Apache-2.0.
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+trayse-commit = { path = "../trayse-commit" }
