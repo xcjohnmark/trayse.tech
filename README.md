@@ -8,9 +8,10 @@ Built for the Solana Perps and Prediction Markets hackathon (build areas: resolu
 
 | | |
 |---|---|
-| Live demo (devnet) | **https://trayse-app.vercel.app** |
+| Live demo (devnet) | **https://app.trayse.tech** (also served at https://trayse.tech for now; the protocol website is not built yet) |
 | Pitch video | *link added at submission* |
 | Technical walkthrough | *link added at submission* |
+| Example integrator (devnet) | [`4e8uaDsA…qYJE`](https://explorer.solana.com/address/4e8uaDsAu3Efu5AsJGizvjK5FeZp9p4xR2SVoHDiqYJE?cluster=devnet), an outside program that uses the protocol through its public interfaces only ([`examples/integrator`](examples/integrator)) |
 | Programs on devnet | Resolution [`8tu1BiEA…ZyiC`](https://explorer.solana.com/address/8tu1BiEA4LSrMxPyT8kzR1CVG1BtZanngcy51Do2ZyiC?cluster=devnet) · Markets [`i9peEgj1…pUUc`](https://explorer.solana.com/address/i9peEgj1KkjXARB9y7uZLuFpg8sgvyqrJcm1kTCupUc?cluster=devnet) |
 
 ---
@@ -63,16 +64,19 @@ Both programs are deployed at their fixed addresses, and full market lifecycles 
 
 | Path | Market | What happened | Key transactions |
 |---|---|---|---|
-| Create → trade → trustless settlement → redeem | [`FdmmzLF3…R6sr`](https://trayse-app.vercel.app/markets/FdmmzLF3eVvR6Rw4t4CKeh7Ji15RXZoMumWYjuHwR6sr) | Two traders bought and sold. The Hermes BTC/USD update published exactly at expiry was posted through Pyth's receiver; `resolve_with_pyth` derived **Yes** (47,701.44 ≥ 47,580); finalised after the dispute window; both traders redeemed; the creator withdrew the remainder. | [create](https://explorer.solana.com/tx/37Ym2PhNqqoxZrVKwBRQ3VbvBBZXiVbHxaZREkZog5zPPzSd9L92tCdrEAwAk8RwShAH2wFWiTzd1L3uERcAHLT1?cluster=devnet) · [resolve_with_pyth](https://explorer.solana.com/tx/5nAaPC4AdX6aSeAfqJXa61eo82fxhywwfVmvmt4fUt7CGVRUpH9Enj7t26Kk1xef4dhhRFSkYQF5sEFn5LzVE9N2?cluster=devnet) · [finalize](https://explorer.solana.com/tx/4kLiDZxt2PBbbVmRDoSer4sYAaissjHvQnxmKCgVX9A1ZLyDQLebdPuth81ZcT8i7uYQmfFL25U32NacAwTNKnBQ?cluster=devnet) · [redeem](https://explorer.solana.com/tx/Nv8nzTYBndkxpdbzTstBi2wqWRBmmmnMvDREXfjFXSXaFJM1DeVVXMYFHkTB47CjkDt37G3KYW31xB7XKUDu3Zz?cluster=devnet) |
-| The same path through the **web app**, with two in-browser test wallets | [`BmF4TNKu…TDE`](https://trayse-app.vercel.app/markets/BmF4TNKukE38psAUzKCBfKxmVdtddCJVqPZeCZubbTDE) | Created and funded through the creator flow, traded from two wallets, settled (BTC 47,427.44 < 47,458, so **No**), redeemed. Every balance matched the WebAssembly quote from `trayse-lmsr` to the smallest unit. | Listed in [`phaseplan.md`](phaseplan.md) task 2.8.1 |
-| Dispute, arbiter **confirms** | [`26b5xcYM…vaB6`](https://trayse-app.vercel.app/markets/26b5xcYMRET4yT9Wa6BtVfGui8PzqTQzVraYqWjMvaB6) | Pyth settled No; a disputer posted a 50 USDC bond; the arbiter confirmed; the bond was forfeited to the treasury. | [dispute](https://explorer.solana.com/tx/4os7bQ1WVGZhE1jRVzXVniExgiFrULeMhkgLsJYSK4T61cUS76pCmebahpQUoUZE5Sz7kj9SeNx6UBsvR6SqiZUh?cluster=devnet) · [rule_dispute](https://explorer.solana.com/tx/5MXWSEY1aEQ76hsW9rKPET4VpggLRUaJU15E9Twnrj2ucfhDqFVTMSQM5iryCZiUZKALVBrwz8BWEHwCKDAAVfr9?cluster=devnet) · [settle_bond](https://explorer.solana.com/tx/4zjgtA4EKVB2egQHDYrBYAoANGb12weH3HjQB8jJpyvHX37sd4NGhAK7JE2MUtEa55XYHi6AGFZEWNwSdGuAZLoc?cluster=devnet) |
-| Dispute, arbiter **corrects** | [`4Wwenw…1Vvp`](https://trayse-app.vercel.app/markets/4WwenwPMsmpDTt3PZMkSTgqUJ25RqTBREFEqiMyG1Vvp) | A test of the correction path: Pyth settled Yes, and the test arbiter was scripted to correct it to No. The bond was returned and the No holder redeemed. (The Yes result was right; the correction exists only to exercise the code path.) | [rule_dispute](https://explorer.solana.com/tx/2yP4oQ4gfzVREM7XVYZPULyvzUiWm25k6uUYabVwLnU6vRJsvHuXqfwE64v2zovhkBZ669kVSa5YyMAHiSxB3Yor?cluster=devnet) · [settle_bond](https://explorer.solana.com/tx/4LYu61rEecRB3UnGiMoG3s5tykufpt5KKMhUjieKj97mG4tywcWveQWALgZLxopHJKe3Sc1Ju6rURX5WFrWguCVq?cluster=devnet) |
+| Create → trade → trustless settlement → redeem | [`FdmmzLF3…R6sr`](https://app.trayse.tech/markets/FdmmzLF3eVvR6Rw4t4CKeh7Ji15RXZoMumWYjuHwR6sr) | Two traders bought and sold. The Hermes BTC/USD update published exactly at expiry was posted through Pyth's receiver; `resolve_with_pyth` derived **Yes** (47,701.44 ≥ 47,580); finalised after the dispute window; both traders redeemed; the creator withdrew the remainder. | [create](https://explorer.solana.com/tx/37Ym2PhNqqoxZrVKwBRQ3VbvBBZXiVbHxaZREkZog5zPPzSd9L92tCdrEAwAk8RwShAH2wFWiTzd1L3uERcAHLT1?cluster=devnet) · [resolve_with_pyth](https://explorer.solana.com/tx/5nAaPC4AdX6aSeAfqJXa61eo82fxhywwfVmvmt4fUt7CGVRUpH9Enj7t26Kk1xef4dhhRFSkYQF5sEFn5LzVE9N2?cluster=devnet) · [finalize](https://explorer.solana.com/tx/4kLiDZxt2PBbbVmRDoSer4sYAaissjHvQnxmKCgVX9A1ZLyDQLebdPuth81ZcT8i7uYQmfFL25U32NacAwTNKnBQ?cluster=devnet) · [redeem](https://explorer.solana.com/tx/Nv8nzTYBndkxpdbzTstBi2wqWRBmmmnMvDREXfjFXSXaFJM1DeVVXMYFHkTB47CjkDt37G3KYW31xB7XKUDu3Zz?cluster=devnet) |
+| The same path through the **web app**, with two in-browser test wallets | [`BmF4TNKu…TDE`](https://app.trayse.tech/markets/BmF4TNKukE38psAUzKCBfKxmVdtddCJVqPZeCZubbTDE) | Created and funded through the creator flow, traded from two wallets, settled (BTC 47,427.44 < 47,458, so **No**), redeemed. Every balance matched the WebAssembly quote from `trayse-lmsr` to the smallest unit. | Listed in [`phaseplan.md`](phaseplan.md) task 2.8.1 |
+| Dispute, arbiter **confirms** | [`26b5xcYM…vaB6`](https://app.trayse.tech/markets/26b5xcYMRET4yT9Wa6BtVfGui8PzqTQzVraYqWjMvaB6) | Pyth settled No; a disputer posted a 50 USDC bond; the arbiter confirmed; the bond was forfeited to the treasury. | [dispute](https://explorer.solana.com/tx/4os7bQ1WVGZhE1jRVzXVniExgiFrULeMhkgLsJYSK4T61cUS76pCmebahpQUoUZE5Sz7kj9SeNx6UBsvR6SqiZUh?cluster=devnet) · [rule_dispute](https://explorer.solana.com/tx/5MXWSEY1aEQ76hsW9rKPET4VpggLRUaJU15E9Twnrj2ucfhDqFVTMSQM5iryCZiUZKALVBrwz8BWEHwCKDAAVfr9?cluster=devnet) · [settle_bond](https://explorer.solana.com/tx/4zjgtA4EKVB2egQHDYrBYAoANGb12weH3HjQB8jJpyvHX37sd4NGhAK7JE2MUtEa55XYHi6AGFZEWNwSdGuAZLoc?cluster=devnet) |
+| Dispute, arbiter **corrects** | [`4Wwenw…1Vvp`](https://app.trayse.tech/markets/4WwenwPMsmpDTt3PZMkSTgqUJ25RqTBREFEqiMyG1Vvp) | A test of the correction path: Pyth settled Yes, and the test arbiter was scripted to correct it to No. The bond was returned and the No holder redeemed. (The Yes result was right; the correction exists only to exercise the code path.) | [rule_dispute](https://explorer.solana.com/tx/2yP4oQ4gfzVREM7XVYZPULyvzUiWm25k6uUYabVwLnU6vRJsvHuXqfwE64v2zovhkBZ669kVSa5YyMAHiSxB3Yor?cluster=devnet) · [settle_bond](https://explorer.solana.com/tx/4LYu61rEecRB3UnGiMoG3s5tykufpt5KKMhUjieKj97mG4tywcWveQWALgZLxopHJKe3Sc1Ju6rURX5WFrWguCVq?cluster=devnet) |
+
+| **Football market** registered through the protocol API, with the registrar's co-signature | [`Gd2BxJAs…mDTP`](https://app.trayse.tech/markets/Gd2BxJAso2SNZmD8tMM6MzUisL6TNAbxmsRXQmLfDmTP) | Arsenal v Real Madrid (Champions League, 9 Dec, 20:00 UTC). The API checked the fixture at two data providers, built the parameters and co-signed `create_market`; the football resolver is watching it. A second market, Villarreal v Sabah (8 Dec), is due to be resolved by the same resolver after its two-source confirmation, after the submission deadline. | [create_market](https://explorer.solana.com/tx/48wWfSWue7mubxxCyAp12misRbuoKKq3Y4JaWGGLjbMnA1cJi5xNqbJbTvz9eBgpQLPivhZBhiMWoZMtK7Zgmsn3?cluster=devnet) · [fund_market](https://explorer.solana.com/tx/46yHCxhCNnRihWz2NryGLeZsRoABaKaGDUjzJwNmsHzmeqUdftgFMZijGW4qmop7zWBuuCsieStp9wECLnG6bz6a?cluster=devnet) |
+| **Outside integrator**, end to end | [`5Juj4imu…Rex4`](examples/integrator/deployments/5Juj4imuJZJjH567QgrJdE7PUdYtPpn6MaPKSPuRPex4.json) | The example program created a market and registered its resolution record by CPI in one instruction; an early `settle` was refused on chain (`NotFinal`); Pyth settled **No** (BTC 47,699.90 < 47,727); the client finalised with the SDK; the program settled on outcome 1 and refused a second settle. | [create_market](https://explorer.solana.com/tx/4qndwr16e59jTYny8Zf7YfihobUymDsMiF4CqRZpDSKTnE2FPP81gP1GdLWH84ffUei5o911jT2PhcSnetSPzbvS?cluster=devnet) · [finalize](https://explorer.solana.com/tx/52wTrXdGUWn59vc5o5PVejY8Zan6cAdNbyi4nzQuYHFqfBCoQTtyPfK36BC7b9VWWENv7qpfTyT48q1yLc6eohj9?cluster=devnet) · [settle](https://explorer.solana.com/tx/5eaT7pkfjd49L1AX7kd5Np3Fqh96mxtJLW448FgkdEDbuVSneRurUkK44UEZQNFVSMd6vUfemtFyGE56vJK424Az?cluster=devnet) |
 
 Failure paths were also run on devnet in the app: insufficient balance, trading after the cut-off, redeeming before final, and slippage exceeded. Each shows its message, and "Nothing moved" where that is true.
 
 ### In the live demo
 
-**https://trayse-app.vercel.app** reads devnet directly. Without a wallet you can:
+**https://app.trayse.tech** reads devnet directly. Without a wallet you can:
 
 - browse the markets and open any of them;
 - press **Verify rules** to check the template hash in your browser against the chain;
@@ -88,18 +92,23 @@ Trading needs a devnet wallet (Phantom, Solflare or Backpack set to devnet), dev
 | **Markets program** (Anchor, [`programs/trayse-markets`](programs/trayse-markets)) | Creators, market creation (calls the Resolution program), funding, buy, sell, settle, redeem, void refunds, liquidity and fee withdrawal, cancellation | Buy 47–68k and sell 37–59k compute units; vault payouts signed only by the market's program-derived address |
 | **LMSR maths** ([`crates/trayse-lmsr`](crates/trayse-lmsr)) | Q64.64 fixed-point LMSR with certified directed rounding; reserve accounting that can't drift | 0 wrong-side results over 521,664 high-precision reference points; identical results on chain, native and in WebAssembly |
 | **Commitments** ([`crates/trayse-commit`](crates/trayse-commit)) | RFC 8785 canonical JSON, SHA-256, salted parameter commitments; WebAssembly for in-browser verification | Rust, WebAssembly and an independent JavaScript implementation agree on 1,010,586 checks |
-| **Templates** ([`templates/`](templates/)) | Five templates: crypto price at or above / below a level (live), football match result, total goals and both-teams-to-score (written, resolver not built yet) | JSON Schema checks; hashes recomputed in CI |
+| **Templates** ([`templates/`](templates/)) | Five templates: crypto price at or above / below a level and football match result (registered on devnet); total goals and both-teams-to-score (written, not registered yet) | JSON Schema checks; hashes recomputed in CI |
 | **Invariant suite** ([`crates/trayse-invariants`](crates/trayse-invariants)) | The specification's 17 safety invariants as tests, e.g. "the creator cannot resolve their own market" and "funds are never permanently stuck" | `cargo test --workspace` (see below) |
 | **Clients** ([`packages/clients`](packages/clients), [`crates/trayse-client`](crates/trayse-client)) | TypeScript clients generated with Codama for `@solana/kit`; Rust client; deploy, setup, full-path and settlement scripts | The devnet runs above |
+| **Football resolver** ([`crates/trayse-resolver`](crates/trayse-resolver)) | Reads two independent providers (football-data.org, API-Football), waits for a confirmation read, escalates disagreements to a human reviewer queue, builds an evidence bundle, stores it on Arweave, and posts through a separate signing service that only signs `post_outcome` | Replay tests on recorded matches; simulated `post_outcome` on devnet; first live post pending (see above) |
+| **Protocol API** ([`crates/trayse-api`](crates/trayse-api), [`openapi/protocol-v1.json`](openapi/protocol-v1.json)) | Template catalogue, fixture options, registration approval (registrar co-signature), resolution records, evidence, dispute evidence, confidential disclosure | Contract test validates every response against the OpenAPI document; used for the football market above |
+| **SDK and reader** ([`packages/sdk`](packages/sdk), [`crates/trayse-resolution-reader`](crates/trayse-resolution-reader)) | TypeScript: API client, addresses, builders, decoders, verification helpers, subscriptions. Rust: the checks an integrator's program makes before settling | 8 SDK tests plus a live read-only check; 12 reader tests; both used by the example integrator on devnet |
 | **Web app** ([`apps/web`](apps/web)) | Next.js: markets, market page with trade panel and Verify rules, creator flow for price markets, portfolio, redeem and refunds | Used for the devnet run above; deployed on Vercel |
 
-Test suite, 8 December 2026: `cargo test --workspace` gives **259 passed, 0 failed, 30 ignored**. The ignored tests belong to work not built yet (26 for private markets, one each for the football resolver, a portfolio display and the security-review phase) and to one open decision on void rounding dust; each names the phase that will turn it green ([`docs/testing/invariants.md`](docs/testing/invariants.md)).
+Test suite, 8 December 2026: `cargo test --workspace` gives **318 passed, 0 failed, 32 ignored**. The ignored tests belong to work not built yet (most for private markets), live checks that need network keys, and one open decision on void rounding dust; each names the phase that will turn it green ([`docs/testing/invariants.md`](docs/testing/invariants.md)).
 
 ## What is still being built
 
 Being clear about the edges (nothing here claims more than was verified):
 
-- **Not built yet:** the football resolver (two data sources, human escalation), private markets and channels, the indexer and backend (so no price charts or activity feed yet), the protocol website `trayse.tech`, the protocol API and SDK, and mainnet.
+- **Not built yet:** private markets and channels, the indexer and backend (so no price charts or activity feed yet), the protocol website (`trayse.tech` shows the app for now), and mainnet.
+- **Built but not hosted:** the protocol API and the football resolver run on the team's machine, not on a public server; `api.trayse.tech` is not live. The SDK is not published to a package registry.
+- **Football:** the first live football result had not been posted by the submission deadline.
 - **The resolver and arbiter are run by Trayse at launch.** Tier-0 price markets are the exception, because the program checks the price itself. The resolver can't move funds in any case.
 - **Interim automation.** On devnet, `npm run settle` submits the Pyth update and calls `finalize`. Both are permissionless and never touch market funds.
 - **Devnet settings are for testing:** a 10-minute dispute window (the specification uses 24 hours) and placeholder fees and bonds.
@@ -111,10 +120,14 @@ Being clear about the edges (nothing here claims more than was verified):
 ```
 programs/        Anchor programs: trayse-resolution, trayse-markets
 crates/          trayse-lmsr, trayse-commit (+ WASM builds), trayse-templates,
-                 trayse-client, trayse-invariants (the invariant test suite)
+                 trayse-client, trayse-invariants (the invariant test suite),
+                 trayse-resolver (football), trayse-api, trayse-resolution-reader
 templates/       Rule templates, schemas, source declarations, hashes
 idls/            Program interfaces (committed, checked against the build)
-packages/        clients (Codama TypeScript clients and scripts), ui (design tokens)
+packages/        clients (Codama TypeScript clients and scripts), sdk (@trayse/sdk), ui (design tokens)
+examples/        integrator: an outside program and client using only the public interfaces
+openapi/         Protocol API contract (OpenAPI 3.1)
+migrations/      Database schema for the resolver and the API
 apps/web/        The Trayse web app (Next.js)
 deployments/     Devnet addresses and recorded transaction signatures
 docs/            Protocol accounts, invariants, Pyth timestamp research, setup, brand
