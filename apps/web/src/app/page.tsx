@@ -7,11 +7,16 @@ import { EmptyState } from '@/components/trayse/data';
 import { MarketCard } from '@/components/trayse/market-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchMarkets } from '@/lib/chain';
+import { useWalletAddress } from '@/components/trayse/wallet';
+import { fetchMarkets, isPrivate } from '@/lib/chain';
 import { client } from '@/lib/client';
 
 export default function MarketsPage() {
-  const { data, error, isLoading, mutate } = useSWR('markets', () => fetchMarkets(client.rpc), { refreshInterval: 15_000 });
+  const wallet = useWalletAddress();
+  const { data: all, error, isLoading, mutate } = useSWR('markets', () => fetchMarkets(client.rpc), { refreshInterval: 15_000 });
+  // Private markets are not listed (§10), except to their own creator. This is
+  // discovery only: buying is enforced on chain by the approval records.
+  const data = all?.filter((v) => !isPrivate(v.market) || v.market.creator === wallet);
   return (
     <div className="space-y-8">
       <section className="space-y-3">

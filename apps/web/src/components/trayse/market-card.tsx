@@ -4,7 +4,7 @@ import { markets as mkt } from '@trayse/clients';
 import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
-import { OUTCOME_LABELS, PHASE_LABEL, formatUsdc, type MarketView } from '@/lib/chain';
+import { OUTCOME_LABELS, PHASE_LABEL, formatUsdc, isPrivate, type MarketView } from '@/lib/chain';
 import { prices } from '@/lib/wasm';
 
 import { formatDuration, OutcomePrices, useSecondsUntil } from './data';
@@ -21,7 +21,10 @@ export function MarketCard({ view }: { view: MarketView }) {
       className="group flex flex-col gap-4 rounded-[14px] border bg-card p-4 transition-colors hover:border-foreground/20 focus-visible:outline-2"
     >
       <div className="flex items-center justify-between gap-2">
-        {view.record ? <TierBadge tier={0} compact /> : <span />}
+        <span className="flex items-center gap-1.5">
+          {view.record && <TierBadge tier={0} compact />}
+          {isPrivate(m) && <Badge variant="outline">Private</Badge>}
+        </span>
         <Badge variant={open ? 'secondary' : 'outline'}>
           {open ? `Closes in ${formatDuration(left!)}` : m.phase === mkt.MarketPhase.Open ? 'Trading closed' : PHASE_LABEL[m.phase]}
         </Badge>

@@ -50,6 +50,7 @@ export default function CreatePage() {
   const [strikeInput, setStrikeInput] = useState<string | null>(null);
   const [duration, setDuration] = useState(DURATIONS[1].seconds);
   const [fundingText, setFundingText] = useState('100');
+  const [visibility, setVisibility] = useState<mkt.Visibility>(mkt.Visibility.Public);
   const tx = useTx();
   const template = PRICE_TEMPLATES.find((t) => t.key === templateKey)!;
   const feed = FEEDS.find((f) => f.id === feedId)!;
@@ -132,7 +133,7 @@ export default function CreatePage() {
           resolutionEventAuthority: await pdas.eventAuthority(pdas.RESOLUTION_ID),
           eventAuthority: mktEv,
           program: pdas.MARKETS_ID,
-          visibility: mkt.Visibility.Public,
+          visibility,
           questionCommitment,
           ruleCommitment: new Uint8Array(32),
           templateId: templateIdBytes(template.id),
@@ -142,7 +143,8 @@ export default function CreatePage() {
           tradingCutoff: at,
           earliestResolution: at,
           resolveDeadline: at + 24n * 3600n,
-          restricted: false,
+          // A private market must restrict its resolution evidence (§10, INV-13).
+          restricted: visibility === mkt.Visibility.Private,
           price: { feedId: fromHex(feed.id), strikePrice, strikeExpo: expo },
         });
         const fund = await mkt.getFundMarketInstructionAsync({
@@ -230,7 +232,31 @@ export default function CreatePage() {
         </div>
       </Step>
 
-      <Step n={3} title="Preview">
+      <Step n={3} title="Who can trade">
+        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Who can trade">
+          {[
+            { v: mkt.Visibility.Public, name: 'Anyone', text: 'Listed on Trayse. Any wallet can buy.' },
+            {
+              v: mkt.Visibility.Private,
+              name: 'Only wallets I approve',
+              text: 'Private: only approved wallets can buy. You approve them on the market page after creating it.',
+            },
+          ].map((o) => (
+            <button
+              key={o.v}
+              type="button"
+              aria-pressed={visibility === o.v}
+              onClick={() => setVisibility(o.v)}
+              className={cn('space-y-1 rounded-lg border p-3 text-left', visibility === o.v && 'border-brand-text bg-accent')}
+            >
+              <p className="font-medium">{o.name}</p>
+              <p className="text-xs text-muted-foreground">{o.text}</p>
+            </button>
+          ))}
+        </div>
+      </Step>
+
+      <Step n={4} title="Preview">
         <div className="space-y-2 rounded-lg border bg-muted p-4">
           <p className="font-heading text-xl font-semibold">{question}</p>
           <p className="text-xs text-muted-foreground">Rendered from {template.key}. Outcomes: Yes, No.</p>
@@ -238,7 +264,7 @@ export default function CreatePage() {
         {expiry !== null && <Countdown label="Expiry in" until={expiry} />}
       </Step>
 
-      <Step n={4} title="Fund the market">
+      <Step n={5} title="Fund the market">
         <div className="space-y-1.5">
           <Label htmlFor="funding">Funding (USDC)</Label>
           <Input id="funding" inputMode="decimal" className="num" value={fundingText} onChange={(e) => setFundingText(e.target.value)} aria-invalid={!fundingValid} />

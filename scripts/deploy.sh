@@ -5,6 +5,7 @@
 #
 #   scripts/deploy.sh                 # deploy or upgrade both programs
 #   scripts/deploy.sh show            # `solana program show` for both
+#   ONLY=trayse_markets scripts/deploy.sh   # upgrade one program
 #
 # Then: cd packages/clients && npm run setup -- all
 #
@@ -29,7 +30,8 @@ fi
 # CLI errors can echo the URL: never let the API key reach the output.
 exec > >(sed -u 's/api-key=[^&" )]*/api-key=REDACTED/g') 2>&1
 
-PROGRAMS=(trayse_resolution trayse_markets)
+# ONLY=trayse_markets limits a run to one program (e.g. an upgrade of one).
+read -r -a PROGRAMS <<< "${ONLY:-trayse_resolution trayse_markets}"
 show() {
   for p in "${PROGRAMS[@]}"; do
     solana program show --url "$RPC_URL" "$(solana-keygen pubkey "$KEYS/$p-keypair.json")"

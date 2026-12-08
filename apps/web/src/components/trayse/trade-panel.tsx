@@ -12,7 +12,7 @@ import useSWR from 'swr';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { OUTCOME_LABELS, formatShares, formatUsdc, parseUsdc } from '@/lib/chain';
+import { OUTCOME_LABELS, buyAccess, formatShares, formatUsdc, isPrivate, parseUsdc } from '@/lib/chain';
 import { client } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { prices, quoteBuy, quoteSell } from '@/lib/wasm';
@@ -56,6 +56,11 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
   const slipValid = Number.isFinite(slip) && slip >= 0 && slip <= 50;
   const snapshot = snapshotOf(market);
   const overHolding = side === 'sell' && amount !== null && amount > held;
+  // Private market: which approval record this wallet buys with, if any.
+  const { data: access } = useSWR(wallet && isPrivate(market) ? ['buy-access', String(address), wallet] : null, () =>
+    buyAccess(client.rpc, address, market, wallet!),
+  );
+  const buyBlocked = side === 'buy' && isPrivate(market) && !!wallet && access?.allowed !== true;
 
   const { data: quote, error } = useSWR(
     amount && amount > 0n && !overHolding ? ['quote', String(address), side, outcome, String(amount), snapshot] : null,
@@ -109,6 +114,8 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
               outcome,
               amount: quote.amount,
               minShares: minOut > 0n ? minOut : 1n,
+              marketAccess: access?.marketAccess,
+              channelMember: access?.channelMember,
             }),
           ];
         }
@@ -224,10 +231,17 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
         </p>
       )}
 
+      {buyBlocked && access && (
+        <p role="status" className="rounded-md border p-2 text-xs text-muted-foreground">
+          This market is private. Only wallets the creator approves can buy. Selling, redeeming and refunds stay open to anyone
+          holding shares.
+        </p>
+      )}
+
       {!wallet ? (
         <p className="text-center text-sm text-muted-foreground">Connect a wallet to trade.</p>
       ) : (
-        <Button className="h-10 w-full" disabled={!shown || !slipValid || tx.busy || !collateralMint} onClick={() => void submit()}>
+        <Button className="h-10 w-full" disabled={!shown || !slipValid || tx.busy || !collateralMint || buyBlocked} onClick={() => void submit()}>
           {tx.busy ? 'Waiting for wallet…' : side === 'buy' ? `Buy ${OUTCOME_LABELS[outcome]}` : `Sell ${OUTCOME_LABELS[outcome]}`}
         </Button>
       )}

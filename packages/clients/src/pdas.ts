@@ -72,6 +72,10 @@ export const market = (creatorWallet: Address, number: bigint | number) =>
   find(MARKETS_ID, [text('market'), addr(creatorWallet), u64(number)]);
 export const marketAccess = (marketPda: Address, wallet: Address) =>
   find(MARKETS_ID, [text('market_access'), addr(marketPda), addr(wallet)]);
+export const channel = (creatorWallet: Address, number: bigint | number) =>
+  find(MARKETS_ID, [text('channel'), addr(creatorWallet), u64(number)]);
+export const channelMember = (channelPda: Address, wallet: Address) =>
+  find(MARKETS_ID, [text('channel_member'), addr(channelPda), addr(wallet)]);
 export const position = (marketPda: Address, wallet: Address) =>
   find(MARKETS_ID, [text('position'), addr(marketPda), addr(wallet)]);
 export const vault = (marketPda: Address) => find(MARKETS_ID, [text('vault'), addr(marketPda)]);

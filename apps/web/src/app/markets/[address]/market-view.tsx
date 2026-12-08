@@ -3,11 +3,12 @@
 // Market page (2.7.2, 2.7.5): question, outcomes and prices, rules with
 // "Verify rules", liquidity, cut-off, creator, resolution status, the trade
 // panel, and the holder's own position with redeem or refund.
-import { type Address, isAddress } from '@solana/kit';
+import { type Address, address as toAddress, isAddress } from '@solana/kit';
 import { findAssociatedTokenPda, getCreateAssociatedTokenIdempotentInstructionAsync, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token';
 import { markets as mkt, pdas, resolution as res } from '@trayse/clients';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
 import useSWR from 'swr';
 
 import { AddressDisplay, Countdown, EmptyState, OutcomePrices, StatusBanner, useNow } from '@/components/trayse/data';
@@ -18,15 +19,18 @@ import { useWalletAddress } from '@/components/trayse/wallet';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  APPROVALS_PER_TX,
   OUTCOME_LABELS,
   PHASE_LABEL,
   expiryUtc,
   fetchAppConfig,
+  fetchApprovedTraders,
   fetchMarket,
   fetchPriceSettlement,
   formatShares,
   formatUsdc,
   hex,
+  isPrivate,
   templateIdBytes,
   usd,
 } from '@/lib/chain';
@@ -88,6 +92,7 @@ function MarketBody({ address }: { address: Address }) {
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             {r && <TierBadge tier={0} />}
+            {isPrivate(m) && <span className="rounded-full border px-2 py-0.5 text-xs">Private</span>}
             <span className="rounded-full border px-2 py-0.5 text-xs">{PHASE_LABEL[m.phase]}</span>
             {view.template && <span className="font-mono text-xs text-muted-foreground">{view.template.key}</span>}
           </div>
@@ -193,6 +198,7 @@ function MarketBody({ address }: { address: Address }) {
         )}
         {wallet && position && <PositionCard address={address} view={view} position={position} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
         {wallet === m.creator && <CreatorCard address={address} view={view} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
+        {wallet === m.creator && isPrivate(m) && !settled && m.phase !== mkt.MarketPhase.Cancelled && <ApprovalsCard address={address} />}
       </aside>
     </div>
   );
@@ -391,6 +397,108 @@ function CreatorCard({
         Withdraw liquidity
       </Button>
       <TxStatus state={tx.state} />
+    </section>
+  );
+}
+
+/**
+ * Approved traders of a private market (Flow 5 in part; Phase 4.3): the
+ * creator approves wallets by address, up to APPROVALS_PER_TX in one
+ * transaction, and revokes them. Each approval is an on-chain record the
+ * creator pays rent for. Revoking stops buying only; positions stay.
+ */
+function ApprovalsCard({ address }: { address: Address }) {
+  const tx = useTx();
+  const [text, setText] = useState('');
+  const { data: approved, mutate } = useSWR(['approved-traders', address], () => fetchApprovedTraders(client.rpc, address), {
+    refreshInterval: 15_000,
+  });
+  const entries = text.split(/[\s,]+/).filter(Boolean);
+  const invalid = entries.filter((s) => !isAddress(s));
+  const wallets = [...new Set(entries.filter((s) => isAddress(s)))];
+  const tooMany = wallets.length > APPROVALS_PER_TX;
+  const canApprove = wallets.length > 0 && invalid.length === 0 && !tooMany && !tx.busy;
+
+  async function approve() {
+    const creator = client.identity;
+    await tx.send(
+      async () => {
+        const eventAuthority = await pdas.eventAuthority(pdas.MARKETS_ID);
+        return Promise.all(
+          wallets.map((w) =>
+            mkt.getApproveTraderInstructionAsync({ creator, market: address, eventAuthority, program: pdas.MARKETS_ID, wallet: toAddress(w) }),
+          ),
+        );
+      },
+      () => {
+        setText('');
+        void mutate();
+      },
+    );
+  }
+
+  async function revoke(access: Address) {
+    const creator = client.identity;
+    await tx.send(
+      async () => [
+        mkt.getRevokeTraderInstruction({
+          creator,
+          market: address,
+          access,
+          eventAuthority: await pdas.eventAuthority(pdas.MARKETS_ID),
+          program: pdas.MARKETS_ID,
+        }),
+      ],
+      () => void mutate(),
+    );
+  }
+
+  return (
+    <section aria-labelledby="approved-traders" className="space-y-3 rounded-[14px] border p-4">
+      <h2 id="approved-traders" className="font-heading text-lg font-semibold">
+        Approved traders
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Only wallets you approve can buy in this private market. Each approval is an account on Solana that you pay rent for (about
+        0.0015 SOL). Revoking stops new buys; the wallet keeps its shares and can still sell or redeem.
+      </p>
+      <div className="space-y-1.5">
+        <label htmlFor="approve-wallets" className="text-sm font-medium">
+          Wallet addresses
+        </label>
+        <textarea
+          id="approve-wallets"
+          rows={3}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            tx.reset();
+          }}
+          placeholder="One address per line"
+          aria-invalid={invalid.length > 0 || tooMany}
+          className="w-full rounded-md border bg-background p-2 font-mono text-xs"
+        />
+        {invalid.length > 0 && <p className="text-xs text-no-text">Not a Solana address: {invalid[0]}</p>}
+        {tooMany && <p className="text-xs text-no-text">Up to {APPROVALS_PER_TX} wallets per transaction.</p>}
+      </div>
+      <Button className="w-full" disabled={!canApprove} onClick={() => void approve()}>
+        {wallets.length > 1 ? `Approve ${wallets.length} wallets` : 'Approve wallet'}
+      </Button>
+      <TxStatus state={tx.state} />
+      {approved && approved.length > 0 ? (
+        <ul className="space-y-1.5 text-sm" aria-label="Approved wallets">
+          {approved.map((a) => (
+            <li key={a.address} className="flex items-center justify-between gap-2">
+              <AddressDisplay value={a.access.wallet} />
+              <Button size="sm" variant="outline" disabled={tx.busy} onClick={() => void revoke(a.address)}>
+                Revoke
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : approved ? (
+        <p className="text-xs text-muted-foreground">No wallets approved yet.</p>
+      ) : null}
     </section>
   );
 }

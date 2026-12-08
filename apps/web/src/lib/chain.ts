@@ -220,6 +220,59 @@ export async function fetchPositions(rpc: Rpc<SolanaRpcApi>, owner: Address) {
   }));
 }
 
+// ---------------------------------------------------------------------------
+// Private markets (Phase 4.3): approvals are on-chain records
+// ---------------------------------------------------------------------------
+
+/** The default key: a market with no channel stores it in `channel`. */
+const NO_CHANNEL = '11111111111111111111111111111111';
+
+export const isPrivate = (m: mkt.Market) => m.visibility === mkt.Visibility.Private;
+
+export type BuyAccess = { allowed: boolean; marketAccess?: Address; channelMember?: Address };
+
+/**
+ * Whether `wallet` may buy, and which approval record `buy` needs (§21.5):
+ * public market or creator, no record; otherwise an approved
+ * `MarketAccess`, or an approved `ChannelMember` of the market's channel.
+ * The program re-checks all of this; this only picks the account to pass.
+ */
+export async function buyAccess(rpc: Rpc<SolanaRpcApi>, address: Address, m: mkt.Market, wallet: Address): Promise<BuyAccess> {
+  if (!isPrivate(m) || wallet === m.creator) return { allowed: true };
+  const accessAddress = await pdas.marketAccess(address, wallet);
+  const access = await mkt.fetchMaybeMarketAccess(rpc, accessAddress);
+  if (access.exists && access.data.status === mkt.AccessStatus.Approved) return { allowed: true, marketAccess: accessAddress };
+  if (m.channel !== NO_CHANNEL) {
+    const memberAddress = await pdas.channelMember(m.channel, wallet);
+    const member = await mkt.fetchMaybeChannelMember(rpc, memberAddress);
+    if (member.exists && member.data.status === mkt.MemberStatus.Approved) return { allowed: true, channelMember: memberAddress };
+  }
+  return { allowed: false };
+}
+
+/** Wallets with an approved `MarketAccess` for `market` (market sits at byte 10: disc 8, version 1, bump 1). */
+export async function fetchApprovedTraders(rpc: Rpc<SolanaRpcApi>, market: Address) {
+  const disc = b58.decode(mkt.getMarketAccessDiscriminatorBytes()) as Base58EncodedBytes;
+  const marketB58 = b58.decode(getAddressEncoder().encode(market)) as Base58EncodedBytes;
+  const accounts = await rpc
+    .getProgramAccounts(pdas.MARKETS_ID, {
+      encoding: 'base64',
+      filters: [
+        { memcmp: { offset: 0n, bytes: disc, encoding: 'base58' } },
+        { memcmp: { offset: 10n, bytes: marketB58, encoding: 'base58' } },
+      ],
+    })
+    .send();
+  const enc = getBase64Encoder();
+  return accounts
+    .map((a) => ({ address: a.pubkey, access: mkt.getMarketAccessDecoder().decode(enc.encode(a.account.data[0])) }))
+    .filter((a) => a.access.status === mkt.AccessStatus.Approved)
+    .sort((x, y) => Number(y.access.updatedAt - x.access.updatedAt));
+}
+
+/** Approvals per transaction from the app: 11 fit in one packet (4.3.4); one is kept spare. */
+export const APPROVALS_PER_TX = 10;
+
 export async function fetchAppConfig(rpc: Rpc<SolanaRpcApi>) {
   const c = await mkt.fetchMaybeAppConfig(rpc, await pdas.appConfig());
   return c.exists ? c.data : null;
@@ -337,7 +390,8 @@ export function explainError(e: unknown): { message: string; nothingMoved: boole
     const msg =
       PLAIN[code] ??
       (code < 6100 ? mkt.getTrayseMarketsErrorMessage(code as mkt.TrayseMarketsError) : `Program error ${code}`);
-    return { message: `${msg}${/Nothing moved/.test(msg) ? '' : ' Nothing moved.'}`, nothingMoved: true };
+    const sentence = /[.!?]$/.test(msg) ? msg : `${msg}.`;
+    return { message: `${sentence}${/Nothing moved/.test(msg) ? '' : ' Nothing moved.'}`, nothingMoved: true };
   }
   if (/insufficient (funds|lamports)/i.test(text)) {
     return { message: 'Not enough balance for this transaction. Nothing moved.', nothingMoved: true };
