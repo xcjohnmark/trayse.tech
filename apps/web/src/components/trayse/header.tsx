@@ -13,6 +13,7 @@ const NAV = [
   { href: '/', label: 'Markets' },
   { href: '/create', label: 'Create' },
   { href: '/portfolio', label: 'Portfolio' },
+  { href: '/protocol', label: 'Protocol' },
 ];
 
 export function SiteHeader() {

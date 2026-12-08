@@ -40,7 +40,10 @@ export function TierBadge({ tier, compact = false }: { tier: number; compact?: b
 
 type Check = { state: 'idle' | 'running' | 'match' | 'mismatch' | 'error'; computed?: string; onChain?: string; note?: string };
 
-export function VerifyRules({ template, templateAddress }: { template: PriceTemplate; templateAddress: string }) {
+/** Any template: the price templates and those in the protocol library. */
+export type TemplateRef = { id: string; version: number; key: string };
+
+export function VerifyRules({ template, templateAddress }: { template: TemplateRef; templateAddress: string }) {
   const [check, setCheck] = useState<Check>({ state: 'idle' });
 
   async function run() {
