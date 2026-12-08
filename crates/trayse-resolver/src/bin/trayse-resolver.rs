@@ -50,6 +50,51 @@ fn run(args: &[String]) -> Result<(), String> {
                 serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?
             );
         }
+        ["pairs", date] => {
+            // Every match on `date` in a competition both cover, with its
+            // secondary counterpart, status and regulation score at both.
+            let p = primary()?.all_on(date, now()).map_err(|e| e.to_string())?;
+            let s = secondary()?
+                .all_on(date, now())
+                .map_err(|e| e.to_string())?;
+            for (code, m) in &p {
+                let Some(league) = secondary_league(code) else {
+                    continue;
+                };
+                let cands: Vec<_> = s
+                    .iter()
+                    .filter(|(l, _)| *l == league)
+                    .map(|(_, r)| r.clone())
+                    .collect();
+                let k = m.provider_kickoff.unwrap_or_default();
+                match find_secondary(m, k, &cands) {
+                    Match::Found(id) => {
+                        let c = cands
+                            .iter()
+                            .find(|c| c.fixture_id == id)
+                            .expect("candidate");
+                        println!(
+                            "{code} {} {} v {} | {} {:?} {:?} | {} {} {:?} {:?} first={:?}",
+                            m.fixture_id,
+                            m.home_team,
+                            m.away_team,
+                            m.provider_status,
+                            m.status,
+                            m.regulation,
+                            id,
+                            c.provider_status,
+                            c.status,
+                            c.regulation,
+                            c.actual_kickoff
+                        );
+                    }
+                    other => println!(
+                        "{code} {} {} v {} | {} -> {other:?}",
+                        m.fixture_id, m.home_team, m.away_team, m.provider_status
+                    ),
+                }
+            }
+        }
         ["match", code, date] => {
             let league =
                 secondary_league(code).ok_or(format!("{code} is not covered by both providers"))?;

@@ -151,6 +151,25 @@ impl FixtureSource for ApiFootball {
 }
 
 impl ApiFootball {
+    /// Every fixture on one UTC date with its league id.
+    pub fn all_on(&self, date: &str, now: i64) -> Result<Vec<(u32, MatchReport)>, ProviderError> {
+        let url = format!("{BASE}/fixtures?date={date}");
+        let body = http_get(&url, "x-apisports-key", &self.key)?;
+        let sha = hex(&trayse_commit::sha256(&body));
+        fixtures(&body)?
+            .iter()
+            .map(|f| {
+                let league = f
+                    .get("league")
+                    .and_then(|l| l.get("id"))
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u32::try_from(n).ok())
+                    .unwrap_or(0);
+                report_from_fixture(f, url.clone(), sha.clone(), now).map(|r| (league, r))
+            })
+            .collect()
+    }
+
     /// One league's fixtures on one UTC date, as reports (for matching).
     ///
     /// Asks for the whole date and filters by league locally: the free plan

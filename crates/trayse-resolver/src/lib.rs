@@ -10,5 +10,6 @@
 
 pub mod config;
 pub mod matching;
+pub mod modules;
 pub mod providers;
 pub mod report;

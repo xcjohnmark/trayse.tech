@@ -157,6 +157,36 @@ impl FixtureSource for FootballData {
 }
 
 impl FootballData {
+    /// Every match on one UTC date across the plan's competitions, with
+    /// each match's competition code.
+    pub fn all_on(
+        &self,
+        date: &str,
+        now: i64,
+    ) -> Result<Vec<(String, MatchReport)>, ProviderError> {
+        let url = format!("{BASE}/matches?dateFrom={date}&dateTo={date}");
+        let body = http_get(&url, "X-Auth-Token", &self.token)?;
+        let sha = hex(&trayse_commit::sha256(&body));
+        let v: Value =
+            serde_json::from_slice(&body).map_err(|e| ProviderError::Malformed(e.to_string()))?;
+        Ok(v.get("matches")
+            .and_then(Value::as_array)
+            .map(|ms| {
+                ms.iter()
+                    .map(|m| {
+                        let code = m
+                            .get("competition")
+                            .and_then(|c| c.get("code"))
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string();
+                        (code, report_from_match(m, url.clone(), sha.clone(), now))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
     /// One competition's matches on one UTC date, as reports (used by
     /// fixture matching and the admission check).
     pub fn matches_on(
