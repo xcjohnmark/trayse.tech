@@ -84,8 +84,13 @@ export function WalletButton() {
   );
 }
 
-/** The connected address, or null. */
+/**
+ * The connected address, or null. Null on the server and during hydration
+ * too, so a page that already has a connected wallet (after a client-side
+ * navigation or a restored connection) hydrates to the same HTML.
+ */
 export function useWalletAddress(): Address | null {
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const connected = useConnectedWallet(client);
-  return connected ? address(connected.account.address) : null;
+  return hydrated && connected ? address(connected.account.address) : null;
 }

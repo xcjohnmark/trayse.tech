@@ -29,6 +29,17 @@ For a local network, run `scripts/local-network.sh` and `npm run setup -- all` i
 - `src/wasm`: generated WASM bindings; see its README.
 - Tokens come from `packages/ui/tokens.css`.
 
+## Deploy (Vercel)
+
+The Vercel project `trayse-app` builds from this repository on every push:
+
+| Setting | Value |
+|---|---|
+| Root directory | `apps/web` (files outside it are included) |
+| Install command | `npm ci --omit=dev --prefix ../../packages/clients && npm install` |
+| Framework, Node | Next.js, 24.x |
+| Environment | `PYTH_API_KEY` (server only, set in the Vercel dashboard). Without it `/api/spot` answers 503 and the creator form asks for the strike without a "now about" price |
+
 ## Checks
 
 ```bash

@@ -1,0 +1,13 @@
+{
+  "cluster": "devnet",
+  "resolutionProgram": "8tu1BiEA4LSrMxPyT8kzR1CVG1BtZanngcy51Do2ZyiC",
+  "marketsProgram": "i9peEgj1KkjXARB9y7uZLuFpg8sgvyqrJcm1kTCupUc",
+  "deployer": "375QS4KYMQsHnmkxuBBgiLVcGtchJF5dpRivYxyrbkws",
+  "collateralMint": "9Z1J13Cx2NxoB4JczkBDte4zvLAz6sdYUJdrh4HubXGm",
+  "treasury": "Hdy65ma7gwGQvDxN78k1AaxxAcGsMuERyZGCQPixzg7A",
+  "feeDestination": "Hdy65ma7gwGQvDxN78k1AaxxAcGsMuERyZGCQPixzg7A",
+  "templates": {
+    "crypto.price_at_time.gte@1": "22HWW2pVDLMr6rbiBL8VfzjZqduUCW9BmLddTs7AYgr9",
+    "crypto.price_at_time.lt@1": "6YpYpwFu9bfHVboKpa9dgh1iwz4AnrmKLvRHHE4N2sX8"
+  }
+}

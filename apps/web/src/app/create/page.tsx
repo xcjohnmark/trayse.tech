@@ -211,7 +211,11 @@ export default function CreatePage() {
           <div className="space-y-1.5">
             <Label htmlFor="strike">Strike (USD)</Label>
             <Input id="strike" inputMode="decimal" className="num" value={strikeText} onChange={(e) => setStrikeInput(e.target.value)} aria-invalid={strikeText !== '' && !strikeValid} />
-            <p className="text-xs text-muted-foreground">{spot ? `Now about ${usd(spot.toFixed(2))} (Pyth).` : 'Loading the current price…'}</p>
+            <p className="text-xs text-muted-foreground">{spot
+                ? `Now about ${usd(spot.toFixed(2))} (Pyth).`
+                : spot === null
+                  ? 'The current price is unavailable; enter the strike yourself.'
+                  : 'Loading the current price…'}</p>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Expiry (trading closes at the same moment)</Label>

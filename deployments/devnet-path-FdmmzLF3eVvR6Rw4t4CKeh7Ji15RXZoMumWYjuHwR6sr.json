@@ -1,0 +1,37 @@
+{
+  "cluster": "devnet",
+  "market": "FdmmzLF3eVvR6Rw4t4CKeh7Ji15RXZoMumWYjuHwR6sr",
+  "resolution": "GUazfPnpQe5G18fbqgUdCHfKakEsC9n93zfxnsKCgB1v",
+  "priceUpdate": "3Qae9NEPEE17PDEgtdaacsmv5FLQkaiArJNvNRbkoC6x",
+  "priceUpdateOwner": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
+  "strike": "4758000000000e-8",
+  "settlementPrice": "4770144150531e-8",
+  "publishTime": 1796717905,
+  "prevPublishTime": 1796717904,
+  "expiry": "1796717905",
+  "winningOutcome": 0,
+  "phase": "SettledResolved",
+  "vaultAfter": "267480",
+  "accruedFees": "267477",
+  "balances": {
+    "trader 0": "26112929",
+    "trader 1": "13343169"
+  },
+  "signatures": {
+    "create_market": "37Ym2PhNqqoxZrVKwBRQ3VbvBBZXiVbHxaZREkZog5zPPzSd9L92tCdrEAwAk8RwShAH2wFWiTzd1L3uERcAHLT1",
+    "fund_market": "XX1EfEY5LUpvKDjD573wj3VHcNgycb8SF9eyN2rmm6iY5zLkWgnf1diWC3ULtEnFgASDxKDtfu9punG8X5byL5R",
+    "fund trader 0": "2xJVHAKADkTUaFHCbjp6njCGExStfBZMzE2kVktxGDhCVn1druD88m6bafxhMMMxi4TFY18fBHQiQ5hu49ApHHFB",
+    "buy outcome 0": "2VHq2ogG7oJzizgU4191BNGMnb8caGeCm58y7BMv2454DFsT6sf4Bh1jm5k7rKZ78wsRdoGdCurruCUiS2syfUu8",
+    "sell outcome 0": "45iQwxB8oqFMLEWDfUgz1Fsgt3byqg9YmsVsBwYVtxyDWwvUbf9SkNh4pKdnCAYXvWfJ7zvxsinaPrcMYc7CV4aL",
+    "fund trader 1": "TGQJSLYSC9HtGkSPkxKZfWcTDuq7NHX4h23rwmFy9o6jrJEAF5hahPXNkKXK4KqQK7dKHYsF34Jry9XWmU57LDQ",
+    "buy outcome 1": "5gKNaL6hSQB1GykUT95qTatqT8vFfUhF4fBdPPzh2DJyd5r7dykn42VsWJbgjWmt9tDdN12QHXP4vNb3hFHfpnsp",
+    "sell outcome 1": "384yHeKNrCN9gDZpUWouvCmvCDyUtUpHMCsncqbhPeg3SJ2kEAGeQeozQewPCQo6Zo6va8j5CGDQbmJBLn6BZkBt",
+    "pyth post 1": "7hMjxvwZU4u2iHBmf6v9Z2rrxE5ywVUrXNTDgnqps52gxR3FEuyChENJapcxPv3J2hKSy6jagGYXk9gKpm9AXWM",
+    "pyth post 2": "5YZGTWLBcskwzLgPp6EwRrKj9k6kb83MMEr9ytjSLdmmZoRKT3nx6qpjV3DWC74Gngx4Eonryyp1bBSFc2PMUUhv",
+    "resolve_with_pyth": "5nAaPC4AdX6aSeAfqJXa61eo82fxhywwfVmvmt4fUt7CGVRUpH9Enj7t26Kk1xef4dhhRFSkYQF5sEFn5LzVE9N2",
+    "finalize": "4kLiDZxt2PBbbVmRDoSer4sYAaissjHvQnxmKCgVX9A1ZLyDQLebdPuth81ZcT8i7uYQmfFL25U32NacAwTNKnBQ",
+    "redeem outcome 0": "Nv8nzTYBndkxpdbzTstBi2wqWRBmmmnMvDREXfjFXSXaFJM1DeVVXMYFHkTB47CjkDt37G3KYW31xB7XKUDu3Zz",
+    "redeem outcome 1": "Zd8RKqRpjCuup7L328gGqbLfUtoE2TYRawb13opsZvBUS5QgzR3LwKL7ruf76WvZ41uSMvpu5cfQfNMyUATAXLM",
+    "withdraw_liquidity": "4rgiHjC23qwVMKVUJ9Nn5ZYiRAENrFaLzJpMAQiBhHn3GAL2kBjyG2n8Pvnc47vrTz7AsbcFcihjaDtDMKSAuKp9"
+  }
+}
