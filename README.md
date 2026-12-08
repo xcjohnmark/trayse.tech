@@ -112,7 +112,7 @@ Being clear about the edges (nothing here claims more than was verified):
 
 - **Not built yet:** the off-chain half of private markets (invitation links, access requests, encrypted question text) and channel screens in the app; the indexer and backend (the price chart and activity feed read the market's recent transactions directly, so older history is not shown); and mainnet.
 - **Built but not hosted:** the protocol API and the football resolver run on the team's machine, not on a public server; `api.trayse.tech` is not live. The SDK is not published to a package registry.
-- **Football:** the first live football result had not been posted by the submission deadline.
+- **Football:** the first live result (Villarreal v Sabah, 8 Dec) had not been posted by the submission deadline. The resolver read the match as finished at 19:50 UTC and, by design, waits the template's 120-minute confirmation delay before its second read; it is due to post after 21:50 UTC.
 - **The resolver and arbiter are run by Trayse at launch.** Tier-0 price markets are the exception, because the program checks the price itself. The resolver can't move funds in any case. On devnet one deployer key holds the upgrade, governance, arbiter and admin roles; every key and its limits are listed in [`docs/security/authorities.md`](docs/security/authorities.md).
 - **Interim automation.** On devnet, `npm run settle` submits the Pyth update and calls `finalize`. Both are permissionless and never touch market funds.
 - **Devnet settings are for testing:** a 10-minute dispute window (the specification uses 24 hours) and placeholder fees and bonds.
