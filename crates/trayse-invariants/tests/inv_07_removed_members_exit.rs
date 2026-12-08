@@ -111,7 +111,6 @@ impl Setup {
 /// resolution and claiming a refund after a void each succeed; `buy` is
 /// rejected.
 #[test]
-#[ignore = "phase 4.3"]
 fn accept_removed_member_sells_redeems_and_claims_refund_but_cannot_buy() {
     let mut s = setup();
     let resolved = s.private_market(0);
@@ -152,7 +151,6 @@ fn accept_removed_member_sells_redeems_and_claims_refund_but_cannot_buy() {
 /// The same for a market-level approval that is revoked: the holder sells
 /// and cannot buy.
 #[test]
-#[ignore = "phase 4.3"]
 fn accept_revoked_trader_sells_but_cannot_buy() {
     let mut s = setup();
     let mr = s.private_market(0);
@@ -180,7 +178,6 @@ fn accept_revoked_trader_sells_but_cannot_buy() {
 /// Boundary: removal while a sale is in flight, in one transaction (both
 /// orders) and in two transactions of the same slot (both orders).
 #[test]
-#[ignore = "phase 4.3"]
 fn boundary_removal_while_sale_in_flight() {
     for (same_tx, remove_first) in [(true, true), (true, false), (false, true), (false, false)] {
         let mut s = setup();
@@ -225,7 +222,6 @@ fn boundary_removal_while_sale_in_flight() {
 /// Boundary: removal after the cut-off; the member still redeems after
 /// resolution.
 #[test]
-#[ignore = "phase 4.3"]
 fn boundary_removal_after_cutoff() {
     let mut s = setup();
     let mr = s.private_market(0);
@@ -244,7 +240,6 @@ fn boundary_removal_after_cutoff() {
 
 /// Boundary: removal and re-approval: the member buys again.
 #[test]
-#[ignore = "phase 4.3"]
 fn boundary_removal_and_reapproval() {
     let mut s = setup();
     let mr = s.private_market(0);

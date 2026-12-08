@@ -4,6 +4,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::errors::MarketsError;
+use crate::events::*;
 use crate::state::*;
 
 /// `create_channel`: an active creator opens a channel. The channel number
@@ -42,8 +43,8 @@ pub struct CreateChannel<'info> {
 
 /// `approve_member`: the channel owner approves `wallet`. Creates the
 /// membership record (owner pays rent, spec §24.1) or re-approves a removed
-/// one. Stage 2: set `status = Approved`; increment `member_count` only on a
-/// change from not-approved.
+/// one. Sets `status = Approved`; increments `member_count` only on a change
+/// from not-approved.
 #[event_cpi]
 #[derive(Accounts)]
 #[instruction(wallet: Pubkey)]
@@ -119,4 +120,130 @@ pub struct LeaveChannel<'info> {
         has_one = wallet @ MarketsError::NotRecordOwner,
     )]
     pub member: Account<'info, ChannelMember>,
+}
+
+// ---------------------------------------------------------------------------
+// Handlers (Phase 4.3)
+// ---------------------------------------------------------------------------
+
+/// Opens channel number `creator_account.channel_count`, then increments it.
+pub fn create_channel_handler(ctx: Context<CreateChannel>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let creator_account = &mut ctx.accounts.creator_account;
+    let channel_number = creator_account.channel_count;
+    creator_account.channel_count = channel_number
+        .checked_add(1)
+        .ok_or(MarketsError::MathOverflow)?;
+
+    let channel_key = ctx.accounts.channel.key();
+    let creator = ctx.accounts.creator.key();
+    ctx.accounts.channel.set_inner(Channel {
+        layout_version: LAYOUT_VERSION,
+        bump: ctx.bumps.channel,
+        creator,
+        channel_number,
+        status: ChannelStatus::Active,
+        member_count: 0,
+        created_at: now,
+        updated_at: now,
+    });
+    emit_cpi!(ChannelCreated {
+        channel: channel_key,
+        creator,
+        channel_number,
+        created_at: now,
+    });
+    Ok(())
+}
+
+/// Approves `wallet`. A new record (layout version 0; its zeroed status
+/// would read as Approved) and a Removed one both count as a change and
+/// increment `member_count`; re-approving an approved member changes nothing.
+pub fn approve_member_handler(ctx: Context<ApproveMember>, wallet: Pubkey) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let channel_key = ctx.accounts.channel.key();
+    let member_key = ctx.accounts.member.key();
+    let member = &mut ctx.accounts.member;
+    let was_approved = member.layout_version != 0 && member.status == MemberStatus::Approved;
+    if member.layout_version == 0 {
+        member.layout_version = LAYOUT_VERSION;
+        member.bump = ctx.bumps.member;
+        member.channel = channel_key;
+        member.wallet = wallet;
+    }
+    if was_approved {
+        return Ok(());
+    }
+    member.status = MemberStatus::Approved;
+    member.updated_at = now;
+    let channel = &mut ctx.accounts.channel;
+    channel.member_count = channel
+        .member_count
+        .checked_add(1)
+        .ok_or(MarketsError::MathOverflow)?;
+    channel.updated_at = now;
+    emit_cpi!(MemberApproved {
+        channel: channel_key,
+        member: member_key,
+        wallet,
+        member_count: channel.member_count,
+        approved_at: now,
+    });
+    Ok(())
+}
+
+/// Sets an approved membership to Removed. Positions are untouched (P9).
+/// Removing a member already removed changes nothing.
+fn remove(
+    channel: &mut Account<Channel>,
+    member: &mut Account<ChannelMember>,
+    now: i64,
+) -> Result<bool> {
+    if member.status != MemberStatus::Approved {
+        return Ok(false);
+    }
+    member.status = MemberStatus::Removed;
+    member.updated_at = now;
+    channel.member_count = channel
+        .member_count
+        .checked_sub(1)
+        .ok_or(MarketsError::MathOverflow)?;
+    channel.updated_at = now;
+    Ok(true)
+}
+
+pub fn remove_member_handler(ctx: Context<RemoveMember>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    if !remove(&mut ctx.accounts.channel, &mut ctx.accounts.member, now)? {
+        return Ok(());
+    }
+    let event = removed_event(&ctx.accounts.channel, &ctx.accounts.member, false, now);
+    emit_cpi!(event);
+    Ok(())
+}
+
+pub fn leave_channel_handler(ctx: Context<LeaveChannel>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    if !remove(&mut ctx.accounts.channel, &mut ctx.accounts.member, now)? {
+        return Ok(());
+    }
+    let event = removed_event(&ctx.accounts.channel, &ctx.accounts.member, true, now);
+    emit_cpi!(event);
+    Ok(())
+}
+
+fn removed_event(
+    channel: &Account<Channel>,
+    member: &Account<ChannelMember>,
+    left: bool,
+    now: i64,
+) -> MemberRemoved {
+    MemberRemoved {
+        channel: channel.key(),
+        member: member.key(),
+        wallet: member.wallet,
+        left,
+        member_count: channel.member_count,
+        removed_at: now,
+    }
 }

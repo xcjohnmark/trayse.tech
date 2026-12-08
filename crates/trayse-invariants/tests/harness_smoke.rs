@@ -24,8 +24,8 @@ fn programs_load_with_upgrade_authority_fixture() {
 
 /// With the upgrade authority signing, every `initialize` account
 /// constraint passes and the handler runs: the Resolution program (Phase
-/// 2.1) creates its configuration; the Markets stub returns
-/// `NotImplemented`. This is what proves the ProgramData fixture is right.
+/// 2.1) creates its configuration, and so does Markets (Phase 2.3).
+/// This is what proves the ProgramData fixture is right.
 ///
 /// The outsider goes first: once the configuration exists, a second
 /// `initialize` fails earlier, in Anchor's `init` (account already in use).

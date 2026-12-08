@@ -608,3 +608,54 @@ pub fn cancel_market_handler(ctx: Context<CancelMarket>) -> Result<()> {
     });
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// Private-market approvals (Phase 4.3)
+// ---------------------------------------------------------------------------
+
+/// Approves `wallet` for a private market: initialises a new record or
+/// re-approves a revoked one. Re-approving an approved wallet changes nothing.
+pub fn approve_trader_handler(ctx: Context<ApproveTrader>, wallet: Pubkey) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let market_key = ctx.accounts.market.key();
+    let access_key = ctx.accounts.access.key();
+    let access = &mut ctx.accounts.access;
+    let was_approved = access.layout_version != 0 && access.status == AccessStatus::Approved;
+    if access.layout_version == 0 {
+        access.layout_version = LAYOUT_VERSION;
+        access.bump = ctx.bumps.access;
+        access.market = market_key;
+        access.wallet = wallet;
+    }
+    if was_approved {
+        return Ok(());
+    }
+    access.status = AccessStatus::Approved;
+    access.updated_at = now;
+    emit_cpi!(TraderApproved {
+        market: market_key,
+        access: access_key,
+        wallet,
+        approved_at: now,
+    });
+    Ok(())
+}
+
+/// Revokes an approval. Positions are untouched (P9). Revoking a revoked
+/// record changes nothing.
+pub fn revoke_trader_handler(ctx: Context<RevokeTrader>) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    let access = &mut ctx.accounts.access;
+    if access.status != AccessStatus::Approved {
+        return Ok(());
+    }
+    access.status = AccessStatus::Revoked;
+    access.updated_at = now;
+    emit_cpi!(TraderRevoked {
+        market: ctx.accounts.market.key(),
+        access: access.key(),
+        wallet: access.wallet,
+        revoked_at: now,
+    });
+    Ok(())
+}

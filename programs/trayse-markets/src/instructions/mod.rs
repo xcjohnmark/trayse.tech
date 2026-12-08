@@ -1,7 +1,6 @@
 //! Instruction account structs, argument types and handlers (`*_handler`,
 //! dispatched from `lib.rs`). Channel and private-market approval handlers
-//! are not written yet (Phase 4.3); their `lib.rs` entries return
-//! `NotImplemented`.
+//! arrived in Phase 4.3; every Markets instruction now has a handler.
 //!
 //! The `*_cpi` methods on `RegisterIntegrator`, `CreateMarket` and
 //! `CancelMarket` are the Resolution program calls, wired through

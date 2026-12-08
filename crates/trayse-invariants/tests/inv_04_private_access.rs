@@ -132,7 +132,6 @@ fn rejected(e: &mut Env, p: &Private, t: &Keypair, ix: Instruction, code: Expect
 /// Accept: an approved trader, an approved channel member and the creator
 /// each buy, by direct program call.
 #[test]
-#[ignore = "phase 4.3"]
 fn accept_approved_wallets_and_creator_buy_by_direct_call() {
     let mut e = Env::real_or_panic(harness!());
     let p = real_private(&mut e);
@@ -176,7 +175,6 @@ fn accept_approved_wallets_and_creator_buy_by_direct_call() {
 
 /// Negative: no approval account supplied (none exists).
 #[test]
-#[ignore = "phase 4.3"]
 fn negative_no_approval_account_rejected() {
     let mut e = Env::real_or_panic(harness!());
     let p = real_private(&mut e);
@@ -195,7 +193,6 @@ fn negative_no_approval_account_rejected() {
 /// Negative: no approval account supplied although one exists (the client
 /// omits it): still the handler's decision, `AccessDenied`.
 #[test]
-#[ignore = "phase 4.3"]
 fn negative_existing_approval_omitted_rejected() {
     let mut e = Env::real_or_panic(harness!());
     let p = real_private(&mut e);
@@ -310,7 +307,6 @@ fn negative_substituted_approvals_rejected_seeded() {
 }
 
 #[test]
-#[ignore = "phase 4.3"]
 fn negative_substituted_approvals_rejected() {
     let mut e = Env::real_or_panic(harness!());
     let p = real_private(&mut e);
@@ -330,7 +326,6 @@ fn negative_substituted_approvals_rejected() {
 /// Negative: a record with status revoked (market approval) or removed
 /// (channel membership), at the right address.
 #[test]
-#[ignore = "phase 4.3"]
 fn negative_revoked_or_removed_record_rejected() {
     let mut e = Env::real_or_panic(harness!());
     let p = real_private(&mut e);
@@ -469,7 +464,6 @@ fn boundary_purchase_before_approval_in_same_transaction_fails_seeded() {
 /// Boundary, both halves: the purchase placed first fails, placed second
 /// (same transaction, so same block) succeeds.
 #[test]
-#[ignore = "phase 4.3"]
 fn boundary_approval_and_purchase_in_same_transaction() {
     let mut e = Env::real_or_panic(harness!());
     let p = real_private(&mut e);

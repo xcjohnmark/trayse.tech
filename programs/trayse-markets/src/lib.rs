@@ -7,10 +7,10 @@
 //!
 //! Phase 2.3: configuration, creators, market creation and funding, buying,
 //! selling, settlement, redemption, refunds, liquidity withdrawal, fees and
-//! cancellation are implemented. Channels and private-market approvals
-//! (`create_channel`, `approve_member`, `remove_member`, `leave_channel`,
-//! `approve_trader`, `revoke_trader`) still return `NotImplemented`; they
-//! arrive in Phase 4.3.
+//! cancellation are implemented. Phase 4.3: channels and private-market
+//! approvals (`create_channel`, `approve_member`, `remove_member`,
+//! `leave_channel`, `approve_trader`, `revoke_trader`). Approving, removing
+//! or revoking again is a no-op, not an error **[Proposed]**.
 //!
 //! Funds: each market's USDC sits in a vault whose authority is the
 //! `Market` PDA, so only this program's logic can move it. No admin,
@@ -81,23 +81,23 @@ pub mod trayse_markets {
     }
 
     /// Open a channel. Signer: an active creator.
-    pub fn create_channel(_ctx: Context<CreateChannel>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn create_channel(ctx: Context<CreateChannel>) -> Result<()> {
+        instructions::channels::create_channel_handler(ctx)
     }
 
     /// Approve a wallet into a channel. Signer: the channel owner (pays rent).
-    pub fn approve_member(_ctx: Context<ApproveMember>, _wallet: Pubkey) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn approve_member(ctx: Context<ApproveMember>, _wallet: Pubkey) -> Result<()> {
+        instructions::channels::approve_member_handler(ctx, _wallet)
     }
 
     /// Remove a channel member. Signer: the channel owner.
-    pub fn remove_member(_ctx: Context<RemoveMember>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn remove_member(ctx: Context<RemoveMember>) -> Result<()> {
+        instructions::channels::remove_member_handler(ctx)
     }
 
     /// Leave a channel. Signer: the member.
-    pub fn leave_channel(_ctx: Context<LeaveChannel>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn leave_channel(ctx: Context<LeaveChannel>) -> Result<()> {
+        instructions::channels::leave_channel_handler(ctx)
     }
 
     /// Create a market and its Resolution record (CPI `register_resolution`).
@@ -113,13 +113,13 @@ pub mod trayse_markets {
 
     /// Approve a wallet for a private market. Signer: the market creator
     /// (pays rent).
-    pub fn approve_trader(_ctx: Context<ApproveTrader>, _wallet: Pubkey) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn approve_trader(ctx: Context<ApproveTrader>, _wallet: Pubkey) -> Result<()> {
+        instructions::markets::approve_trader_handler(ctx, _wallet)
     }
 
     /// Revoke a private-market approval. Signer: the market creator.
-    pub fn revoke_trader(_ctx: Context<RevokeTrader>) -> Result<()> {
-        err!(MarketsError::NotImplemented)
+    pub fn revoke_trader(ctx: Context<RevokeTrader>) -> Result<()> {
+        instructions::markets::revoke_trader_handler(ctx)
     }
 
     /// Cancel a market with no shares outstanding (CPI `cancel_resolution`)

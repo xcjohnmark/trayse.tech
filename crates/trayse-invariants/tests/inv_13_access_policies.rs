@@ -32,7 +32,6 @@ fn accept_wallet_without_approvals_buys_in_public_market() {
 /// Accept (private half): the same kind of wallet is rejected in a private
 /// market, with no approval account and with none existing.
 #[test]
-#[ignore = "phase 4.3"]
 fn accept_wallet_without_approvals_rejected_in_private_market() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.insecure_clone();
@@ -92,7 +91,6 @@ fn public_market_with_channel(
 
 /// Negative: a public market cannot be assigned a channel.
 #[test]
-#[ignore = "phase 4.3"]
 fn negative_public_market_cannot_have_a_channel() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.insecure_clone();

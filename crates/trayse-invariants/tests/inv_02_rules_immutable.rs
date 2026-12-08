@@ -242,7 +242,6 @@ fn accept_public_path_instructions_leave_binding_fields_identical() {
 /// Accept, the rest: channels, approvals, a private market, disputes,
 /// template status, cancellations of another record, and bond settlement.
 #[test]
-#[ignore = "phase 4.3"]
 fn accept_private_dispute_and_governance_instructions_leave_binding_fields_identical() {
     let mut e = Env::real_or_panic(harness!());
     let creator = e.creator.insecure_clone();
