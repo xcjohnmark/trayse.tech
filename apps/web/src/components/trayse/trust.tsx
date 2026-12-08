@@ -12,14 +12,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { client } from '@/lib/client';
-import { OUTCOME_LABELS, STATE_LABEL, expiryUtc, scaledDecimal, usd, type PriceSettlement, type PriceTemplate } from '@/lib/chain';
+import { OUTCOME_LABELS, STATE_LABEL, expiryUtc, scaledDecimal, usd, type MarketContent, type PriceSettlement, type PriceTemplate } from '@/lib/chain';
 import { explorerTx } from '@/lib/config';
 import { cn } from '@/lib/utils';
 
 import { AddressDisplay } from './data';
 import { loadCommit, toHex } from '@/lib/wasm';
 
-import type { resolution as res } from '@trayse/clients';
+import type { markets as mkt, resolution as res } from '@trayse/clients';
 
 const TIERS = [
   { name: 'Tier 0 · On-chain verified', short: 'On-chain verified', className: 'border-tier-0/40 text-tier-0' },
@@ -119,6 +119,96 @@ export function VerifyRules({ template, templateAddress }: { template: TemplateR
     </Dialog>
   );
 }
+
+type MarketCheck = { state: 'idle' | 'running' | 'done' | 'error'; question?: [string, string]; params?: [string, string]; note?: string };
+
+/**
+ * "Verify market": the published question and parameters, hashed with their
+ * salt in the browser, against the commitments stored on chain (the market's
+ * question commitment and the resolution record's parameter commitment).
+ */
+export function VerifyMarket({ content, market, record }: { content: MarketContent; market: mkt.Market; record: res.Resolution }) {
+  const [check, setCheck] = useState<MarketCheck>({ state: 'idle' });
+
+  async function run() {
+    setCheck({ state: 'running' });
+    try {
+      const w = await loadCommit();
+      const salt = fromHex(content.salt);
+      if (salt.length !== 32) throw new Error('The published salt is not 32 bytes.');
+      const enc = new TextEncoder();
+      const q = toHex(w.questionTextCommitment(enc.encode(content.question), salt));
+      const pc = toHex(w.marketParamsCommitment(enc.encode(content.parameters_json), salt));
+      setCheck({ state: 'done', question: [q, toHex(market.questionCommitment)], params: [pc, toHex(record.parameterCommitment)] });
+    } catch (e) {
+      setCheck({ state: 'error', note: String((e as Error).message ?? e) });
+    }
+  }
+
+  const ok = check.state === 'done' && check.question![0] === check.question![1] && check.params![0] === check.params![1];
+  return (
+    <Dialog onOpenChange={(open) => open && check.state === 'idle' && void run()}>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+        <ShieldCheck className="size-4" aria-hidden />
+        Verify market
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Verify this market</DialogTitle>
+          <DialogDescription>
+            Your browser hashes the published question and parameters with their salt, using the protocol&apos;s own code, and compares
+            them with the commitments fixed on chain when the market was created. If they match, this page shows the market that was
+            created, and the resolver must resolve these exact parameters.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 text-sm">
+          {check.state === 'running' && <p className="text-muted-foreground">Hashing…</p>}
+          {check.state === 'done' && (
+            <>
+              <div
+                role="status"
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border p-3 font-medium',
+                  ok ? 'border-yes/40 bg-yes-soft text-yes-text' : 'border-no/40 bg-no-soft text-no-text',
+                )}
+              >
+                {ok ? <ShieldCheck className="size-4" /> : <ShieldX className="size-4" />}
+                {ok ? 'Match: this is the market on chain.' : 'Mismatch: do not trust this page.'}
+              </div>
+              {(
+                [
+                  ['Question', check.question!],
+                  ['Parameters', check.params!],
+                ] as const
+              ).map(([label, [computed, stored]]) => (
+                <dl key={label} className="space-y-1">
+                  <dt className="text-xs font-medium">
+                    {label}: {computed === stored ? 'match' : 'mismatch'}
+                  </dt>
+                  <dd className="break-all font-mono text-xs text-muted-foreground">Computed {computed}</dd>
+                  <dd className="break-all font-mono text-xs text-muted-foreground">On chain {stored}</dd>
+                </dl>
+              ))}
+              <a className="text-brand-text underline-offset-4 hover:underline" href={`/markets/${content.market}.json`} target="_blank" rel="noreferrer">
+                Read the published content
+              </a>
+            </>
+          )}
+          {check.state === 'error' && (
+            <div className="space-y-2">
+              <p className="text-no-text">Could not verify: {check.note}</p>
+              <Button size="sm" variant="outline" onClick={() => void run()}>
+                Try again
+              </Button>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const fromHex = (h: string) => new Uint8Array((h.match(/[0-9a-f]{2}/gi) ?? []).map((b) => parseInt(b, 16)));
 
 /** The record's own state names (guidelines §7), in order. */
 export function ResolutionTimeline({ record }: { record: res.Resolution }) {

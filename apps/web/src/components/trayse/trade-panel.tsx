@@ -12,7 +12,7 @@ import useSWR from 'swr';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { OUTCOME_LABELS, buyAccess, formatShares, formatUsdc, isPrivate, parseUsdc } from '@/lib/chain';
+import { buyAccess, formatShares, formatUsdc, isPrivate, parseUsdc } from '@/lib/chain';
 import { client } from '@/lib/client';
 import { cn } from '@/lib/utils';
 import { prices, quoteBuy, quoteSell } from '@/lib/wasm';
@@ -23,6 +23,8 @@ import { useWalletAddress } from './wallet';
 type Props = {
   address: Address;
   market: mkt.Market;
+  /** One label per outcome. */
+  labels: string[];
   collateralMint: Address | null;
   position: mkt.Position | null;
   onTraded: () => void;
@@ -39,7 +41,7 @@ function describeQuoteError(e: unknown) {
   return msg;
 }
 
-export function TradePanel({ address, market, collateralMint, position, onTraded }: Props) {
+export function TradePanel({ address, market, labels, collateralMint, position, onTraded }: Props) {
   const wallet = useWalletAddress();
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
   const [outcome, setOutcome] = useState(0);
@@ -156,9 +158,9 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
         ))}
       </div>
 
-      <fieldset className="grid grid-cols-2 gap-2">
+      <fieldset className={cn('grid gap-2', labels.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
         <legend className="sr-only">Outcome</legend>
-        {OUTCOME_LABELS.slice(0, market.outcomeCount).map((label, i) => (
+        {labels.map((label, i) => (
           <button
             key={label}
             type="button"
@@ -167,8 +169,9 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
             onClick={() => typed(() => setOutcome(i))}
             className={cn(
               'flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
-              outcome === i && i === 0 && 'border-yes bg-yes-soft text-yes-text',
-              outcome === i && i === 1 && 'border-no bg-no-soft text-no-text',
+              outcome === i && labels.length === 2 && i === 0 && 'border-yes bg-yes-soft text-yes-text',
+              outcome === i && labels.length === 2 && i === 1 && 'border-no bg-no-soft text-no-text',
+              outcome === i && labels.length !== 2 && 'border-foreground/60 bg-muted',
             )}
           >
             <span>{label}</span>
@@ -182,7 +185,7 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
         <Input id="trade-amount" inputMode="decimal" className="num h-10" value={input} onChange={(e) => typed(() => setInput(e.target.value))} />
         {side === 'sell' && (
           <p className="text-xs text-muted-foreground">
-            You hold <span className="num">{formatShares(held)}</span> {OUTCOME_LABELS[outcome]} shares.{' '}
+            You hold <span className="num">{formatShares(held)}</span> {labels[outcome]} shares.{' '}
             {held > 0n && (
               <button type="button" className="text-brand-text hover:underline" onClick={() => typed(() => setInput(formatShares(held).replace(/,/g, '')))}>
                 Sell all
@@ -242,7 +245,7 @@ export function TradePanel({ address, market, collateralMint, position, onTraded
         <p className="text-center text-sm text-muted-foreground">Connect a wallet to trade.</p>
       ) : (
         <Button className="h-10 w-full" disabled={!shown || !slipValid || tx.busy || !collateralMint || buyBlocked} onClick={() => void submit()}>
-          {tx.busy ? 'Waiting for wallet…' : side === 'buy' ? `Buy ${OUTCOME_LABELS[outcome]}` : `Sell ${OUTCOME_LABELS[outcome]}`}
+          {tx.busy ? 'Waiting for wallet…' : side === 'buy' ? `Buy ${labels[outcome]}` : `Sell ${labels[outcome]}`}
         </Button>
       )}
       <TxStatus state={tx.state} />

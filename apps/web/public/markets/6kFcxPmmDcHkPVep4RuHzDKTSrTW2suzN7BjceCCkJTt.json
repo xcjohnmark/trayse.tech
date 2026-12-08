@@ -1,0 +1,13 @@
+{
+  "format": "trayse.market-content.v1",
+  "market": "6kFcxPmmDcHkPVep4RuHzDKTSrTW2suzN7BjceCCkJTt",
+  "template": "football.match_result.ft@1",
+  "question": "Villarreal CF v Sabah FK, UEFA Champions League, kick-off 2026-12-08T17:45:00Z: result at full time (90 minutes plus stoppage time, extra time and penalties excluded)",
+  "outcomes": [
+    "Villarreal CF win",
+    "Draw",
+    "Sabah FK win"
+  ],
+  "parameters_json": "{\"parameters\":{\"away_team\":\"Sabah FK\",\"competition\":\"UEFA Champions League\",\"fixture_id\":\"575413\",\"home_team\":\"Villarreal CF\",\"scheduled_kickoff_utc\":1796751900,\"secondary_fixture_id\":\"1635749\"},\"template\":\"football.match_result.ft@1\"}",
+  "salt": "d67ed3d5b320b5f8a08aab535091676ca8e81a8b3f182b0f0e2af3ceea3dd332"
+}

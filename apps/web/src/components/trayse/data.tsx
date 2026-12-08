@@ -122,8 +122,10 @@ export function useSecondsUntil(until: bigint | undefined) {
 
 /** Probability as a percentage; colour is never the only signal (label + %). */
 export function OutcomePrices({ prices, labels, compact = false }: { prices: number[]; labels: string[]; compact?: boolean }) {
-  const colours = ['bg-yes', 'bg-no', 'bg-outcome-3', 'bg-outcome-4', 'bg-outcome-5', 'bg-outcome-6', 'bg-outcome-7', 'bg-outcome-8'];
-  const text = ['text-yes-text', 'text-no-text'];
+  // Yes and No for two outcomes; the outcome palette otherwise (a draw is not a "no").
+  const binary = prices.length === 2;
+  const colours = binary ? ['bg-yes', 'bg-no'] : ['bg-outcome-1', 'bg-outcome-2', 'bg-outcome-3', 'bg-outcome-4', 'bg-outcome-5', 'bg-outcome-6', 'bg-outcome-7', 'bg-outcome-8'];
+  const text = binary ? ['text-yes-text', 'text-no-text'] : [];
   return (
     <div className={cn('space-y-2', compact && 'space-y-1.5')}>
       {prices.map((p, i) => (

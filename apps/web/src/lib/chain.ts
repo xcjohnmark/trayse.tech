@@ -3,6 +3,7 @@
 import {
   type Address,
   type Base58EncodedBytes,
+  type ReadonlyUint8Array,
   type Rpc,
   type SolanaRpcApi,
   getAddressEncoder,
@@ -103,11 +104,48 @@ export type MarketView = {
   asset: string | null;
   strike: string | null;
   question: string;
+  /** One label per outcome. */
+  labels: string[];
+  /** Published question and parameters, for markets the app does not render itself. */
+  content: MarketContent | null;
+  /** 0 for the Pyth price templates, 1 for resolver templates, null when unknown. */
+  tier: 0 | 1 | null;
 };
+
+/**
+ * A public market's question, outcomes and committed parameters, published
+ * as a static file until the backend's content store exists (4.1) [Proposed].
+ * Nothing here is trusted: VerifyMarket recomputes both commitments.
+ */
+export type MarketContent = {
+  format: 'trayse.market-content.v1';
+  market: string;
+  /** Template key, `id@version`. */
+  template: string;
+  question: string;
+  outcomes: string[];
+  parameters_json: string;
+  /** Hex, 32 bytes. */
+  salt: string;
+};
+
+const contentCache = new Map<string, Promise<MarketContent | null>>();
+
+export function fetchMarketContent(address: Address): Promise<MarketContent | null> {
+  let hit = contentCache.get(address);
+  if (!hit) {
+    hit = fetch(`/markets/${address}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<MarketContent>) : null))
+      .then((c) => (c && c.market === address && Array.isArray(c.outcomes) ? c : null))
+      .catch(() => null);
+    contentCache.set(address, hit);
+  }
+  return hit;
+}
 
 const b58 = getBase58Decoder();
 
-function renderQuestion(t: PriceTemplate | null, record: res.Resolution | null): Omit<MarketView, 'address' | 'market' | 'record' | 'template'> {
+function renderQuestion(t: PriceTemplate | null, record: res.Resolution | null): Pick<MarketView, 'asset' | 'strike' | 'question'> {
   if (!t || !record) return { asset: null, strike: null, question: 'Market (template not shown in this app yet)' };
   const feed = FEEDS.find((f) => f.id === hex(record.price.feedId));
   const strike = scaledDecimal(record.price.strikePrice, record.price.strikeExpo);
@@ -122,12 +160,28 @@ async function withRecords(rpc: Rpc<SolanaRpcApi>, items: { address: Address; ma
   if (items.length === 0) return [];
   const templates = await priceTemplatesByAddress();
   const records = await res.fetchAllMaybeResolution(rpc, items.map((i) => i.market.resolution));
-  return items.map((i, k) => {
-    const r = records[k];
-    const record = r.exists ? r.data : null;
-    const template = record ? (templates.get(record.template) ?? null) : null;
-    return { ...i, record, template, ...renderQuestion(template, record) };
-  });
+  return Promise.all(
+    items.map(async (i, k) => {
+      const r = records[k];
+      const record = r.exists ? r.data : null;
+      const template = record ? (templates.get(record.template) ?? null) : null;
+      const n = i.market.outcomeCount;
+      if (template) return { ...i, record, template, ...renderQuestion(template, record), labels: OUTCOME_LABELS, content: null, tier: 0 as const };
+      const content = await fetchMarketContent(i.address);
+      const fallback = renderQuestion(null, record);
+      return {
+        ...i,
+        record,
+        template: null,
+        ...fallback,
+        question: content?.question ?? fallback.question,
+        labels: content && content.outcomes.length === n ? content.outcomes : Array.from({ length: n }, (_, o) => `Outcome ${o + 1}`),
+        content,
+        // The only non-price templates registered so far are the football ones (tier 1).
+        tier: content ? (1 as const) : null,
+      };
+    }),
+  );
 }
 
 export async function fetchMarkets(rpc: Rpc<SolanaRpcApi>): Promise<MarketView[]> {
@@ -400,4 +454,95 @@ export function explainError(e: unknown): { message: string; nothingMoved: boole
   // Anything else that failed in simulation never reached the chain.
   if (/simulat/i.test(text)) return { message: 'The network rejected this transaction before it ran. Nothing moved.', nothingMoved: true };
   return { message: String((e as Error)?.message ?? e).slice(0, 240), nothingMoved: false };
+}
+
+// ---------------------------------------------------------------------------
+// Activity and price history, read from the market's own transactions
+// ---------------------------------------------------------------------------
+
+export type ActivityItem = {
+  kind: 'funded' | 'buy' | 'sell' | 'redeem' | 'refund' | 'settled' | 'withdraw' | 'cancelled';
+  /** The wallet that acted (the creator for funding and withdrawals). */
+  who: Address | null;
+  outcome: number | null;
+  shares: bigint | null;
+  /** USDC moved: paid for a buy, received for a sell, redeem, refund or withdrawal. */
+  amount: bigint | null;
+  /** Shares outstanding per outcome after a trade (to price the history). */
+  q: bigint[] | null;
+  at: bigint;
+  signature: string;
+};
+
+/** Transactions never change once confirmed, so each is fetched once per session. */
+const txCache = new Map<string, ActivityItem[]>();
+
+function decodeMarketEvents(tx: NonNullable<Awaited<ReturnType<ReturnType<Rpc<SolanaRpcApi>['getTransaction']>['send']>>>, market: Address, signature: string) {
+  const out: ActivityItem[] = [];
+  if (!tx.meta?.innerInstructions) return out;
+  const keys: string[] = [
+    ...tx.transaction.message.accountKeys,
+    ...(tx.meta.loadedAddresses?.writable ?? []),
+    ...(tx.meta.loadedAddresses?.readonly ?? []),
+  ];
+  const b58 = getBase58Encoder();
+  const is = (data: ReadonlyUint8Array, disc: ReadonlyUint8Array) => disc.every((b, i) => data[8 + i] === b);
+  for (const group of tx.meta.innerInstructions) {
+    for (const ix of group.instructions) {
+      // Only a self-CPI by the Markets program counts: no other program can forge it.
+      if (keys[ix.programIdIndex] !== pdas.MARKETS_ID) continue;
+      const data = b58.encode(ix.data);
+      if (data.length < 16 || !EVENT_IX_TAG.every((b, i) => data[i] === b)) continue;
+      const body = data.slice(8);
+      if (is(data, mkt.BOUGHT_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getBoughtEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'buy', who: e.trader, outcome: e.outcome, shares: e.shares, amount: e.amount, q: e.q, at: e.tradedAt, signature });
+      } else if (is(data, mkt.SOLD_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getSoldEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'sell', who: e.trader, outcome: e.outcome, shares: e.shares, amount: e.proceeds, q: e.q, at: e.tradedAt, signature });
+      } else if (is(data, mkt.MARKET_FUNDED_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getMarketFundedEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'funded', who: null, outcome: null, shares: null, amount: e.funding, q: null, at: e.fundedAt, signature });
+      } else if (is(data, mkt.REDEEMED_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getRedeemedEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'redeem', who: e.owner, outcome: null, shares: e.shares, amount: e.amount, q: null, at: e.redeemedAt, signature });
+      } else if (is(data, mkt.REFUND_CLAIMED_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getRefundClaimedEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'refund', who: e.owner, outcome: null, shares: null, amount: e.amount, q: null, at: e.claimedAt, signature });
+      } else if (is(data, mkt.MARKET_SETTLED_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getMarketSettledEventDecoder().decode(body);
+        const voided = e.phase === mkt.MarketPhase.SettledVoided;
+        if (e.market === market) out.push({ kind: 'settled', who: null, outcome: voided ? null : e.winningOutcome, shares: null, amount: null, q: null, at: e.settledAt, signature });
+      } else if (is(data, mkt.LIQUIDITY_WITHDRAWN_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getLiquidityWithdrawnEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'withdraw', who: e.creator, outcome: null, shares: null, amount: e.amount, q: null, at: e.withdrawnAt, signature });
+      } else if (is(data, mkt.MARKET_CANCELLED_EVENT_DISCRIMINATOR)) {
+        const e = mkt.getMarketCancelledEventDecoder().decode(body);
+        if (e.market === market) out.push({ kind: 'cancelled', who: null, outcome: null, shares: null, amount: e.returned, q: null, at: e.cancelledAt, signature });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The market's activity, oldest first, from its most recent transactions
+ * (`limit`, newest first from the RPC). There is no indexer yet, so history
+ * older than the limit, or than the RPC keeps, is not shown.
+ */
+export async function fetchMarketActivity(rpc: Rpc<SolanaRpcApi>, market: Address, limit = 60): Promise<{ items: ActivityItem[]; complete: boolean }> {
+  const sigs = await rpc.getSignaturesForAddress(market, { limit }).send();
+  const todo = sigs.filter((s) => !s.err && !txCache.has(s.signature)).map((s) => s.signature);
+  // A few at a time: the public devnet endpoint rate-limits bursts.
+  for (let i = 0; i < todo.length; i += 4) {
+    await Promise.all(
+      todo.slice(i, i + 4).map(async (sig) => {
+        const tx = await rpc.getTransaction(sig, { encoding: 'json', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }).send();
+        if (tx) txCache.set(sig, decodeMarketEvents(tx, market, sig));
+      }),
+    );
+  }
+  // Oldest transaction first; the sort is stable, so events in the same second keep chain order.
+  const items = [...sigs].reverse().flatMap((s) => txCache.get(s.signature) ?? []).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return { items, complete: sigs.length < limit };
 }

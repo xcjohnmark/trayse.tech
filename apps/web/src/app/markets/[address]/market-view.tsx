@@ -11,27 +11,27 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import useSWR from 'swr';
 
+import { ActivityFeed, PriceChart, pricePoints } from '@/components/trayse/activity';
 import { AddressDisplay, Countdown, EmptyState, OutcomePrices, StatusBanner, useNow } from '@/components/trayse/data';
 import { TradePanel } from '@/components/trayse/trade-panel';
-import { ResolutionTimeline, SettlementProof, TierBadge, VerifyRules } from '@/components/trayse/trust';
+import { ResolutionTimeline, SettlementProof, type TemplateRef, TierBadge, VerifyMarket, VerifyRules } from '@/components/trayse/trust';
 import { TxStatus, useTx } from '@/components/trayse/tx';
 import { useWalletAddress } from '@/components/trayse/wallet';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   APPROVALS_PER_TX,
-  OUTCOME_LABELS,
   PHASE_LABEL,
   expiryUtc,
   fetchAppConfig,
   fetchApprovedTraders,
   fetchMarket,
+  fetchMarketActivity,
   fetchPriceSettlement,
   formatShares,
   formatUsdc,
   hex,
   isPrivate,
-  templateIdBytes,
   usd,
 } from '@/lib/chain';
 import { client } from '@/lib/client';
@@ -53,18 +53,23 @@ function MarketBody({ address }: { address: Address }) {
     const p = await mkt.fetchMaybePosition(client.rpc, await pdas.position(address, wallet!));
     return p.exists ? p.data : null;
   });
-  const { data: templateWindow } = useSWR(templateAddressKey(view), async () => {
-    const t = await res.fetchMaybeTemplate(client.rpc, await templateAddressOf(view!));
+  // The record names its template account; the template's key comes from the app's list or the published content.
+  const templateRef = view ? templateRefOf(view) : null;
+  const templateAddress = view?.record?.template ?? null;
+  const { data: templateWindow } = useSWR(templateAddress ? ['template-window', templateAddress] : null, async () => {
+    const t = await res.fetchMaybeTemplate(client.rpc, templateAddress!);
     return t.exists ? t.data.disputeWindow : null;
   });
-  const { data: templateAddress } = useSWR(view?.template ? ['template-address', view.template.key] : null, () =>
-    pdas.template(templateIdBytes(view!.template!.id), view!.template!.version),
-  );
 
   // The Pyth update the market resolved on, once an outcome has been posted.
   const posted = !!view?.record && view.record.postedAt > 0n && !view.record.postedVoid;
-  const { data: proof } = useSWR(posted ? ['settlement', view!.market.resolution, view!.record!.postedAt] : null, () =>
+  const { data: proof } = useSWR(posted && view?.template ? ['settlement', view!.market.resolution, view!.record!.postedAt] : null, () =>
     fetchPriceSettlement(client.rpc, view!.market.resolution),
+  );
+
+  // Price history and activity, refetched when the market's shares change.
+  const { data: activity } = useSWR(view ? ['activity', address, view.market.q.join(','), view.market.phase] : null, () =>
+    fetchMarketActivity(client.rpc, address),
   );
 
   // Chain data loads only in the browser, after the clock is known.
@@ -91,7 +96,7 @@ function MarketBody({ address }: { address: Address }) {
             ← Markets
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            {r && <TierBadge tier={0} />}
+            {r && view.tier !== null && <TierBadge tier={view.tier} />}
             {isPrivate(m) && <span className="rounded-full border px-2 py-0.5 text-xs">Private</span>}
             <span className="rounded-full border px-2 py-0.5 text-xs">{PHASE_LABEL[m.phase]}</span>
             {view.template && <span className="font-mono text-xs text-muted-foreground">{view.template.key}</span>}
@@ -105,11 +110,22 @@ function MarketBody({ address }: { address: Address }) {
           <h2 id="prices" className="text-sm font-medium text-muted-foreground">
             {settled ? 'Last prices before settlement' : 'Current prices'}
           </h2>
-          <OutcomePrices prices={p} labels={OUTCOME_LABELS} />
+          <OutcomePrices prices={p} labels={view.labels} />
           <p className="text-xs text-muted-foreground">
-            A price is the market&apos;s probability: a Yes share costs about {Math.round(p[0] * 100)}¢ and pays $1 if Yes wins.
-            Price history arrives with the indexer (Phase 4).
+            {view.labels.length === 2
+              ? `A price is the market's probability: a ${view.labels[0]} share costs about ${Math.round(p[0] * 100)}¢ and pays $1 if ${view.labels[0]} wins.`
+              : `A price is the market's probability: a "${view.labels[0]}" share costs about ${Math.round(p[0] * 100)}¢ and pays $1 if that is the result.`}
           </p>
+          {activity ? (
+            <PriceChart
+              points={pricePoints(activity.items, m.b, m.outcomeCount)}
+              current={p}
+              end={settled ? Number(activity.items[activity.items.length - 1]?.at ?? 0n) : Number(now)}
+              labels={view.labels}
+            />
+          ) : (
+            <Skeleton className="h-40 rounded-[10px]" />
+          )}
         </section>
 
         <section aria-labelledby="rules" className="space-y-4 rounded-[14px] border p-4">
@@ -117,7 +133,10 @@ function MarketBody({ address }: { address: Address }) {
             <h2 id="rules" className="font-heading text-lg font-semibold">
               Rules
             </h2>
-            {view.template && templateAddress && <VerifyRules template={view.template} templateAddress={templateAddress} />}
+            <div className="flex flex-wrap gap-2">
+              {view.content && r && <VerifyMarket content={view.content} market={m} record={r} />}
+              {templateRef && templateAddress && <VerifyRules template={templateRef} templateAddress={templateAddress} />}
+            </div>
           </div>
           {view.template && r ? (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -136,6 +155,8 @@ function MarketBody({ address }: { address: Address }) {
               <Fact label="Resolver">Anyone can submit the Pyth price; the program checks it (tier 0)</Fact>
               <Fact label="Fee">{(m.feeRateBps / 100).toFixed(2)}% per trade</Fact>
             </dl>
+          ) : view.content && r ? (
+            <ResolverRules view={view} record={r} templateWindow={templateWindow ?? null} />
           ) : (
             <p className="text-sm text-muted-foreground">This market uses a template this app does not display yet.</p>
           )}
@@ -155,6 +176,22 @@ function MarketBody({ address }: { address: Address }) {
             )}
           </section>
         )}
+
+        <section aria-labelledby="activity" className="space-y-3 rounded-[14px] border p-4">
+          <h2 id="activity" className="font-heading text-lg font-semibold">
+            Activity
+          </h2>
+          {activity ? (
+            <>
+              <ActivityFeed items={activity.items} labels={view.labels} you={wallet ?? null} />
+              {!activity.complete && (
+                <p className="text-xs text-muted-foreground">Showing the most recent transactions. Older activity is on the market&apos;s explorer page.</p>
+              )}
+            </>
+          ) : (
+            <Skeleton className="h-24 rounded-[10px]" />
+          )}
+        </section>
 
         <section aria-labelledby="details" className="space-y-3 rounded-[14px] border p-4">
           <h2 id="details" className="font-heading text-lg font-semibold">
@@ -190,10 +227,10 @@ function MarketBody({ address }: { address: Address }) {
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         {tradingOpen && <Countdown label="Trading closes in" until={m.tradingCutoff} from={m.createdAt} />}
         {tradingOpen ? (
-          <TradePanel key={wallet ?? 'none'} address={address} market={m} collateralMint={config?.collateralMint ?? null} position={position ?? null} onTraded={refresh} />
+          <TradePanel key={wallet ?? 'none'} address={address} market={m} labels={view.labels} collateralMint={config?.collateralMint ?? null} position={position ?? null} onTraded={refresh} />
         ) : (
           <StatusBanner tone="muted" title={m.phase === mkt.MarketPhase.Open ? 'Trading has closed' : `Market ${PHASE_LABEL[m.phase].toLowerCase()}`}>
-            {m.phase === mkt.MarketPhase.Open ? 'The outcome is decided from the Pyth price at expiry.' : null}
+            {m.phase === mkt.MarketPhase.Open ? (view.template ? 'The outcome is decided from the Pyth price at expiry.' : 'The resolver posts the result after the match, with its evidence.') : null}
           </StatusBanner>
         )}
         {wallet && position && <PositionCard address={address} view={view} position={position} collateralMint={config?.collateralMint ?? null} onDone={refresh} />}
@@ -205,8 +242,56 @@ function MarketBody({ address }: { address: Address }) {
 }
 
 type View = NonNullable<Awaited<ReturnType<typeof fetchMarket>>>;
-const templateAddressKey = (view: View | null | undefined) => (view?.template ? ['template-window', view.template.key] : null);
-const templateAddressOf = (view: View) => pdas.template(templateIdBytes(view.template!.id), view.template!.version);
+function templateRefOf(view: View): TemplateRef | null {
+  if (view.template) return view.template;
+  if (!view.content) return null;
+  const [id, version] = view.content.template.split('@');
+  return { id, version: Number(version), key: view.content.template };
+}
+
+/** Rules for a market resolved by the platform resolver (tier 1): read from the template, checked by Verify. */
+function ResolverRules({ view, record: r, templateWindow }: { view: View; record: res.Resolution; templateWindow: bigint | null }) {
+  const params = parseParams(view.content!.parameters_json);
+  const kickoff = typeof params.scheduled_kickoff_utc === 'number' ? BigInt(params.scheduled_kickoff_utc) : null;
+  return (
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      <Fact label="How it resolves">
+        The score at the end of regulation time (90 minutes plus stoppage time). Extra time and penalties do not count.
+      </Fact>
+      <Fact label="Outcomes">{view.labels.join(' · ')}</Fact>
+      {typeof params.competition === 'string' && <Fact label="Competition">{params.competition}</Fact>}
+      {kickoff !== null && <Fact label="Kick-off">{expiryUtc(kickoff)}</Fact>}
+      <Fact label="Sources">
+        football-data.org (primary) and API-Football (second source), fixtures {String(params.fixture_id ?? '—')} and{' '}
+        {String(params.secondary_fixture_id ?? '—')}
+      </Fact>
+      <Fact label="Trading closes">{expiryUtc(view.market.tradingCutoff)} (at kick-off)</Fact>
+      <Fact label="Earliest result">{expiryUtc(r.earliestResolution)}</Fact>
+      <Fact label="Dispute window">{formatWindow(r, templateWindow)}</Fact>
+      <Fact label="Resolver">
+        Trayse&apos;s resolver posts the result with a hash of its evidence; when the sources disagree it escalates to review instead (tier 1).
+      </Fact>
+      <Fact label="If the match is not played">Postponed beyond 48 hours, abandoned or cancelled: the market is voided and holders are refunded.</Fact>
+      <Fact label="Fee">{(view.market.feeRateBps / 100).toFixed(2)}% per trade</Fact>
+      {r.postedAt > 0n && (
+        <Fact label="Evidence">
+          <Link href={`/protocol/records/${view.market.resolution}`} className="text-brand-text hover:underline">
+            Resolution record, with the evidence hash →
+          </Link>
+        </Fact>
+      )}
+    </dl>
+  );
+}
+
+function parseParams(json: string): Record<string, unknown> {
+  try {
+    const v = JSON.parse(json) as { parameters?: Record<string, unknown> };
+    return v.parameters ?? {};
+  } catch {
+    return {};
+  }
+}
 
 function formatWindow(r: res.Resolution, templateWindow: bigint | null) {
   // Once posted, the record's own deadline minus its posting time is the
@@ -231,8 +316,8 @@ function MarketStatus({ view, now }: { view: NonNullable<Awaited<ReturnType<type
   if (r.state === res.ResolutionState.Final || m.phase === mkt.MarketPhase.SettledResolved) {
     const w = m.phase === mkt.MarketPhase.SettledResolved ? m.winningOutcome : r.postedOutcome;
     return (
-      <StatusBanner tone={w === 0 ? 'yes' : 'no'} title={`Final: ${OUTCOME_LABELS[w]}`}>
-        The outcome is final. {OUTCOME_LABELS[w]} shares redeem for $1 each.
+      <StatusBanner tone={view.labels.length === 2 && w === 1 ? 'no' : 'yes'} title={`Final: ${view.labels[w]}`}>
+        The outcome is final. {view.labels[w]} shares redeem for $1 each.
       </StatusBanner>
     );
   }
@@ -241,13 +326,19 @@ function MarketStatus({ view, now }: { view: NonNullable<Awaited<ReturnType<type
   }
   if (r.state === res.ResolutionState.OutcomePosted) {
     return (
-      <StatusBanner tone="info" title={`Posted, not final: ${OUTCOME_LABELS[r.postedOutcome]}`}>
+      <StatusBanner tone="info" title={`Posted, not final: ${view.labels[r.postedOutcome]}`}>
         The outcome becomes final when the dispute window ends{r.disputeDeadline > now ? ` (${expiryUtc(r.disputeDeadline)})` : ''}. Anyone can then finalise it.
       </StatusBanner>
     );
   }
   if (now >= m.tradingCutoff && m.phase === mkt.MarketPhase.Open) {
-    return <StatusBanner tone="muted" title="Waiting for the outcome">Trading has closed. Anyone can now submit the Pyth price to settle it.</StatusBanner>;
+    return (
+      <StatusBanner tone="muted" title="Waiting for the outcome">
+        {view.template
+          ? 'Trading has closed. Anyone can now submit the Pyth price to settle it.'
+          : `Trading has closed. The resolver posts the result from ${expiryUtc(r.earliestResolution)}, with its evidence.`}
+      </StatusBanner>
+    );
   }
   return null;
 }
@@ -298,7 +389,7 @@ function PositionCard({
         Your position
       </h2>
       <dl className="space-y-1 text-sm">
-        {OUTCOME_LABELS.slice(0, m.outcomeCount).map((label, i) => (
+        {view.labels.map((label, i) => (
           <div key={label} className="flex justify-between">
             <dt className="text-muted-foreground">{label} shares</dt>
             <dd className="num">{formatShares(position.shares[i])}</dd>

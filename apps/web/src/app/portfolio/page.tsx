@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/trayse/data';
 import { useWalletAddress } from '@/components/trayse/wallet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { OUTCOME_LABELS, PHASE_LABEL, fetchMarket, fetchPositions, formatShares, formatUsdc } from '@/lib/chain';
+import { PHASE_LABEL, fetchMarket, fetchPositions, formatShares, formatUsdc } from '@/lib/chain';
 import { client } from '@/lib/client';
 import { prices } from '@/lib/wasm';
 
@@ -35,8 +35,7 @@ export default function PortfolioPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Market</TableHead>
-                <TableHead className="text-right">Yes</TableHead>
-                <TableHead className="text-right">No</TableHead>
+                <TableHead>Shares</TableHead>
                 <TableHead className="text-right">Cost basis</TableHead>
                 <TableHead className="text-right">Value now</TableHead>
                 <TableHead>Status</TableHead>
@@ -45,12 +44,15 @@ export default function PortfolioPage() {
             <TableBody>
               {data.map(({ address, position, view }) => {
                 const m = view?.market;
-                const p = m ? prices(m.q, m.b, m.outcomeCount) : [0, 0];
+                const n = m?.outcomeCount ?? 2;
+                const p = m ? prices(m.q, m.b, n) : [];
+                const labels = view?.labels ?? [];
+                const held = position.shares.slice(0, n).map((sh, o) => ({ o, sh })).filter((h) => h.sh > 0n);
                 const value =
                   m?.phase === mkt.MarketPhase.SettledResolved
                     ? Number(position.shares[m.winningOutcome])
-                    : Number(position.shares[0]) * p[0] + Number(position.shares[1]) * p[1];
-                const basis = position.costBasis[0] + position.costBasis[1];
+                    : held.reduce((a, h) => a + Number(h.sh) * (p[h.o] ?? 0), 0);
+                const basis = position.costBasis.slice(0, n).reduce((a, c) => a + c, 0n);
                 return (
                   <TableRow key={address}>
                     <TableCell className="max-w-xs">
@@ -58,15 +60,16 @@ export default function PortfolioPage() {
                         {view?.question ?? position.market}
                       </Link>
                     </TableCell>
-                    <TableCell className="num text-right">{formatShares(position.shares[0])}</TableCell>
-                    <TableCell className="num text-right">{formatShares(position.shares[1])}</TableCell>
+                    <TableCell className="num">
+                      {held.length === 0 ? '—' : held.map((h) => `${formatShares(h.sh)} ${labels[h.o] ?? `outcome ${h.o + 1}`}`).join(', ')}
+                    </TableCell>
                     <TableCell className="num text-right">${formatUsdc(basis)}</TableCell>
                     <TableCell className="num text-right">{position.claimed ? '—' : `$${formatUsdc(BigInt(Math.floor(value)))}`}</TableCell>
                     <TableCell>
                       {position.claimed
                         ? 'Claimed'
                         : m?.phase === mkt.MarketPhase.SettledResolved
-                          ? `Final: ${OUTCOME_LABELS[m.winningOutcome]}`
+                          ? `Final: ${labels[m.winningOutcome] ?? `outcome ${m.winningOutcome + 1}`}`
                           : m
                             ? PHASE_LABEL[m.phase]
                             : '—'}

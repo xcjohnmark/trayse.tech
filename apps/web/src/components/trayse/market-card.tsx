@@ -4,7 +4,7 @@ import { markets as mkt } from '@trayse/clients';
 import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
-import { OUTCOME_LABELS, PHASE_LABEL, formatUsdc, isPrivate, type MarketView } from '@/lib/chain';
+import { PHASE_LABEL, formatUsdc, isPrivate, type MarketView } from '@/lib/chain';
 import { prices } from '@/lib/wasm';
 
 import { formatDuration, OutcomePrices, useSecondsUntil } from './data';
@@ -22,7 +22,7 @@ export function MarketCard({ view }: { view: MarketView }) {
     >
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5">
-          {view.record && <TierBadge tier={0} compact />}
+          {view.record && view.tier !== null && <TierBadge tier={view.tier} compact />}
           {isPrivate(m) && <Badge variant="outline">Private</Badge>}
         </span>
         <Badge variant={open ? 'secondary' : 'outline'}>
@@ -30,7 +30,7 @@ export function MarketCard({ view }: { view: MarketView }) {
         </Badge>
       </div>
       <p className="font-heading text-lg font-semibold leading-snug group-hover:underline">{view.question}</p>
-      <OutcomePrices prices={p} labels={OUTCOME_LABELS} compact />
+      <OutcomePrices prices={p} labels={view.labels} compact />
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>
           Liquidity <span className="num text-foreground">${formatUsdc(m.funding, 0)}</span>
