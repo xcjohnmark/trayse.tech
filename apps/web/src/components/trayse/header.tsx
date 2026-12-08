@@ -16,6 +16,7 @@ const NAV = [
   { href: '/', label: 'Markets' },
   { href: '/create', label: 'Create' },
   { href: '/portfolio', label: 'Portfolio' },
+  { href: '/creator', label: 'My markets' },
 ];
 
 export function AppHeader() {
