@@ -49,7 +49,7 @@ Ignored tests by phase:
 | 4.3 | 14 | Channels, approvals, the `buy` access check |
 | 4.4 | 12 | Private markets off-chain (backend tests) |
 | 4.6 | 1 | Trader screens (interface test) |
-| 6.2 | 1 | Security review (deployment inventory) |
+| 6.2 | 1 (done as a document) | Security review (deployment inventory): done for devnet in [`docs/security/authorities.md`](../security/authorities.md); the test stays ignored because it is not a program test |
 
 ## Test corrections made in Phase 2.3
 
@@ -246,7 +246,7 @@ by the market phase, which only a Final record can advance.
 | Accept: creator-admin key, every instruction (own two excluded), no vault funds moved | `accept_creator_admin_key_moves_no_vault_funds_seeded` | now |
 | (neither key is an upgrade authority) | `accept_backend_keys_cannot_initialize_either_program` | now |
 | Accept: both keys on real accounts; creator-admin's own instructions move nothing | `accept_backend_keys_move_no_vault_funds_real` | 2.3 |
-| Review: deployment inventory | `review_backend_deployment_inventory_holds_no_authority` (placeholder; Phase 6.2.4) | 6.2 |
+| Review: deployment inventory | `review_backend_deployment_inventory_holds_no_authority` (placeholder; the review itself is [`docs/security/authorities.md`](../security/authorities.md)) | 6.2 |
 
 ### INV-9. Resolver permissions cannot withdraw funds or alter markets (`inv_09_resolver_powers.rs`)
 
