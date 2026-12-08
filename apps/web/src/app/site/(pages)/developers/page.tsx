@@ -8,6 +8,10 @@ import { REPO_URL } from '@/components/site/site-footer';
 import { AddressDisplay } from '@/components/trayse/data';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+import resolutionIdl from '../../../../../../../idls/trayse_resolution.json';
+import spec from '../../../../../../../openapi/protocol-v1.json';
 
 // Developer documentation (5.3): quick start, concepts, API, SDK, programs,
 // examples and changelog, on one page. Names are [Proposed] in the specification.
@@ -64,17 +68,32 @@ const CONCEPTS = [
   { term: 'Final', def: 'The record state integrators settle from. Reached after the dispute window, or after a ruling.' },
 ];
 
-const ENDPOINTS = [
-  ['GET', '/templates', 'List templates'],
-  ['GET', '/templates/{id}/{version}', 'One template and its specification'],
-  ['GET', '/templates/{id}/{version}/options', 'Valid parameter options, e.g. fixtures'],
-  ['POST', '/registrations/approve', 'Check parameters and co-sign a registration'],
-  ['POST', '/registrations/{address}/disclose', 'Disclose a private market’s parameters'],
-  ['GET', '/resolutions', 'List resolution records'],
-  ['GET', '/resolutions/{address}', 'One record'],
-  ['GET', '/resolutions/{address}/evidence', 'The evidence bundle behind an outcome'],
-  ['POST', '/resolutions/{address}/dispute-evidence', 'Store evidence for a dispute'],
-];
+type Param = { name?: string; in?: string };
+type Op = { operationId: string; security?: unknown[]; parameters?: Param[]; responses: Record<string, { description?: string }> };
+
+const words = (id: string) => {
+  const w = id.replace(/([A-Z])/g, ' $1').toLowerCase();
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
+
+/** The API reference, generated from openapi/protocol-v1.json at build time (5.3.3). */
+const ENDPOINTS = Object.entries((spec as unknown as { paths: Record<string, Record<string, unknown>> }).paths).flatMap(([path, item]) =>
+  ['get', 'post', 'put', 'patch', 'delete'].flatMap((method) => {
+    const op = item[method] as Op | undefined;
+    if (!op) return [];
+    const params = [...((item.parameters as Param[] | undefined) ?? []), ...(op.parameters ?? [])];
+    return [
+      {
+        method: method.toUpperCase(),
+        path,
+        label: words(op.operationId),
+        returns: op.responses['200']?.description ?? '',
+        auth: (op.security?.length ?? 0) > 0,
+        query: params.filter((q) => q.in === 'query').map((q) => q.name ?? ''),
+      },
+    ];
+  }),
+);
 
 const SDK = [
   ['ProtocolApi', 'Typed client for every endpoint above'],
@@ -85,7 +104,35 @@ const SDK = [
   ['watchResolution', 'Subscribe to a record’s changes'],
 ];
 
-const RESOLUTION_IX = 'register_resolution post_outcome resolve_with_pyth dispute rule_dispute finalize expire cancel_resolution open_review settle_bond register_template set_template_status register_integrator add_resolver remove_resolver set_config initialize';
+type IdlType = string | { array?: [IdlType, number]; option?: IdlType; vec?: IdlType; defined?: { name: string } };
+type IdlTypeDef = { name: string; docs?: string[]; type: { kind: string; fields?: { name: string; type: IdlType }[] } };
+
+const typeName = (t: IdlType): string => {
+  if (typeof t === 'string') return t;
+  if (t.array) return `[${typeName(t.array[0])}; ${t.array[1]}]`;
+  if (t.option) return `Option<${typeName(t.option)}>`;
+  if (t.vec) return `Vec<${typeName(t.vec)}>`;
+  return t.defined?.name ?? '?';
+};
+
+/** The Resolution program's interface, generated from its IDL at build time (5.3.5). */
+const IDL_INFO = (() => {
+  const idl = resolutionIdl as unknown as { instructions: { name: string }[]; accounts: { name: string }[]; events?: { name: string }[]; types: IdlTypeDef[] };
+  const types = new Map(idl.types.map((t) => [t.name, t]));
+  return {
+    instructions: idl.instructions.map((i) => i.name),
+    events: (idl.events ?? []).map((e) => e.name),
+    accounts: idl.accounts.map((a) => {
+      const t = types.get(a.name);
+      return {
+        name: a.name,
+        // Internal specification references and Markdown backticks are not shown.
+        docs: (t?.docs ?? []).map((d) => d.replace(/\s*\(spec [^)]*\)/g, '').replace(/`/g, '')).filter(Boolean),
+        fields: (t?.type.fields ?? []).map((f) => ({ name: f.name, type: typeName(f.type) })),
+      };
+    }),
+  };
+})();
 
 const CHANGELOG = [
   { date: '8 Dec 2026', text: 'This website. Private markets: creator approvals checked on every buy.' },
@@ -160,15 +207,26 @@ export default function Developers() {
             <div className="rounded-[14px] border">
               <Table>
                 <TableBody>
-                  {ENDPOINTS.map(([m, p, d]) => (
-                    <TableRow key={`${m} ${p}`}>
-                      <TableCell className="w-16">
-                        <Badge variant={m === 'GET' ? 'secondary' : 'outline'} className="font-mono">
-                          {m}
+                  {ENDPOINTS.map((e) => (
+                    <TableRow key={`${e.method} ${e.path}`}>
+                      <TableCell className="w-16 align-top">
+                        <Badge variant={e.method === 'GET' ? 'secondary' : 'outline'} className="font-mono">
+                          {e.method}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{p}</TableCell>
-                      <TableCell className="text-muted-foreground whitespace-normal">{d}</TableCell>
+                      <TableCell className="align-top font-mono text-xs whitespace-normal">
+                        {e.path}
+                        {e.query.length > 0 && <span className="block text-muted-foreground">?{e.query.join(', ')}</span>}
+                      </TableCell>
+                      <TableCell className="align-top whitespace-normal">
+                        {e.label}
+                        {e.auth && (
+                          <Badge variant="outline" className="ml-2">
+                            Integrator key
+                          </Badge>
+                        )}
+                        <span className="block text-muted-foreground">{e.returns}</span>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -211,14 +269,43 @@ export default function Developers() {
                 </div>
               ))}
             </dl>
-            <p className="text-sm font-medium">Resolution program instructions</p>
-            <ul className="flex flex-wrap gap-1.5">
-              {RESOLUTION_IX.split(' ').map((ix) => (
-                <li key={ix}>
-                  <code className="rounded-md border bg-muted/40 px-2 py-0.5 font-mono text-xs">{ix}</code>
-                </li>
+            <p className="text-sm font-medium">Resolution program: instructions</p>
+            <Chips items={IDL_INFO.instructions} />
+            <p className="text-sm font-medium">Accounts</p>
+            <Tabs defaultValue={IDL_INFO.accounts[0]?.name}>
+              <TabsList className="h-auto flex-wrap">
+                {IDL_INFO.accounts.map((a) => (
+                  <TabsTrigger key={a.name} value={a.name} className="font-mono text-xs">
+                    {a.name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {IDL_INFO.accounts.map((a) => (
+                <TabsContent key={a.name} value={a.name} className="space-y-3 pt-2">
+                  {a.docs.length > 0 && <p className="text-pretty text-sm text-muted-foreground">{a.docs.join(' ')}</p>}
+                  <div className="rounded-[14px] border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Field</TableHead>
+                          <TableHead>Type</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {a.fields.map((f) => (
+                          <TableRow key={f.name}>
+                            <TableCell className="font-mono text-xs">{f.name}</TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground whitespace-normal">{f.type}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </TabsContent>
               ))}
-            </ul>
+            </Tabs>
+            <p className="text-sm font-medium">Events</p>
+            <Chips items={IDL_INFO.events} />
             <p className="text-pretty text-sm text-muted-foreground">
               Interface:{' '}
               <a className="text-brand-text hover:underline" href={`${REPO_URL}/blob/main/idls/trayse_resolution.json`}>
@@ -273,5 +360,17 @@ function Section({ id, title, children }: { id: string; title: string; children:
       </h2>
       {children}
     </section>
+  );
+}
+
+function Chips({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {items.map((i) => (
+        <li key={i}>
+          <code className="rounded-md border bg-muted/40 px-2 py-0.5 font-mono text-xs">{i}</code>
+        </li>
+      ))}
+    </ul>
   );
 }
