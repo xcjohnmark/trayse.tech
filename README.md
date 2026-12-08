@@ -80,7 +80,7 @@ Failure paths were also run on devnet in the app: insufficient balance, trading 
 
 **https://trayse.tech** is the protocol website and **https://app.trayse.tech** the trading app; both read devnet directly. Without a wallet you can:
 
-- browse the markets (filter by status, search, sort) and open any of them;
+- browse the markets (filter by status, search, sort) and open any of them; [this BTC market](https://app.trayse.tech/markets/3oKW7UAgs67gaHYtGxevKea3faWDzohw9dkfq75oif8Q) stays open for trading until 15 Dec 2026, 18:40 UTC;
 - press **Verify rules** to check the template hash in your browser against the chain;
 - read the full rules, the settlement proof, the resolution timeline (registered → posted → disputed → final), the price chart and the activity feed;
 - open a football market and press **Verify market** to recompute its question and parameter commitments against the chain;
