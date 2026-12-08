@@ -13,7 +13,7 @@ import { AddressDisplay, EmptyState, StatusBanner } from '@/components/trayse/da
 import { ResolutionTimeline, SettlementProof } from '@/components/trayse/trust';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FEEDS, PRICE_TEMPLATES, STATE_LABEL, expiryUtc, fetchPriceSettlement, formatUsdc, scaledDecimal, usd } from '@/lib/chain';
+import { FEEDS, PRICE_TEMPLATES, STATE_LABEL, expiryUtc, fetchMarketContent, fetchPriceSettlement, formatUsdc, scaledDecimal, usd } from '@/lib/chain';
 import { client } from '@/lib/client';
 import { APP_URL, explorerTx } from '@/lib/config';
 import {
@@ -48,13 +48,17 @@ function RecordBody({ address }: { address: Address }) {
   const { data: proof } = useSWR(priceTemplate && posted && !r.restricted ? ['settlement', address, r.postedAt] : null, () =>
     fetchPriceSettlement(client.rpc, address),
   );
+  // A public market's published question (a private record publishes none).
+  const marketRef = r ? getAddressDecoder().decode(r.marketRef) : null;
+  const { data: content } = useSWR(marketRef && !r?.restricted && !priceTemplate ? ['content', marketRef] : null, () =>
+    fetchMarketContent(marketRef as Address),
+  );
 
   if (isLoading) return <Skeleton className="h-96 rounded-[14px]" />;
   if (!r) return <EmptyState title="Record not found">No resolution record exists at this address on this network.</EmptyState>;
 
-  const labels = outcomeLabels(templateId);
+  const labels = content && content.template === templateKey && content.outcomes.length === r.outcomeCount ? content.outcomes : outcomeLabels(templateId);
   const integratorName = names?.get(r.integrator);
-  const marketRef = getAddressDecoder().decode(r.marketRef);
   const isTraysePublic = integratorName === 'Trayse app' && !r.restricted;
   const feed = FEEDS.find((f) => f.id === hex(r.price.feedId));
 
@@ -88,18 +92,19 @@ function RecordBody({ address }: { address: Address }) {
               can check them against the commitment in the application.
             </p>
           ) : (
-            isTraysePublic && (
+            content?.template === templateKey && <p className="text-pretty font-medium">{content.question}</p>
+          )}
+          {isTraysePublic && (
               <a href={`${APP_URL}/markets/${marketRef}`} className="text-sm text-brand-text hover:underline">
                 Open this market in the Trayse app →
               </a>
-            )
           )}
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <Fact label="Integrator">
               {integratorName ?? 'Integrator'} <AddressDisplay value={r.integrator} />
             </Fact>
             <Fact label="Market reference">
-              <AddressDisplay value={marketRef} explorer={false} />
+              <AddressDisplay value={getAddressDecoder().decode(r.marketRef)} explorer={false} />
             </Fact>
             <Fact label="Declared creator">
               <AddressDisplay value={r.declaredCreator} />
