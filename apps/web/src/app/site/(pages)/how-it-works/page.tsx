@@ -32,6 +32,7 @@ const ROLES = [
   { action: 'Decide the outcome of their own market', who: 'Nobody. Tier 0 is computed by the program; the resolver key is refused on a market its holder created' },
   { action: 'Dispute an outcome', who: 'Anyone, with a bond, inside the dispute window' },
   { action: 'Rule on a dispute', who: 'The arbiter' },
+  { action: 'Open a review without a bond', who: 'The arbiter, inside the dispute window, once per record' },
   { action: 'Finalise', who: 'Anyone, once the window has passed' },
   { action: 'Move market funds', who: 'Only the integrator’s own program. The protocol holds none' },
 ];
